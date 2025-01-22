@@ -1,16 +1,17 @@
-import React, {Suspense} from 'react';
+import React, { Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 import './tailwind.css';
-import 'react-tooltip/dist/react-tooltip.css'
-import {PreferencesProvider} from "./contexts/preferencesContext";
-import {RelayEnvironmentProvider, loadQuery} from "react-relay/hooks";
-import RelayEnvironment from "./environment";
-import {IsAuthenticatedQuery} from "./graphql/queries/IsAuthenticatedQuery";
+import 'react-tooltip/dist/react-tooltip.css';
+import { PreferencesProvider } from './contexts/PreferencesContext';
+import { loadQuery, RelayEnvironmentProvider } from 'react-relay/hooks';
+import RelayEnvironment from './environment';
+import { RootQuery } from './graphql/queries/RootQuery';
+import { SnackbarProvider } from 'notistack';
 
-const preloadedQuery = loadQuery(RelayEnvironment, IsAuthenticatedQuery, {});
+const preloadedQuery = loadQuery(RelayEnvironment, RootQuery, {});
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
@@ -18,7 +19,9 @@ root.render(
         <RelayEnvironmentProvider environment={RelayEnvironment}>
             <Suspense fallback={'Loading...'}>
                 <PreferencesProvider>
-                    <App preloadedQuery={preloadedQuery}/>
+                    <SnackbarProvider>
+                        <App preloadedQuery={preloadedQuery} />
+                    </SnackbarProvider>
                 </PreferencesProvider>
             </Suspense>
         </RelayEnvironmentProvider>

@@ -2,7 +2,12 @@
     /*--btn-shadow: 1px 1px 25px 10px rgba(255, 255, 255, 0.5);*/
     --shine-degree: 120deg;
     --shine-color: rgba(255, 255, 255, 0.2);
-    --shine-effect: linear-gradient(var(--shine-degree), transparent, var(--shine-color), transparent);
+    --shine-effect: linear-gradient(
+        var(--shine-degree),
+        transparent,
+        var(--shine-color),
+        transparent
+    );
     --shine-transition: all 0.65s ease-in-out;
 }
 .btn {
@@ -14,7 +19,7 @@
     margin-bottom: 3rem;
 }
 .btn::before {
-    content: "";
+    content: '';
     position: absolute;
     top: 0;
     width: 100%;

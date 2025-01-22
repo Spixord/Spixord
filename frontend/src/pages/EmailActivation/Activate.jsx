@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import {useNavigate} from "react-router-dom";
+import { useNavigate } from 'react-router-dom';
 
 const Activate = ({ verify, match }) => {
     const [verified, setVerified] = useState(false);
     const navigate = useNavigate();
 
-    const verify_account = e => {
+    const verify_account = (e) => {
         const uid = match.params.uid;
         const token = match.params.token;
 
@@ -30,7 +30,6 @@ const Activate = ({ verify, match }) => {
             </div>
         </div>
     );
-
 };
 
 export default Activate;
