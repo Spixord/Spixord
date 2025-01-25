@@ -41,7 +41,6 @@
         "test:ui": "vitest --ui --api 1337",
         "eject": "react-scripts eject",
         "relay": "relay-compiler",
-        "prepare": "husky install",
         "lint": "eslint . --fix"
     },
     "relay": {
