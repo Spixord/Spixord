@@ -15,7 +15,7 @@ export const Heading: React.FC<HeadingProps> = ({
     initial,
     animate,
     transition,
-    classname,
+    classname = 'dark:text-neutral-100',
     ...restProps
 }) => {
     return (
@@ -25,7 +25,7 @@ export const Heading: React.FC<HeadingProps> = ({
             transition={transition}
             {...restProps}
         >
-            <h1 className={`font-bold mb-[4px] ${classname || ''}`}>{text}</h1>
+            <h1 className={`font-bold ${classname || ''}`}>{text}</h1>
         </motion.div>
     );
 };

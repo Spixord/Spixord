@@ -3,6 +3,12 @@ import InputField from '../../../components/InputField';
 import { Button } from '../../../components/Button';
 import SelectField from '../../../components/SelectField';
 import { validateLanguage } from '../../../features/authentication/Validations';
+import { UserProfilePicture } from '../../../components/UserProfilePicture';
+import { Text } from '../../../components/Text';
+import { TextLink } from '../../../components/TextLink';
+import { Heading } from '../../../components/Heading';
+import Modal from '../../../components/Modal';
+import CodeField from '../../../components/CodeField';
 
 interface User {
     firstName: string;
@@ -37,9 +43,16 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
     const [industry, setIndustry] = useState<string>(user.industry);
     const [experience, setExperience] = useState<string>(user.experience);
 
-    const [isEditBasic, setIsEditBasic] = useState<boolean>(true);
+    const [isEditName, setIsEditName] = useState<boolean>(true);
     const [isEditPersonal, setIsEditPersonal] = useState<boolean>(true);
     const [isEditWork, setIsEditWork] = useState<boolean>(true);
+    const [isModalOpen, setModalOpen] = useState(false);
+    const [verificationCode, setVerificationCode] = useState<string>('');
+
+    const handleVerifyCode = () => {
+        console.log('Verification Code:', verificationCode);
+        setModalOpen(false);
+    };
 
     return (
         <div
@@ -47,65 +60,149 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                 'w-full px-12 py-8 max-h-[calc(100vh-160px)] overflow-y-auto'
             }
         >
-            <div className={'flex justify-between items-center'}>
-                <h1 className={'text-xl font-bold dark:text-neutral-100'}>
-                    Basic Account Details
-                </h1>
-                <div className={'flex justify-center items-center gap-4'}>
-                    <p
-                        className={`dark:text-neutral-100 hover:text-neutral-500 dark:hover:text-neutral-400 cursor-pointer transition-all duration-200 ${!isEditBasic && 'hidden'}`}
-                        onClick={() => {
-                            setIsEditBasic(!isEditBasic);
-                        }}
+            <div className={'flex justify-center mb-8'}>
+                <UserProfilePicture
+                    onClick={() => {}}
+                    classname={'w-20 h-20 text-2xl flex-none'}
+                    first_name={firstName}
+                    last_name={lastName}
+                    email={email}
+                />
+                <div className={'flex-auto pl-4'}>
+                    <Text
+                        classname={'font-bold text-2xl dark:text-neutral-100'}
                     >
-                        Edit
-                    </p>
-                    <Button text={'Save'} />
+                        {firstName} {lastName}
+                    </Text>
+                    <Text classname={'text-sm text-neutral-500'}>{email}</Text>
+                    <TextLink href="/profile">View Profile</TextLink>
                 </div>
             </div>
-            <hr className="mt-4 dark:border-neutral-700" />
+            <Heading text={'Basic Account Details'} />
+            <hr className="mt-2 dark:border-neutral-700" />
 
-            <div className={'flex justify-center items-center gap-4 w-full'}>
-                <InputField
-                    type={'text'}
-                    label={'First Name'}
-                    readonly={isEditBasic}
-                    id={'firstname'}
-                    value={firstName}
-                    onChange={(event) => {
-                        const newFirstName = event.target.value;
-                        setFirstName(newFirstName);
-                    }}
-                    classname={`w-1/2`}
-                    input_classname={`${isEditBasic && 'bg-neutral-100'}`}
-                />
+            <div className={'flex justify-between items-center gap-4 w-full'}>
+                <div className={'w-40 flex-auto'}>
+                    <Text classname={'font-bold dark:text-neutral-100'}>
+                        Full name
+                    </Text>
+                    <Text classname={'text-neutral-400 text-sm'}>
+                        This will be displayed on your profile
+                    </Text>
+                </div>
+                <div className={'w-30 flex flex-auto gap-4'}>
+                    <InputField
+                        type={'text'}
+                        label={'First Name'}
+                        readonly={isEditName}
+                        id={'firstname'}
+                        value={firstName}
+                        onChange={(event) => {
+                            const newFirstName = event.target.value;
+                            setFirstName(newFirstName);
+                        }}
+                        classname={`w-1/2`}
+                        input_classname={`${isEditName && 'bg-neutral-100'}`}
+                    />
 
-                <InputField
-                    type={'text'}
-                    label={'Last Name'}
-                    readonly={isEditBasic}
-                    id={'lastname'}
-                    value={lastName}
-                    onChange={(event) => {
-                        const newLastName = event.target.value;
-                        setLastName(newLastName);
-                    }}
-                    classname={'w-1/2'}
-                    input_classname={`${isEditBasic && 'bg-neutral-100'}`}
-                />
+                    <InputField
+                        type={'text'}
+                        label={'Last Name'}
+                        readonly={isEditName}
+                        id={'lastname'}
+                        value={lastName}
+                        onChange={(event) => {
+                            const newLastName = event.target.value;
+                            setLastName(newLastName);
+                        }}
+                        classname={'w-1/2'}
+                        input_classname={`${isEditName && 'bg-neutral-100'}`}
+                    />
+                </div>
+                <div
+                    className={'flex-none ml-4 mt-8'}
+                    onClick={() => setIsEditName(false)}
+                >
+                    <Text
+                        classname={
+                            'cursor-pointer dark:text-neutral-100 hover:text-blue-500 transition duration-200'
+                        }
+                    >
+                        Edit
+                    </Text>
+                </div>
             </div>
-            <InputField
-                type={'text'}
-                label={'Email'}
-                readonly={isEditBasic}
-                id={'email'}
-                value={email}
-                onChange={(event) => {
-                    const newEmail = event.target.value;
-                    setEmail(newEmail);
-                }}
-                input_classname={`${isEditBasic && 'bg-neutral-100'}`}
-            />
+            <div className={'flex justify-between items-center gap-4 w-full'}>
+                <div className={'flex-auto'}>
+                    <Text classname={'font-bold dark:text-neutral-100'}>
+                        Email
+                    </Text>
+                    <Text classname={'text-neutral-400 text-sm'}>
+                        Add atleast one email address
+                    </Text>
+                </div>
+                <div className={'flex flex-auto'}>
+                    <InputField
+                        type={'text'}
+                        label={'Email'}
+                        readonly={true}
+                        id={'email'}
+                        value={email}
+                        onChange={(event) => {
+                            const newEmail = event.target.value;
+                            setEmail(newEmail);
+                        }}
+                        classname={'w-full'}
+                    />
+                </div>
+                <div className={'flex-none ml-4 mt-8'}>
+                    <Text
+                        classname={
+                            'cursor-pointer dark:text-neutral-100 hover:text-blue-500 transition duration-200'
+                        }
+                        onClick={() => setModalOpen(true)}
+                    >
+                        Verify
+                    </Text>
+                    <Modal
+                        isOpen={isModalOpen}
+                        onClose={() => setModalOpen(false)}
+                        title="Verify your Email"
+                        size="twoxl"
+                        backgroundClass={
+                            'bg-gradient-to-b from-neutral-200 to-neutral-50 dark:from-neutral-900 dark:to-neutral-800'
+                        }
+                    >
+                        <div className="p-4">
+                            <Text classname={'mb-2 dark:text-neutral-100'}>
+                                Enter the verification code sent to your email:
+                            </Text>
+                            {/*<InputField*/}
+                            {/*    type="text"*/}
+                            {/*    label="Verification Code"*/}
+                            {/*    id="verification_code"*/}
+                            {/*    value={verificationCode}*/}
+                            {/*    onChange={(event) =>*/}
+                            {/*        setVerificationCode(event.target.value)*/}
+                            {/*    }*/}
+                            {/*    classname={'w-full'}*/}
+                            {/*/>*/}
+                            <CodeField
+                                onVerify={(event) =>
+                                    setVerificationCode(event.target.value)
+                                }
+                            />
+                            <div className="mt-4 flex justify-end">
+                                <Button
+                                    text="Verify"
+                                    onClick={handleVerifyCode}
+                                    classname={'bg-blue-500 text-white'}
+                                />
+                            </div>
+                        </div>
+                    </Modal>
+                </div>
+            </div>
 
             <div className={'mt-8 flex justify-between items-center'}>
                 <h1 className={'text-xl font-bold dark:text-neutral-100'}>
@@ -120,7 +217,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                     >
                         Edit
                     </p>
-                    <Button text={'Save'} />
+                    <Button onClick={() => {}} text={'Save'} />
                 </div>
             </div>
             <hr className="mt-4 dark:border-neutral-700" />
@@ -343,7 +440,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                     >
                         Edit
                     </p>
-                    <Button text={'Save'} />
+                    <Button onClick={() => {}} text={'Save'} />
                 </div>
             </div>
             <hr className="mt-4 dark:border-neutral-700" />

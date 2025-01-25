@@ -166,7 +166,7 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                                         />
                                     ) : (
                                         <Cross
-                                            fillColor={'#bb2124'}
+                                            classname={'fill-red-500'}
                                             height={'20px'}
                                             width={'20px'}
                                         />
@@ -184,7 +184,7 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                                         />
                                     ) : (
                                         <Cross
-                                            fillColor={'#bb2124'}
+                                            classname={'fill-red-500'}
                                             height={'20px'}
                                             width={'20px'}
                                         />
@@ -202,7 +202,7 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                                         />
                                     ) : (
                                         <Cross
-                                            fillColor={'#bb2124'}
+                                            classname={'fill-red-500'}
                                             height={'20px'}
                                             width={'20px'}
                                         />
@@ -220,7 +220,7 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                                         />
                                     ) : (
                                         <Cross
-                                            fillColor={'#bb2124'}
+                                            classname={'fill-red-500'}
                                             height={'20px'}
                                             width={'20px'}
                                         />
@@ -238,7 +238,7 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                                         />
                                     ) : (
                                         <Cross
-                                            fillColor={'#bb2124'}
+                                            classname={'fill-red-500'}
                                             height={'20px'}
                                             width={'20px'}
                                         />
@@ -256,7 +256,7 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                                         />
                                     ) : (
                                         <Cross
-                                            fillColor={'#bb2124'}
+                                            classname={'fill-red-500'}
                                             height={'20px'}
                                             width={'20px'}
                                         />

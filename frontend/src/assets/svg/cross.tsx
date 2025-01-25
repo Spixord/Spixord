@@ -4,7 +4,6 @@ interface CrossProps {
     classname?: string;
     height?: string;
     width: string;
-    fillColor: string;
     onClick?: () => void;
 }
 

@@ -1,18 +1,11 @@
-import React, {
-    createContext,
-    useContext,
-    ReactNode,
-    JSX,
-    useEffect,
-    useState,
-} from 'react';
-import { usePreloadedQuery, PreloadedQuery } from 'react-relay';
+import React, { createContext, JSX, ReactNode, useContext } from 'react';
+import { PreloadedQuery, usePreloadedQuery } from 'react-relay';
 import { RootQuery } from '../graphql/queries/RootQuery';
 import { RootQuery as RootQueryType } from '../graphql/queries/__generated__/RootQuery.graphql';
 
 // Create separate contexts
 const AuthStatusContext = createContext<boolean | null>(null);
-const UserContext = createContext<any>(null);
+const UserContext = createContext<unknown>(null);
 
 // Custom hooks to access individual contexts
 export const useAuthStatus = (): boolean => {

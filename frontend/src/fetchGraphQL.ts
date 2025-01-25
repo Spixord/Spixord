@@ -4,20 +4,15 @@ async function fetchGraphQL(
     text: string,
     variables: Variables
 ): Promise<GraphQLResponse> {
-    const token = localStorage.getItem('token');
-
-    const headers: HeadersInit = {
-        'Content-Type': 'application/json',
-        ...(token && { Authorization: `${token}` }),
-    };
-
     try {
         const response = await fetch(
             `${import.meta.env.VITE_REACT_APP_API_URL}/graphql/`,
             {
                 method: 'POST',
-                headers,
-                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                credentials: 'include', // Automatically includes HttpOnly cookies
                 body: JSON.stringify({
                     query: text,
                     variables,

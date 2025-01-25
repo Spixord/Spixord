@@ -25,7 +25,6 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, closeSidebar }) => {
                             classname={'w-6 h-6 dark:fill-neutral-100'}
                             onClick={closeSidebar}
                             width={''}
-                            fillColor={''}
                         />
                     </div>
                 </div>

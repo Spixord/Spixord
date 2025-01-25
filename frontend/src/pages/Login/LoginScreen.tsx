@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ReactComponent as LogoIcon } from '../../assets/img/Schwarz-logo.svg';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Heading } from '../../components/Heading';
 import { SubHeading } from '../../components/SubHeading';
 import { LoginTab1 } from './components/LoginTab1';
@@ -34,16 +34,8 @@ const LoginScreen: React.FC = () => {
         setShowLoginTab2(true);
     };
 
-    const handleLoginSuccess = (authData: {
-        token: string;
-        user: {
-            email: string;
-            firstName: string;
-            lastName: string;
-            id: string;
-        };
-    }) => {
-        localStorage.setItem('token', authData.token);
+    const handleLoginSuccess = () => {
+        // No need to manually handle the token since it's stored in HTTPOnly cookie
     };
 
     const handleLoginError = (error: any) => {
@@ -58,15 +50,7 @@ const LoginScreen: React.FC = () => {
             (response) => {
                 const tokenAuth = response.tokenAuth;
                 if (tokenAuth?.token && tokenAuth?.user) {
-                    handleLoginSuccess({
-                        token: tokenAuth.token,
-                        user: {
-                            email: tokenAuth.user.email,
-                            firstName: tokenAuth.user.firstName || '',
-                            lastName: tokenAuth.user.lastName || '',
-                            id: tokenAuth.user.id,
-                        },
-                    });
+                    handleLoginSuccess(); // Token is now handled by the server
                 } else {
                     setServerError(
                         'An unexpected error occurred. Please try again.'
