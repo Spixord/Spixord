@@ -11,9 +11,6 @@ export default [
         files: ['**/*.{js,mjs,cjs,jsx,ts,tsx}'],
         languageOptions: { globals: globals.browser },
         plugins: { prettier: eslintPluginPrettier },
-        rules: {
-            'prettier/prettier': 'error', // Enforce Prettier rules as ESLint errors
-        },
     },
     pluginJs.configs.recommended,
     ...tseslint.configs.recommended,
