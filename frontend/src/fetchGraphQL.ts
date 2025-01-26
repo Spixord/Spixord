@@ -12,7 +12,7 @@ async function fetchGraphQL(
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                credentials: 'include', // Automatically includes HttpOnly cookies
+                credentials: 'include', // Crucial for HttpOnly cookies
                 body: JSON.stringify({
                     query: text,
                     variables,

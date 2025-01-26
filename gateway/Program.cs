@@ -49,15 +49,43 @@ public class AuthorizationHandler : DelegatingHandler
         _httpContextAccessor = httpContextAccessor;
     }
 
-    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        // Get the Authorization header from the incoming request
         var context = _httpContextAccessor.HttpContext;
+
+        // Forward Authorization header if available
         if (context?.Request.Headers.TryGetValue("Authorization", out var authHeader) == true)
         {
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", authHeader.ToString());
         }
 
-        return base.SendAsync(request, cancellationToken);
+        // Forward CSRF token header if available
+        if (context?.Request.Headers.TryGetValue("X-CSRFToken", out var csrfHeader) == true)
+        {
+            request.Headers.Add("X-CSRFToken", csrfHeader.ToString());
+        }
+
+        // Forward cookies from the incoming request to the outgoing request to the backend
+        if (context?.Request.Headers.TryGetValue("Cookie", out var cookies) == true)
+        {
+            request.Headers.Add("Cookie", cookies.ToString());
+        }
+
+        // Call the backend service
+        var response = await base.SendAsync(request, cancellationToken);
+
+        // Forward Set-Cookie headers from backend to the frontend
+        if (response.Headers.Contains("Set-Cookie"))
+        {
+            var cookiesToForward = response.Headers.GetValues("Set-Cookie");
+            foreach (var cookie in cookiesToForward)
+            {
+                // Ensure Set-Cookie headers are forwarded as is to the frontend
+                context.Response.Headers.Append("Set-Cookie", cookie);
+            }
+        }
+
+        return response;
     }
 }
+

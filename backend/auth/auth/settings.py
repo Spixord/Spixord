@@ -64,6 +64,13 @@ CORS_ALLOWED_ORIGINS = os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5098"
 )
 CORS_ALLOW_CREDENTIALS = True
 
+SESSION_COOKIE_SECURE = False
+CSRF_COOKIE_SECURE = False
+CSRF_COOKIE_HTTPONLY = True
+CSRF_TRUSTED_ORIGINS = ["http://localhost:5098"]
+CSRF_COOKIE_NAME = "csrftoken"
+CSRF_HEADER_NAME = "X-CSRFToken"
+
 CORS_ALLOW_METHODS = [
     "DELETE",
     "GET",
@@ -170,15 +177,16 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 GRAPHQL_JWT = {
-    "JWT_AUTH_HEADER_PREFIX": "Bearer",
+    "JWT_AUTH_HEADER_PREFIX": None,
     "JWT_VERIFY_EXPIRATION": True,
-    "JWT_EXPIRATION_DELTA": timedelta(days=30),
+    "JWT_EXPIRATION_DELTA": timedelta(days=1),
     "JWT_REFRESH_EXPIRATION_DELTA": timedelta(days=7),
     "JWT_COOKIE": True,
-    "JWT_COOKIE_SECURE": not DEBUG,  # Use secure cookies in production
-    "JWT_COOKIE_SAMESITE": "Lax",
+    "JWT_COOKIE_SECURE": not DEBUG,
+    "JWT_COOKIE_HTTPONLY": True,
     "JWT_COOKIE_NAME": "access",
     "JWT_REFRESH_TOKEN_COOKIE_NAME": "refresh",
+    "JWT_COOKIE_SAMESITE": "Lax",
 }
 
 # Default primary key field type

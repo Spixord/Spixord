@@ -6,9 +6,9 @@ from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
 from django.template.loader import render_to_string
+from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
-from django.utils.timezone import now
 from graphene import relay
 from graphene_django import DjangoObjectType
 from graphene_django.filter import DjangoFilterConnectionField
@@ -105,76 +105,27 @@ class UpdatePreferences(relay.ClientIDMutation):
         return UpdatePreferences(preferences=preferences)
 
 
-# Helper function to set cookies
+# Utility to set HttpOnly cookies
 def set_cookie(response, name, value, max_age):
     response.set_cookie(
         name,
         value=value,
         httponly=True,
-        secure=True,  # Ensures cookies are only sent over HTTPS
-        samesite="Lax",  # CSRF mitigation
+        secure=settings.CSRF_COOKIE_SECURE,
+        samesite="Lax",
         max_age=max_age,
     )
 
 
 class ObtainJSONWebToken(graphql_jwt.relay.JSONWebTokenMutation):
-    user = graphene.Field(lambda: UserNode)
+    user = graphene.Field(UserNode)
 
     @classmethod
     def resolve(cls, root, info, **kwargs):
         user = info.context.user
-
-        # Update the last login time
-        user.last_login = now()
+        user.last_login = timezone.now()
         user.save(update_fields=["last_login"])
-
-        # Generate tokens
-        token = cls.get_token(user, info.context)
-        refresh_token = graphql_jwt.utils.jwt_encode({"user_id": user.id})
-
-        # Set tokens in cookies
-        response = cls.success(user)
-        set_cookie(response, "access_token", token, 900)  # 15 minutes expiry
-        set_cookie(response, "refresh_token", refresh_token, 604800)  # 7 days expiry
-
-        return response
-
-
-class RefreshToken(graphene.Mutation):
-    success = graphene.Boolean()
-
-    class Arguments:
-        refresh_token = graphene.String(required=True)
-
-    def mutate(self, info, refresh_token):
-        try:
-            # Decode the refresh token
-            payload = graphql_jwt.utils.jwt_decode(refresh_token)
-            user = User.objects.get(id=payload["user_id"])
-
-            if user:
-                new_access_token = graphql_jwt.utils.jwt_encode({"user_id": user.id})
-                response = RefreshToken(success=True)
-                set_cookie(
-                    response, "access_token", new_access_token, 900
-                )  # 15 minutes
-                return response
-
-        except Exception:
-            raise Exception("Invalid or expired refresh token")
-
-
-class Logout(graphene.Mutation):
-    success = graphene.Boolean()
-
-    def mutate(self, info):
-        response = Logout(success=True)
-
-        # Clear cookies
-        response.delete_cookie("access_token")
-        response.delete_cookie("refresh_token")
-
-        return response
+        return cls(user=user)
 
 
 class RequestPasswordReset(relay.ClientIDMutation):
@@ -390,15 +341,16 @@ def email_verified_required(func):
 class Query(graphene.ObjectType):
     user = relay.Node.Field(UserNode)
     all_users = DjangoFilterConnectionField(UserNode)
-    me = graphene.Field(lambda: UserNode)
+    me = graphene.Field(UserNode)
     is_authenticated = graphene.Boolean()
 
     @login_required
     def resolve_me(self, info):
-        return info.context.user
+        return User.objects.select_related("userpreferences").get(
+            pk=info.context.user.pk
+        )
 
     def resolve_is_authenticated(self, info):
-        # Check if the user is authenticated
         return info.context.user.is_authenticated
 
 
@@ -406,8 +358,11 @@ class Query(graphene.ObjectType):
 class Mutation(graphene.ObjectType):
     token_auth = ObtainJSONWebToken.Field()
     verify_token = graphql_jwt.relay.Verify.Field()
-    refresh_token = RefreshToken.Field()
-    logout = Logout.Field()
+    refresh_token = graphql_jwt.relay.Refresh.Field()
+    delete_token_cookie = graphql_jwt.relay.DeleteJSONWebTokenCookie.Field()
+    # Long running refresh tokens
+    revoke_token = graphql_jwt.relay.Revoke.Field()
+    delete_refresh_token_cookie = graphql_jwt.relay.DeleteRefreshTokenCookie.Field()
 
     request_password_reset = RequestPasswordReset.Field()
     validate_reset_token = ValidatePasswordResetToken.Field()
