@@ -84,6 +84,11 @@ class UserManager(BaseUserManager):
 
 #  Custom User Model
 class User(AbstractBaseUser):
+    ROLE_CHOICES = [
+        ("normal", "Normal User"),
+        ("artist", "Artist"),
+        ("organization", "Organization"),
+    ]
     id = models.UUIDField(
         primary_key=True, default=uuid.uuid4, editable=False, unique=True
     )

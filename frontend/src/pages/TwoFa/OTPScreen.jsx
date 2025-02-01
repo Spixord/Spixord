@@ -5,7 +5,7 @@ import ShieldIcon from './n_shield.png';
 import OtpInput from './Otpinput';
 import { Link } from 'react-router-dom';
 
-const Otpscreen = () => {
+const OTPScreen = () => {
     return (
         <div
             className={
@@ -52,4 +52,4 @@ const Otpscreen = () => {
         </div>
     );
 };
-export default Otpscreen;
+export default OTPScreen;

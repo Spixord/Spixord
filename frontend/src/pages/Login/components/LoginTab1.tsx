@@ -32,10 +32,10 @@ export const LoginTab1: React.FC<LoginTab1Props> = ({
     return (
         <div>
             <div className="relative align-center w-[24vw] max-md:w-[60vw] bg-neutral-200 mb-[32px] h-14 grid grid-cols-2 gap-2 p-1 rounded-md dark:bg-neutral-800">
-                <button className="shadow-inner-2xl font-bold rounded-lg bg-white outline-none dark:bg-neutral-700 dark:text-neutral-200">
+                <button className="shadow-inner-2xl font-bold rounded-lg bg-white outline-hidden dark:bg-neutral-700 dark:text-neutral-200">
                     Sign in
                 </button>
-                <button className="text-neutral-500 hover:text-black hover:shadow-inner-2xl font-bold rounded-lg transition-all ease-in-out duration-250 outline-none">
+                <button className="text-neutral-500 hover:text-black hover:shadow-inner-2xl font-bold rounded-lg transition-all ease-in-out duration-250 outline-hidden">
                     Sign up
                 </button>
             </div>

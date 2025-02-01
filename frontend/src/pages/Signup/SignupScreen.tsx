@@ -1,7 +1,7 @@
+/// <reference types="vite-plugin-svgr/client" />
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ReactComponent as LogoIcon } from '../../assets/img/Schwarz-logo.svg';
+import { motion } from 'motion/react';
 import SignupTab1 from './components/SignupTab1';
 import SignupTab2 from './components/SignupTab2';
 import SignupTab3 from './components/SignupTab3';
@@ -11,6 +11,7 @@ import { Heading } from '../../components/Heading';
 import { SubHeading } from '../../components/SubHeading';
 import { registerUser } from '../../graphql/mutations/RegisterMutation';
 import { useAuthStatus } from '../../contexts/AuthContext';
+import Logo from '../../assets/svg/logo';
 
 interface UserInput {
     email: string;
@@ -100,11 +101,11 @@ const SignupScreen: React.FC = () => {
 
         registerUser(
             input,
-            (response: any) => {
+            (response: unknown) => {
                 console.log('User registered successfully:', response);
                 setAccountCreated(true);
             },
-            (error: any) => {
+            (error: unknown) => {
                 console.error('Error registering user:', error);
             }
         );
@@ -125,16 +126,16 @@ const SignupScreen: React.FC = () => {
     return (
         <div
             className={
-                'parent-container m-auto grid grid-cols-2 max-md:grid-cols-1 h-screen'
+                'parent-container m-auto grid h-screen grid-cols-2 max-md:grid-cols-1'
             }
         >
             <div className={'tile h-full'}>
                 <form
                     className={
-                        'flex flex-col items-center justify-center h-full'
+                        'flex h-full flex-col items-center justify-center'
                     }
                 >
-                    <LogoIcon className="mb-4" />
+                    <Logo classname="mb-4" width={''} />
                     {(showSignupTab1 || showSignupTab2) && (
                         <Heading
                             initial={{ opacity: 0, y: -20 }}
@@ -142,13 +143,13 @@ const SignupScreen: React.FC = () => {
                             transition={{ delay: 0.5, duration: 0.5 }}
                             text={'Create an Account'}
                             classname={
-                                'text-2xl max-md:text-xl text-center dark:text-neutral-200'
+                                'text-center text-2xl max-md:text-xl dark:text-neutral-200'
                             }
                         />
                     )}
                     {(showSignupTab1 || showSignupTab2) && (
                         <SubHeading
-                            classname={'text-neutral-400 mx-4 text-center'}
+                            classname={'mx-4 text-center text-neutral-400'}
                             initial={{ opacity: 0, y: -20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.8, duration: 0.5 }}
@@ -170,12 +171,12 @@ const SignupScreen: React.FC = () => {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.5, duration: 0.5 }}
                             text={'Personal Information'}
-                            classname={'text-2xl max-md:text-xl text-center'}
+                            classname={'text-center text-2xl max-md:text-xl'}
                         />
                     )}
                     {showSignupTab3 && (
                         <SubHeading
-                            classname={'text-neutral-400 mx-4 text-center'}
+                            classname={'mx-4 text-center text-neutral-400'}
                             initial={{ opacity: 0, y: -20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.8, duration: 0.5 }}
@@ -192,12 +193,12 @@ const SignupScreen: React.FC = () => {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.5, duration: 0.5 }}
                             text={'Work Information'}
-                            classname={'text-2xl max-md:text-xl text-center'}
+                            classname={'text-center text-2xl max-md:text-xl'}
                         />
                     )}
                     {showSignupTab4 && (
                         <SubHeading
-                            classname={'text-neutral-400 mx-4 text-center'}
+                            classname={'mx-4 text-center text-neutral-400'}
                             initial={{ opacity: 0, y: -20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.8, duration: 0.5 }}
@@ -308,7 +309,7 @@ const SignupScreen: React.FC = () => {
                 </form>
             </div>
 
-            <div className="bg-neutral-300 h-full block max-md:hidden">
+            <div className="block h-full bg-neutral-300 max-md:hidden">
                 <h1 className="tile-marker h-full">
                     Looping Simulation from Blender
                 </h1>

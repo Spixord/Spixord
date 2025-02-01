@@ -1,8 +1,9 @@
+/// <reference types="vite-plugin-svgr/client" />
 import React from 'react';
 import { Button } from '../../components/Button';
 import { SubHeading } from '../../components/SubHeading';
 import { Heading } from '../../components/Heading';
-import { ReactComponent as LogoIcon } from '../../assets/img/Schwarz-logo.svg';
+import Logo from '../../assets/svg/logo';
 
 const TwofaForm = () => {
     return (
@@ -17,7 +18,7 @@ const TwofaForm = () => {
                         'flex flex-col items-center justify-center h-full'
                     }
                 >
-                    <LogoIcon className="mb-4" />
+                    <Logo width={'24px'} classname="mb-4" />
                     <Heading
                         initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}

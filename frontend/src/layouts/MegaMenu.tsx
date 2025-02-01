@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
+/// <reference types="vite-plugin-svgr/client" />
+import React, { useEffect, useState } from 'react';
 import '../assets/css/megamenu.css';
-import { ReactComponent as Logo } from '../assets/img/Schwarz-logo.svg';
 import { Link } from 'react-router-dom';
 import { UserProfileDropdown } from '../components/UserProfileDropdown';
 import Notifications from '../assets/svg/notifications';
 import Menu from '../assets/svg/menu';
 import { useAuthStatus, useUser } from '../contexts/AuthContext';
+import Logo from '../assets/svg/logo';
 
 interface MegaMenuProps {
     classname?: string;
@@ -41,7 +42,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ classname = '' }) => {
             <header className="h-16 flex items-center justify-between px-4">
                 <div className="flex items-center">
                     <button
-                        className="block md:hidden p-2 focus:outline-none"
+                        className="block md:hidden p-2 focus:outline-hidden"
                         onClick={toggleMenu}
                     >
                         <Menu width="24px" height="24px" fillColor="#000" />
@@ -50,7 +51,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ classname = '' }) => {
                         to="/"
                         className="flex items-center mx-6 max-md:mx-2 no-underline font-bold text-lg uppercase dark:text-neutral-100"
                     >
-                        <Logo className="w-5 mr-4" />
+                        <Logo width={'24px'} classname="mr-4" />
                         Schwarz
                     </Link>
                     <ul className="menu-items md:flex md:flex-row items-center hidden no-underline dark:text-neutral-100">

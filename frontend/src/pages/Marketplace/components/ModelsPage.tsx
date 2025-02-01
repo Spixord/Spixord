@@ -28,13 +28,13 @@ export const ModelsPage = () => {
                 <div
                     className={
                         'group flex justify-center items-center gap-2 text-sm cursor-pointer border border-neutral-300 ' +
-                        'rounded-full px-4 py-2 hover:bg-neutral-100 dark:text-neutral-200 hover:dark:text-neutral-950 transition-all duration-200'
+                        'rounded-full px-4 py-2 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:text-neutral-950 transition-all duration-200'
                     }
                     onClick={toggleSidebar}
                 >
                     <Filter
                         classname={
-                            'w-6 h-6 dark:fill-neutral-200 group-hover:dark:fill-neutral-950 transition-all duration-200'
+                            'w-6 h-6 dark:fill-neutral-200 dark:group-hover:fill-neutral-950 transition-all duration-200'
                         }
                     />
                     Filter

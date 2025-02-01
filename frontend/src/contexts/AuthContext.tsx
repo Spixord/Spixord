@@ -10,18 +10,12 @@ const UserContext = createContext<unknown>(null);
 // Custom hooks to access individual contexts
 export const useAuthStatus = (): boolean => {
     const context = useContext(AuthStatusContext);
-    if (context === null) {
-        throw new Error('useAuthStatus must be used within an AuthProvider');
-    }
-    return context;
+    return context ?? false;
 };
 
 export const useUser = (): any => {
     const context = useContext(UserContext);
-    if (context === null) {
-        throw new Error('useUser must be used within an AuthProvider');
-    }
-    return context;
+    return context ?? null;
 };
 
 type AuthProviderProps = {

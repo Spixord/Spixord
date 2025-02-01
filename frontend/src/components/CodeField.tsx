@@ -1,15 +1,15 @@
 import React, { RefObject, useEffect, useRef, useState } from 'react';
 
 interface CodeFieldProps {
-    onVerify: (otp: string) => void;
+    classname?: string;
+    onOtpChange: (otp: string) => void;
 }
 
-const CodeField: React.FC<CodeFieldProps> = ({ onVerify }) => {
+const CodeField: React.FC<CodeFieldProps> = ({ classname, onOtpChange }) => {
     const [otp, setOtp] = useState<string[]>(Array(6).fill(''));
-    const inputs: RefObject<HTMLInputElement>[] = Array.from(
-        { length: 6 },
-        () => useRef<HTMLInputElement>(null)
-    );
+    const inputs = Array.from({ length: 6 }, () =>
+        useRef<HTMLInputElement>(null)
+    ) as RefObject<HTMLInputElement>[];
 
     const handleInputChange = (
         index: number,
@@ -27,27 +27,30 @@ const CodeField: React.FC<CodeFieldProps> = ({ onVerify }) => {
         if (index < otp.length - 1 && value !== '') {
             inputs[index + 1].current?.focus();
         }
+
+        onOtpChange(newOtp.join('')); // Return the OTP as a string
     };
 
     const handleKeyDown = (
         index: number,
         event: React.KeyboardEvent<HTMLInputElement>
     ) => {
+        const newOtp = [...otp];
+
         if (event.key === 'Backspace') {
             if (otp[index] === '' && index > 0) {
-                // Move to the previous input on Backspace
+                // Clear the previous input and move focus to it
+                newOtp[index - 1] = '';
+                setOtp(newOtp);
                 inputs[index - 1].current?.focus();
             } else if (otp[index] !== '') {
-                // Clear the current input if it's not empty
-                const newOtp = [...otp];
+                // Clear the current input
                 newOtp[index] = '';
                 setOtp(newOtp);
             }
         }
-    };
 
-    const handleVerify = () => {
-        onVerify(otp.join('')); // Combine the OTP digits and pass to the callback
+        onOtpChange(newOtp.join(''));
     };
 
     useEffect(() => {
@@ -56,13 +59,10 @@ const CodeField: React.FC<CodeFieldProps> = ({ onVerify }) => {
     }, []);
 
     return (
-        <div className="flex flex-col items-center bg-white p-6 rounded-lg shadow-lg">
-            <h1 className="text-2xl font-bold mb-2">OTP Verification</h1>
-            <p className="text-gray-700">
-                Enter the OTP you received at{' '}
-                <span className="font-bold">+91 ******876</span>
-            </p>
-            <div className="flex space-x-2 mt-4">
+        <div
+            className={`flex flex-col items-center rounded-lg p-6 ${classname}`}
+        >
+            <div className="mt-4 flex space-x-2">
                 {otp.map((value, index) => (
                     <input
                         key={index}
@@ -70,18 +70,12 @@ const CodeField: React.FC<CodeFieldProps> = ({ onVerify }) => {
                         type="text"
                         value={value}
                         maxLength={1}
-                        className="w-10 h-10 border rounded text-center focus:outline-blue-500"
+                        className="h-12 w-10 rounded-sm bg-neutral-100 text-center shadow-md outline-hidden focus:border-2 focus:border-neutral-300 dark:bg-neutral-950 dark:text-neutral-100 dark:focus:border-neutral-700"
                         onChange={(event) => handleInputChange(index, event)}
                         onKeyDown={(event) => handleKeyDown(index, event)}
                     />
                 ))}
             </div>
-            <button
-                onClick={handleVerify}
-                className="mt-4 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
-            >
-                Verify OTP
-            </button>
         </div>
     );
 };

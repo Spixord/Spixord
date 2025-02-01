@@ -36,7 +36,7 @@ const SelectField: React.FC<SelectFieldProps> = ({
             </label>
             <select
                 id={id}
-                className={`bg-white dark:bg-neutral-950 transition-all cursor-pointer border-2 dark:border-neutral-800 dark:text-neutral-300 ${error ? 'border-red-500' : 'focus:border-blue-500'} outline-none p-2.5 mb-0.5 text-sm rounded-xl appearance-none`}
+                className={`bg-white dark:bg-neutral-950 transition-all cursor-pointer border-2 dark:border-neutral-800 dark:text-neutral-300 ${error ? 'border-red-500' : 'focus:border-blue-500'} outline-hidden p-2.5 mb-0.5 text-sm rounded-xl appearance-none`}
                 defaultValue={defaultOption}
                 onChange={onChange}
                 {...(readonly && { disabled: true })}

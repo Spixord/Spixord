@@ -87,7 +87,7 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
 
     return (
         <div>
-            <div className="relative w-[24vw] max-md:w-[60vw] items-center justify-center">
+            <div className="relative w-[24vw] items-center justify-center max-md:w-[60vw]">
                 <InputField
                     label="First Name"
                     id={'firstName'}
@@ -157,10 +157,10 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                     <DialogBox
                         content={
                             <>
-                                <div className={'flex mb-1'}>
+                                <div className={'mb-1 flex'}>
                                     {passwordError.hasMinLength ? (
                                         <Check
-                                            fillColor={'#22bb33'}
+                                            classname={'fill-green-400'}
                                             height={'20px'}
                                             width={'20px'}
                                         />
@@ -175,10 +175,10 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                                         Has atleast 8 characters
                                     </p>
                                 </div>
-                                <div className={'flex mb-1'}>
+                                <div className={'mb-1 flex'}>
                                     {passwordError.hasLowerCase ? (
                                         <Check
-                                            fillColor={'#22bb33'}
+                                            classname={'fill-green-400'}
                                             height={'20px'}
                                             width={'20px'}
                                         />
@@ -193,10 +193,10 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                                         Has atleast 1 lowercase letter
                                     </p>
                                 </div>
-                                <div className={'flex mb-1'}>
+                                <div className={'mb-1 flex'}>
                                     {passwordError.hasUpperCase ? (
                                         <Check
-                                            fillColor={'#22bb33'}
+                                            classname={'fill-green-400'}
                                             height={'20px'}
                                             width={'20px'}
                                         />
@@ -211,10 +211,10 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                                         Has atleast 1 uppercase letter
                                     </p>
                                 </div>
-                                <div className={'flex mb-1'}>
+                                <div className={'mb-1 flex'}>
                                     {passwordError.hasNumber ? (
                                         <Check
-                                            fillColor={'#22bb33'}
+                                            classname={'fill-green-400'}
                                             height={'20px'}
                                             width={'20px'}
                                         />
@@ -229,10 +229,10 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                                         Has atleast 1 number
                                     </p>
                                 </div>
-                                <div className={'flex mb-1'}>
+                                <div className={'mb-1 flex'}>
                                     {passwordError.hasSpecialCharacter ? (
                                         <Check
-                                            fillColor={'#22bb33'}
+                                            classname={'fill-green-400'}
                                             height={'20px'}
                                             width={'20px'}
                                         />
@@ -250,7 +250,7 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                                 <div className={'flex'}>
                                     {passwordError.hasNoEmailFirstNameLastName ? (
                                         <Check
-                                            fillColor={'#22bb33'}
+                                            classname={'fill-green-400'}
                                             height={'20px'}
                                             width={'20px'}
                                         />
@@ -268,7 +268,7 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                                 </div>
                             </>
                         }
-                        classname={'text-sm top-10 -right-16 w-96'}
+                        classname={'top-10 -right-16 w-96 text-sm'}
                     />
                 )}
 
@@ -291,7 +291,7 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                 />
             </div>
             <br />
-            <div className={'w-[24vw] max-md:w-[60vw] flex justify-end'}>
+            <div className={'flex w-[24vw] justify-end max-md:w-[60vw]'}>
                 <Button
                     classname={'w-[12vw] max-md:w-[30vw]'}
                     text="Next Step"

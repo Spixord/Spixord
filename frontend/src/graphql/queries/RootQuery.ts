@@ -18,6 +18,7 @@ export const RootQuery = graphql`
             industry
             isActive
             isAdmin
+            isVerified
             createdAt
             updatedAt
         }

@@ -29,11 +29,11 @@ export const VerticalTabsBar: React.FC<VerticalTabsBarProps> = ({
             {tabs.map((tab, tabIndex) => (
                 <div
                     key={tabIndex}
-                    className="mb-8 py-2 bg-white dark:bg-neutral-900 rounded-lg shadow-[rgba(50,_50,_105,_0.15)_0px_2px_5px_0px,_rgba(0,_0,_0,_0.05)_0px_1px_1px_0px]"
+                    className="mb-8 rounded-lg bg-white py-2 shadow-md dark:bg-neutral-900"
                 >
                     <div
                         className={
-                            'mb-3 text-neutral-900 font-bold border-b border-neutral-300 dark:border-neutral-700'
+                            'mb-3 border-b border-neutral-300 font-bold text-neutral-900 dark:border-neutral-700'
                         }
                     >
                         <p className={'px-4 pb-2 dark:text-neutral-100'}>

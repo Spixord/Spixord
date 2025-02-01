@@ -16,7 +16,7 @@ export default function SearchBar() {
                     <Search classname={'w-6 h-6 stroke-neutral-500'} />
                 </div>
                 <input
-                    className="peer w-full outline-none text-sm dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 ml-2 pr-2"
+                    className="peer w-full outline-hidden text-sm dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 ml-2 pr-2"
                     type="text"
                     id="search"
                     placeholder="Search"

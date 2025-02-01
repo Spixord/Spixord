@@ -1,3 +1,5 @@
+import random
+
 import graphene
 import graphql_jwt
 from django.contrib.auth import get_user_model
@@ -86,6 +88,41 @@ class CreateUser(relay.ClientIDMutation):
         user.save()
 
         return CreateUser(user=user)
+
+
+class UpdateUserDetails(relay.ClientIDMutation):
+    class Input:
+        first_name = graphene.String()
+        last_name = graphene.String()
+        date_of_birth = graphene.Date()
+        gender = graphene.String()
+        address = graphene.String()
+        preferred_lang = graphene.String()
+        company = graphene.String()
+        job_title = graphene.String()
+        industry = graphene.String()
+        experience = graphene.Int()
+
+    user = graphene.Field(UserNode)
+    success = graphene.Boolean()
+    error = graphene.String()
+
+    @login_required
+    def mutate_and_get_payload(self, info, **kwargs):
+        user = info.context.user
+        try:
+            for key, value in kwargs.items():
+                if value is not None:
+                    setattr(user, key, value)
+            user.full_clean()  # Validates the fields
+            user.save()
+            return UpdateUserDetails(user=user, success=True, error=None)
+        except ValidationError as e:
+            return UpdateUserDetails(success=False, error=str(e), user=None)
+        except Exception as e:
+            return UpdateUserDetails(
+                success=False, error="An unexpected error occurred.", user=None
+            )
 
 
 # Update User Preferences Mutation
@@ -255,7 +292,11 @@ class ResetPassword(relay.ClientIDMutation):
             return cls(success=False, errors=[str(e)])
 
 
-class SendVerificationEmail(relay.ClientIDMutation):
+class SendVerificationCode(relay.ClientIDMutation):
+    """
+    Sends a 6-digit verification code to the user's email.
+    """
+
     success = graphene.Boolean()
     errors = graphene.List(graphene.String)
 
@@ -263,65 +304,75 @@ class SendVerificationEmail(relay.ClientIDMutation):
         email = graphene.String(required=True)
 
     @classmethod
+    def rate_limit_check(cls, email):
+        cache_key = f"verification_email_{email}"
+        if cache.get(cache_key):
+            raise ValidationError("Please wait before requesting another code.")
+        cache.set(cache_key, True, 300)  # 5 minutes cooldown
+
+    @classmethod
+    def generate_verification_code(cls, email):
+        code = str(random.randint(100000, 999999))  # 6-digit OTP
+        cache.set(
+            f"email_verification_{email}", code, timeout=600
+        )  # Expires in 10 mins
+        return code
+
+    @classmethod
+    def send_email(cls, user, code):
+        subject = "Your Email Verification Code"
+        message = f"Hello {user.first_name},\n\nYour verification code is: {code}.\nIt expires in 10 minutes."
+        send_mail(subject, message, settings.DEFAULT_FROM_EMAIL, [user.email])
+
+    @classmethod
     def mutate_and_get_payload(cls, root, info, email):
         try:
+            cls.rate_limit_check(email)
             user = User.objects.get(email=email)
+            if user.is_verified:
+                return cls(success=False, errors=["Email is already verified."])
 
-            # Generate verification token
-            token = default_token_generator.make_token(user)
-            uid = urlsafe_base64_encode(force_bytes(user.pk))
-
-            # Create verification link
-            verification_url = f"{settings.FRONTEND_URL}/verify-email/{uid}/{token}"
-
-            # Render email template
-            context = {
-                "user": user,
-                "verification_url": verification_url,
-                "site_name": settings.SITE_NAME,
-            }
-            email_body = render_to_string("email_verification.html", context)
-
-            # Send email
-            send_mail(
-                subject="Verify Your Email Address",
-                message=email_body,
-                from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=[user.email],
-                html_message=email_body,
-            )
-
+            code = cls.generate_verification_code(email)
+            cls.send_email(user, code)
             return cls(success=True, errors=None)
-
         except User.DoesNotExist:
-            return cls(success=False, errors=["User not found"])
-        except Exception as e:
+            return cls(success=True, errors=None)  # Prevents email enumeration
+        except ValidationError as e:
             return cls(success=False, errors=[str(e)])
+        except Exception as e:
+            return cls(success=False, errors=["An unexpected error occurred."])
 
 
-class VerifyEmail(relay.ClientIDMutation):
+class VerifyEmailWithCode(relay.ClientIDMutation):
+    """
+    Verifies the user's email using the 6-digit code.
+    """
+
     success = graphene.Boolean()
     errors = graphene.List(graphene.String)
 
     class Input:
-        token = graphene.String(required=True)
-        uidb64 = graphene.String(required=True)
+        email = graphene.String(required=True)
+        code = graphene.String(required=True)
 
     @classmethod
-    def mutate_and_get_payload(cls, root, info, token, uidb64):
+    def mutate_and_get_payload(cls, root, info, email, code):
         try:
-            uid = force_str(urlsafe_base64_decode(uidb64))
-            user = User.objects.get(pk=uid)
+            stored_code = cache.get(f"email_verification_{email}")
+            if not stored_code or stored_code != code:
+                return cls(success=False, errors=["Invalid or expired code."])
 
-            if default_token_generator.check_token(user, token):
-                user.is_verified = True
-                user.save()
-                return cls(success=True, errors=None)
-            else:
-                return cls(success=False, errors=["Invalid or expired token"])
-
-        except (User.DoesNotExist, ValidationError):
-            return cls(success=False, errors=["Invalid verification link"])
+            user = User.objects.get(email=email)
+            user.is_verified = True
+            user.save()
+            cache.delete(
+                f"email_verification_{email}"
+            )  # Clear cache after verification
+            return cls(success=True, errors=None)
+        except User.DoesNotExist:
+            return cls(success=False, errors=["Invalid email."])
+        except Exception as e:
+            return cls(success=False, errors=["An unexpected error occurred."])
 
 
 def email_verified_required(func):
@@ -368,10 +419,11 @@ class Mutation(graphene.ObjectType):
     validate_reset_token = ValidatePasswordResetToken.Field()
     reset_password = ResetPassword.Field()
 
-    send_verification_email = SendVerificationEmail.Field()
-    verify_email = VerifyEmail.Field()
+    send_verification_email = SendVerificationCode.Field()
+    verify_email = VerifyEmailWithCode.Field()
 
     create_user = CreateUser.Field()
+    update_user_details = UpdateUserDetails.Field()
     update_preferences = UpdatePreferences.Field()
 
 

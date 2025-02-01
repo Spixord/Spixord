@@ -47,7 +47,7 @@ const InputField: React.FC<InputFieldProps> = ({
                 name={name}
                 placeholder={placeholder}
                 pattern={pattern}
-                className={`dark:bg-neutral-950 border-2 dark:border-neutral-800 dark:text-neutral-300 dark:placeholder-neutral-600 outline-none rounded-xl p-2.5 mb-0.5 text-sm ${
+                className={`dark:bg-neutral-950 border-2 dark:border-neutral-800 dark:text-neutral-300 dark:placeholder-neutral-600 outline-hidden rounded-xl p-2.5 mb-0.5 text-sm ${
                     error
                         ? 'border-red-500 dark:border-red-500'
                         : 'focus:border-blue-400 dark:focus:border-blue-600'

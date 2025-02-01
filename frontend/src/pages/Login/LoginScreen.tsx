@@ -1,6 +1,6 @@
+/// <reference types="vite-plugin-svgr/client" />
 import React, { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { ReactComponent as LogoIcon } from '../../assets/img/Schwarz-logo.svg';
+import { motion } from 'motion/react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Heading } from '../../components/Heading';
 import { SubHeading } from '../../components/SubHeading';
@@ -9,6 +9,7 @@ import { LoginTab2 } from './components/LoginTab2';
 import { Button } from '../../components/Button';
 import { loginUser } from '../../graphql/mutations/LoginMutation';
 import { useAuthStatus } from '../../contexts/AuthContext';
+import Logo from '../../assets/svg/logo';
 
 const LoginScreen: React.FC = () => {
     const [email, setEmail] = useState<string>('');
@@ -34,9 +35,7 @@ const LoginScreen: React.FC = () => {
         setShowLoginTab2(true);
     };
 
-    const handleLoginSuccess = () => {
-        // No need to manually handle the token since it's stored in HTTPOnly cookie
-    };
+    const handleLoginSuccess = () => {};
 
     const handleLoginError = (error: any) => {
         console.error('Login failed:', error);
@@ -50,7 +49,7 @@ const LoginScreen: React.FC = () => {
             (response) => {
                 const tokenAuth = response.tokenAuth;
                 if (tokenAuth?.token && tokenAuth?.user) {
-                    handleLoginSuccess(); // Token is now handled by the server
+                    handleLoginSuccess();
                 } else {
                     setServerError(
                         'An unexpected error occurred. Please try again.'
@@ -76,7 +75,7 @@ const LoginScreen: React.FC = () => {
         <div className="dark:bg-neutral-900 m-auto grid grid-cols-2 max-md:grid-cols-1 h-screen">
             <div className="tile h-full">
                 <form className="flex flex-col items-center justify-center h-full">
-                    <LogoIcon className="mb-4" />
+                    <Logo width={'48px'} classname="mb-4" />
                     <Heading
                         initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}

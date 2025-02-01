@@ -1,12 +1,10 @@
 import React, { ReactNode } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import Cross from '../assets/svg/cross';
-import { Heading } from './Heading';
 
 interface ModalProps {
     isOpen: boolean;
     onClose: () => void;
-    title?: string;
     children: ReactNode;
     size?: 'sm' | 'md' | 'lg' | 'xl' | 'twoxl';
     backgroundClass?: string;
@@ -15,7 +13,6 @@ interface ModalProps {
 const Modal: React.FC<ModalProps> = ({
     isOpen,
     onClose,
-    title,
     children,
     size = 'md',
     backgroundClass = 'bg-white',
@@ -39,7 +36,7 @@ const Modal: React.FC<ModalProps> = ({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
             {/* Animated Modal Container */}
             <motion.div
                 className={`${sizeClasses[size]} bg-neutral-100 dark:bg-neutral-900 rounded-3xl shadow-lg p-2 relative`}
@@ -59,14 +56,6 @@ const Modal: React.FC<ModalProps> = ({
                         }
                         onClick={onClose}
                     />
-
-                    {/* Title */}
-                    {title && (
-                        <Heading
-                            classname={'text-lg dark:text-neutral-100'}
-                            text={title}
-                        />
-                    )}
 
                     {/* Content */}
                     <div>{children}</div>

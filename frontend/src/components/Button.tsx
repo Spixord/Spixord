@@ -22,7 +22,7 @@ export const Button: React.FC<ButtonProps> = ({
 }) => {
     return (
         <button
-            className={`flex items-center justify-center overflow-hidden rounded-xl btn btn-hover bg-neutral-950 dark:bg-neutral-100 text-white dark:text-neutral-950 dark:font-bold ${classname}`}
+            className={`flex items-center justify-center overflow-hidden rounded-xl btn btn-hover bg-neutral-950 cursor-pointer dark:bg-neutral-100 text-white dark:text-neutral-950 dark:font-bold ${classname}`}
             onClick={onClick}
             type={type}
             {...restProps}

@@ -84,7 +84,7 @@ export const HorizontalTabsBar: React.FC<HorizontalTabsBarProps> = ({
                 {tabs.map((tab, index) => (
                     <Tab
                         key={index}
-                        classname="text-sm flex-shrink-0"
+                        classname="text-sm shrink-0"
                         icon={tab.icon}
                         text={tab.text}
                         isActive={index === activeTab}
