@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import InputField from '../../../components/InputField';
 import { Button } from '../../../components/Button';
 import SelectField from '../../../components/SelectField';
-import { validateLanguage } from '../../../features/authentication/Validations';
 import { UserProfilePicture } from '../../../components/UserProfilePicture';
 import { Text } from '../../../components/Text';
 import { TextLink } from '../../../components/TextLink';
@@ -12,12 +11,19 @@ import CodeField from '../../../components/CodeField';
 import { sendVerificationEmail } from '../../../graphql/mutations/SendVerificationCodeMutation';
 import { useSnackbar } from 'notistack';
 import { verifyEmail } from '../../../graphql/mutations/VerifyEmailMutation';
-import { SendVerificationCodeInput } from '../../../graphql/mutations/__generated__/SendVerificationCodeMutation.graphql';
-import { VerifyEmailWithCodeInput } from '../../../graphql/mutations/__generated__/VerifyEmailMutation.graphql';
+import {
+    SendVerificationCodeInput,
+    SendVerificationCodeMutation$data,
+} from '../../../graphql/mutations/__generated__/SendVerificationCodeMutation.graphql';
+import {
+    VerifyEmailMutation$data,
+    VerifyEmailWithCodeInput,
+} from '../../../graphql/mutations/__generated__/VerifyEmailMutation.graphql';
 import Check from '../../../assets/svg/check';
 import Badge from '../../../components/Badge';
 import Warn from '../../../assets/svg/warn';
 import { updateUserDetails } from '../../../graphql/mutations/UpdateUserDetailsMutation';
+import { UpdateUserDetailsMutation$data } from '../../../graphql/mutations/__generated__/UpdateUserDetailsMutation.graphql';
 
 interface User {
     firstName: string;
@@ -39,21 +45,21 @@ interface AccountDetailsProps {
 }
 
 export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
-    const [firstName, setFirstName] = useState<string>(user.firstName);
-    const [lastName, setLastName] = useState<string>(user.lastName);
+    const [formData, setFormData] = useState({
+        firstName: user.firstName,
+        lastName: user.lastName,
+        dateOfBirth: user.dateOfBirth,
+        gender: user.gender,
+        address: user.address,
+        preferredLang: user.preferredLang,
+        company: user.company,
+        jobTitle: user.jobTitle,
+        industry: user.industry,
+        experience: user.experience,
+    });
     const [email] = useState<string>(user.email);
-    const [dob, setDob] = useState<string>(user.dateOfBirth);
-    const [gender, setGender] = useState<string>(user.gender);
-    const [address, setAddress] = useState<string>(user.address);
-    const [preferredLang, setPreferredLang] = useState<string>(
-        user.preferredLang
-    );
-    const [organization, setOrganization] = useState<string>(user.company);
-    const [jobTitle, setJobTitle] = useState<string>(user.jobTitle);
-    const [industry, setIndustry] = useState<string>(user.industry);
-    const [experience, setExperience] = useState<string>(user.experience);
-    const [isVerified, setIsVerified] = useState<boolean>(user.isVerified);
 
+    const [isVerified, setIsVerified] = useState<boolean>(user.isVerified);
     const [isEditName, setIsEditName] = useState<boolean>(true);
     const [isEditDob, setIsEditDob] = useState<boolean>(true);
     const [isEditGender, setIsEditGender] = useState<boolean>(true);
@@ -102,6 +108,27 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
         }
     }, [hasChanges, enqueueSnackbar, closeSnackbar]);
 
+    const handleInputChange = useCallback(
+        (field: keyof typeof formData) =>
+            (event: React.ChangeEvent<HTMLInputElement>) => {
+                const newValue = event.target.value;
+                setFormData((prev) => {
+                    console.log(
+                        'Updating field:',
+                        field,
+                        'with value:',
+                        newValue
+                    );
+                    return {
+                        ...prev,
+                        [field]: newValue,
+                    };
+                });
+                setHasChanges(true);
+            },
+        []
+    );
+
     const handleSendVerificationEmail = () => {
         const sendEmailInput: SendVerificationCodeInput = {
             email,
@@ -111,20 +138,23 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
 
         sendVerificationEmail(
             sendEmailInput,
-            (response: unknown) => {
-                if (response.sendVerificationEmail.success) {
+            (response: SendVerificationCodeMutation$data) => {
+                const verificationResponse = response?.sendVerificationEmail;
+
+                if (verificationResponse && verificationResponse.success) {
                     enqueueSnackbar('Verification code sent!', {
                         variant: 'success',
                     });
                     setResendCooldown(300);
                 } else {
                     enqueueSnackbar(
-                        `${response.sendVerificationEmail.errors}`,
+                        verificationResponse?.errors?.join(', ') ||
+                            'An error occurred',
                         { variant: 'error' }
                     );
                 }
             },
-            (error: unknown) => {
+            (error) => {
                 console.error('Error registering user:', error);
             }
         );
@@ -138,15 +168,19 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
 
         verifyEmail(
             verifyEmailInput,
-            (response: unknown) => {
-                if (response.verifyEmail.success) {
+            (response: VerifyEmailMutation$data) => {
+                const verificationResponse = response?.verifyEmail;
+
+                if (verificationResponse && verificationResponse.success) {
                     enqueueSnackbar('Email verified!', { variant: 'success' });
                     setIsVerified(true);
                     setModalOpen(false);
                 } else {
-                    enqueueSnackbar(`${response.verifyEmail.errors}`, {
-                        variant: 'error',
-                    });
+                    enqueueSnackbar(
+                        verificationResponse?.errors?.join(', ') ||
+                            'An error occurred',
+                        { variant: 'error' }
+                    );
                 }
             },
             (error: unknown) => {
@@ -155,29 +189,25 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
         );
     };
 
-    const handleSave = () => {
+    const handleSave = useCallback(() => {
+        console.log('Saving full form data:', formData);
+
         const input = {
-            firstName,
-            lastName,
-            dateOfBirth: dob,
-            gender,
-            address,
-            preferredLang,
-            company: organization,
-            jobTitle,
-            industry,
-            experience: parseInt(experience, 10),
+            ...formData,
+            experience: parseInt(formData.experience, 10),
         };
 
         updateUserDetails(
             input,
-            (response: unknown) => {
-                if (response.updateUserDetails.success) {
+            (response: UpdateUserDetailsMutation$data) => {
+                const updateResponse = response.updateUserDetails;
+
+                if (updateResponse && updateResponse.success) {
                     enqueueSnackbar('Profile updated successfully!', {
                         variant: 'success',
+                        autoHideDuration: 3000,
                     });
                     setHasChanges(false);
-                    closeSnackbar();
                 } else {
                     enqueueSnackbar('Error updating profile', {
                         variant: 'error',
@@ -190,7 +220,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                 });
             }
         );
-    };
+    }, [formData, enqueueSnackbar]);
 
     return (
         <div
@@ -202,15 +232,15 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                 <UserProfilePicture
                     onClick={() => {}}
                     classname={'h-20 w-20 flex-none text-2xl'}
-                    first_name={firstName}
-                    last_name={lastName}
+                    first_name={formData.firstName}
+                    last_name={formData.lastName}
                     email={email}
                 />
                 <div className={'flex-auto pl-4'}>
                     <Text
                         classname={'text-2xl font-bold dark:text-neutral-100'}
                     >
-                        {firstName} {lastName}
+                        {formData.firstName} {formData.lastName}
                     </Text>
                     <div className={'flex items-center gap-2'}>
                         <Text classname={'text-sm text-neutral-500'}>
@@ -252,12 +282,8 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         label={'First Name'}
                         readonly={isEditName}
                         id={'firstname'}
-                        value={firstName}
-                        onChange={(event) => {
-                            const newFirstName = event.target.value;
-                            setFirstName(newFirstName);
-                            setHasChanges(true);
-                        }}
+                        value={formData.firstName}
+                        onChange={handleInputChange('firstName')}
                         classname={`w-1/2`}
                         input_classname={`${isEditName && 'bg-neutral-100'}`}
                     />
@@ -267,12 +293,8 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         label={'Last Name'}
                         readonly={isEditName}
                         id={'lastname'}
-                        value={lastName}
-                        onChange={(event) => {
-                            const newLastName = event.target.value;
-                            setLastName(newLastName);
-                            setHasChanges(true);
-                        }}
+                        value={formData.lastName}
+                        onChange={handleInputChange('lastName')}
                         classname={'w-1/2'}
                         input_classname={`${isEditName && 'bg-neutral-100 dark:bg-neutral-800'}`}
                     />
@@ -401,11 +423,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         label={'Gender'}
                         readonly={isEditGender}
                         id={'gender'}
-                        onChange={(event) => {
-                            const newGender = event.target.value;
-                            setGender(newGender);
-                            setHasChanges(true);
-                        }}
+                        onChange={handleInputChange('gender')}
                         options={[
                             'Man',
                             'Woman',
@@ -413,7 +431,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                             'Non-binary/non-conforming',
                             'Prefer not to respond',
                         ]}
-                        defaultOption={gender}
+                        defaultOption={formData.gender}
                         classname={`w-full`}
                     />
                 </div>
@@ -451,12 +469,8 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         readonly={isEditDob}
                         id={'date_of_birth'}
                         type={'date'}
-                        value={dob}
-                        onChange={(event) => {
-                            const newDob = event.target.value;
-                            setDob(newDob);
-                            setHasChanges(true);
-                        }}
+                        value={formData.dateOfBirth}
+                        onChange={handleInputChange('dateOfBirth')}
                         classname={`w-full`}
                         input_classname={`${isEditDob && 'bg-neutral-100'}`}
                     />
@@ -492,12 +506,8 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         readonly={isEditAddress}
                         type={'address'}
                         id={'address'}
-                        value={address}
-                        onChange={(event) => {
-                            const newAddress = event.target.value;
-                            setAddress(newAddress);
-                            setHasChanges(true);
-                        }}
+                        value={formData.address}
+                        onChange={handleInputChange('address')}
                         input_classname={`${isEditAddress && 'bg-neutral-100'}`}
                     />
                 </div>
@@ -531,13 +541,8 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         label="Preferred Language"
                         id={'preferredLanguage'}
                         readonly={isEditLang}
-                        onChange={(event) => {
-                            const newLang = event.target.value;
-                            setPreferredLang(newLang);
-                            setHasChanges(true);
-                            const err = validateLanguage(newLang);
-                        }}
-                        defaultOption={preferredLang}
+                        onChange={handleInputChange('preferredLang')}
+                        defaultOption={formData.preferredLang}
                         options={[
                             'Afrikaans',
                             'Albanian',
@@ -717,13 +722,9 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         label={'Job Title'}
                         readonly={isEditJob}
                         id={'job_title'}
-                        value={jobTitle}
+                        value={formData.jobTitle}
                         type={'text'}
-                        onChange={(event) => {
-                            const newJob = event.target.value;
-                            setJobTitle(newJob);
-                            setHasChanges(true);
-                        }}
+                        onChange={handleInputChange('jobTitle')}
                         classname={'w-1/2'}
                         input_classname={`${isEditJob && 'bg-neutral-100'}`}
                     />
@@ -732,12 +733,8 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         readonly={isEditJob}
                         id={'organization'}
                         type={'text'}
-                        value={organization}
-                        onChange={(event) => {
-                            const newOrg = event.target.value;
-                            setOrganization(newOrg);
-                            setHasChanges(true);
-                        }}
+                        value={formData.company}
+                        onChange={handleInputChange('firstName')}
                         classname={'w-1/2'}
                         input_classname={`${isEditJob && 'bg-neutral-100'}`}
                     />
@@ -773,12 +770,8 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         readonly={isEditIndustry}
                         id={'industry'}
                         type={'text'}
-                        value={industry}
-                        onChange={(event) => {
-                            const newIndustry = event.target.value;
-                            setIndustry(newIndustry);
-                            setHasChanges(true);
-                        }}
+                        value={formData.industry}
+                        onChange={handleInputChange('industry')}
                         classname={'w-full'}
                         input_classname={`${isEditIndustry && 'bg-neutral-100'}`}
                     />
@@ -814,12 +807,8 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         readonly={isEditExperience}
                         id={'experience'}
                         type={'text'}
-                        value={experience}
-                        onChange={(event) => {
-                            const newExp = event.target.value;
-                            setExperience(newExp);
-                            setHasChanges(true);
-                        }}
+                        value={formData.experience}
+                        onChange={handleInputChange('experience')}
                         classname={'w-full'}
                         input_classname={`${isEditExperience && 'bg-neutral-100'}`}
                     />

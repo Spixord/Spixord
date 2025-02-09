@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "graphene_django",
     "django_filters",
     "graphql_jwt.refresh_token.apps.RefreshTokenConfig",
+    "celery",
 ]
 
 MIDDLEWARE = [
@@ -194,3 +195,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Custom user model
 AUTH_USER_MODEL = "accounts.User"
+
+# Celery
+CELERY_BROKER_URL = "pyamqp://guest:guest@rabbitmq:5672//"
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"

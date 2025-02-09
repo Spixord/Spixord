@@ -1,22 +1,31 @@
 import React, { useState } from 'react';
-import axios from 'axios';
 import InputField from './InputField';
 import { Button } from './Button';
-import { CloseSVG } from '../assets/svg/close';
+import Cross from '../assets/svg/cross';
 
-const SocialMediaLinks = () => {
-    const [links, setLinks] = useState([{ platform: '', url: '' }]);
+interface SocialMediaLink {
+    platform: string;
+    url: string;
+}
+
+const SocialMediaLinks: React.FC = () => {
+    const [links, setLinks] = useState<SocialMediaLink[]>([
+        { platform: '', url: '' },
+    ]);
 
     const handleAddLink = () => {
         setLinks([...links, { platform: '', url: '' }]);
     };
 
-    const handleRemoveLink = (index) => {
+    const handleRemoveLink = (index: number) => {
         const newLinks = links.filter((_, i) => i !== index);
         setLinks(newLinks);
     };
 
-    const handleChange = (index, event) => {
+    const handleChange = (
+        index: number,
+        event: React.ChangeEvent<HTMLInputElement>
+    ) => {
         const { name, value } = event.target;
         const newLinks = links.map((link, i) =>
             i === index ? { ...link, [name]: value } : link
@@ -28,7 +37,7 @@ const SocialMediaLinks = () => {
         <div>
             <div
                 className={
-                    'mt-6 font-bold dark:text-neutral-500 dark:font-normal'
+                    'mt-6 font-bold dark:font-normal dark:text-neutral-500'
                 }
             >
                 Social Media Links
@@ -36,18 +45,17 @@ const SocialMediaLinks = () => {
             {links.map((link, index) => (
                 <div key={index}>
                     <div
-                        className={'flex justify-end z-10'}
+                        className={'z-10 flex justify-end'}
                         onClick={() => handleRemoveLink(index)}
                     >
                         <div
                             className={
-                                'absolute rounded-full flex justify-center items-center cursor-pointer p-0.5 dark:bg-neutral-700/50'
+                                'absolute flex cursor-pointer items-center justify-center rounded-full p-0.5 dark:bg-neutral-700/50'
                             }
                         >
-                            <CloseSVG
-                                className={
-                                    'w-6 h-6 scale-75 dark:fill-neutral-400'
-                                }
+                            <Cross
+                                width={'24px'}
+                                classname={'scale-75 dark:fill-neutral-400'}
                             />
                         </div>
                     </div>

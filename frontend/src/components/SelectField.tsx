@@ -1,10 +1,10 @@
-import React, { ChangeEvent } from 'react';
+import React from 'react';
 
 interface SelectFieldProps {
     id: string;
     label: string;
     value?: string;
-    onChange: (event: ChangeEvent<HTMLSelectElement>) => void;
+    onChange: (event: React.ChangeEvent<HTMLSelectElement>) => void;
     error?: string;
     options: string[];
     defaultOption?: string;
@@ -29,14 +29,14 @@ const SelectField: React.FC<SelectFieldProps> = ({
             <label
                 htmlFor={label}
                 className={
-                    'font-bold dark:font-normal dark:text-neutral-500 mt-3 mb-2'
+                    'mt-3 mb-2 font-bold dark:font-normal dark:text-neutral-500'
                 }
             >
                 {label}
             </label>
             <select
                 id={id}
-                className={`bg-white dark:bg-neutral-950 transition-all cursor-pointer border-2 dark:border-neutral-800 dark:text-neutral-300 ${error ? 'border-red-500' : 'focus:border-blue-500'} outline-hidden p-2.5 mb-0.5 text-sm rounded-xl appearance-none`}
+                className={`cursor-pointer border-2 bg-white transition-all dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-300 ${error ? 'border-red-500' : 'focus:border-blue-500'} mb-0.5 appearance-none rounded-xl p-2.5 text-sm outline-hidden`}
                 defaultValue={defaultOption}
                 onChange={onChange}
                 {...(readonly && { disabled: true })}
@@ -47,7 +47,7 @@ const SelectField: React.FC<SelectFieldProps> = ({
                     </option>
                 ))}
             </select>
-            {error && <p className="text-red text-[0.8em] pl-3">{error}</p>}
+            {error && <p className="text-red pl-3 text-[0.8em]">{error}</p>}
         </div>
     );
 };

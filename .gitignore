@@ -30,6 +30,10 @@ yarn-error.log*
 /backend/auth/.env
 /backend/scripts/fetch_secrets.py
 
+### Backend - applications microservice
+
+/backend/applications/.env
+
 /backend/user_profiles/.env
 /commands.txt
 /backend/*.log

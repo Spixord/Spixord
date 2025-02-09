@@ -13,8 +13,14 @@ import { LandingScreen } from './pages/LandingScreen';
 // Lazy-loaded components for rarely accessed or large pages
 const Market = lazy(() => import('./pages/Marketplace/MarketLanding'));
 const UserAccount = lazy(() => import('./pages/UserAccount/UserAccount'));
-const ArtistProfileApplication = lazy(
+const ProfileApplication = lazy(
     () => import('./pages/ProfileApplication/ProfileApplicationScreen')
+);
+const ArtistProfileApplication = lazy(
+    () =>
+        import(
+            './pages/ArtistProfileApplication/ArtistProfileApplicationScreen'
+        )
 );
 
 const AppRoutes: React.FC = () => {
@@ -26,15 +32,17 @@ const AppRoutes: React.FC = () => {
                     <Route path="/" element={<LandingScreen />} />
                     <Route path="/login" element={<LoginScreen />} />
                     <Route path="/signup" element={<SignupScreen />} />
+                    <Route path="/store" element={<Market />} />
 
                     {/* Protected Routes */}
                     <Route element={<ProtectedRoute />}>
-                        <Route path="/store" element={<Market />} />
                         <Route path={'/account'} element={<UserAccount />} />
-                        <Route
-                            path={'/apply/artist'}
-                            element={<ArtistProfileApplication />}
-                        />
+                        <Route path={'apply'} element={<ProfileApplication />}>
+                            <Route
+                                path={'artist'}
+                                element={<ArtistProfileApplication />}
+                            />
+                        </Route>
                     </Route>
 
                     {/* Catch-All Route */}

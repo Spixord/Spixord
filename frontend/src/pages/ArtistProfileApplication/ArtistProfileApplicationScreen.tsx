@@ -2,14 +2,13 @@ import React, { useState } from 'react';
 import { MegaMenu } from '../../layouts/MegaMenu';
 import { Heading } from '../../components/Heading';
 import backgroundImg from '../../assets/img/background.jpg';
-import { useNavigate } from 'react-router-dom';
 import InputField from '../../components/InputField';
 import 'react-phone-input-2/lib/style.css';
 import PhoneField from '../../components/PhoneField';
 import Links from '../../components/Links';
 import { FileUpload } from '../../components/FileUpload';
 
-const ArtistProfileApplicationScreen = ({ isAuthenticated, user }) => {
+const ArtistProfileApplicationScreen = () => {
     const [legalName, setLegalName] = useState('');
     const [email, setEmail] = useState('');
     const [phone, setPhone] = useState('');
@@ -19,32 +18,22 @@ const ArtistProfileApplicationScreen = ({ isAuthenticated, user }) => {
     const [reasonOfJoining, setReasonOfJoining] = useState('');
     const [typeOfContent, setTypeOfContent] = useState('');
 
-    const navigate = useNavigate();
-
-    if (!isAuthenticated) {
-        return navigate('/login', { state: { from: 'apply/artist' } });
-    }
-
     return (
         <div className={'w-full overflow-x-hidden'}>
-            <MegaMenu
-                classname={'z-10'}
-                isAuthenticated={isAuthenticated}
-                user={user}
-            />
+            <MegaMenu classname={'z-10'} />
             <div
                 className={
-                    'flex justify-center items-center bg-neutral-100 dark:bg-neutral-950'
+                    'flex items-center justify-center bg-neutral-100 dark:bg-neutral-950'
                 }
             >
                 <div
                     className={
-                        'w-1/2 mt-16 flex flex-col justify-center items-center'
+                        'mt-16 flex w-1/2 flex-col items-center justify-center'
                     }
                 >
                     <div
                         className={
-                            'rounded-xl w-full py-20 flex justify-center items-center'
+                            'flex w-full items-center justify-center rounded-xl py-20'
                         }
                         style={{
                             backgroundImage: `url(${backgroundImg})`,
@@ -55,19 +44,19 @@ const ArtistProfileApplicationScreen = ({ isAuthenticated, user }) => {
                         <Heading
                             text={'Artist Profile Application'}
                             classname={
-                                'text-4xl max-md:text-xl text-neutral-100 text-center'
+                                'text-center text-4xl text-neutral-100 max-md:text-xl'
                             }
                         />
                     </div>
 
                     <div
                         className={
-                            'w-full flex items-center justify-center mt-8'
+                            'mt-8 flex w-full items-center justify-center'
                         }
                     >
-                        <ol className="flex items-center w-full text-sm font-medium text-center text-gray-500 dark:text-gray-400 sm:text-base">
-                            <li className="flex md:w-full items-center text-blue-600 dark:text-blue-500 sm:after:content-[''] after:w-full after:h-1 after:border-b after:border-gray-200 after:border-1 after:hidden sm:after:inline-block after:mx-6 xl:after:mx-10 dark:after:border-gray-700">
-                                <span className="flex items-center after:content-['/'] sm:after:hidden after:mx-2 after:text-gray-200 dark:after:text-gray-500">
+                        <ol className="flex w-full items-center text-center text-sm font-medium text-gray-500 sm:text-base dark:text-gray-400">
+                            <li className="flex items-center text-blue-600 after:mx-6 after:hidden after:h-1 after:w-full after:border-1 after:border-b after:border-gray-200 sm:after:inline-block sm:after:content-[''] md:w-full xl:after:mx-10 dark:text-blue-500 dark:after:border-gray-700">
+                                <span className="flex items-center after:mx-2 after:text-gray-200 after:content-['/'] sm:after:hidden dark:after:text-gray-500">
                                     {/*<svg className="w-3.5 h-3.5 sm:w-4 sm:h-4 me-2.5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"*/}
                                     {/*     fill="currentColor" viewBox="0 0 20 20">*/}
                                     {/*    <path*/}
@@ -75,16 +64,16 @@ const ArtistProfileApplicationScreen = ({ isAuthenticated, user }) => {
                                     {/*</svg>*/}
                                     <span className="me-2">1</span>
                                     Profile{' '}
-                                    <span className="hidden sm:inline-flex sm:ms-2">
+                                    <span className="hidden sm:ms-2 sm:inline-flex">
                                         Info
                                     </span>
                                 </span>
                             </li>
-                            <li className="flex md:w-full items-center after:content-[''] after:w-full after:h-1 after:border-b after:border-gray-200 after:border-1 after:hidden sm:after:inline-block after:mx-6 xl:after:mx-10 dark:after:border-gray-700">
-                                <span className="flex items-center after:content-['/'] sm:after:hidden after:mx-2 after:text-gray-200 dark:after:text-gray-500">
+                            <li className="flex items-center after:mx-6 after:hidden after:h-1 after:w-full after:border-1 after:border-b after:border-gray-200 after:content-[''] sm:after:inline-block md:w-full xl:after:mx-10 dark:after:border-gray-700">
+                                <span className="flex items-center after:mx-2 after:text-gray-200 after:content-['/'] sm:after:hidden dark:after:text-gray-500">
                                     <span className="me-2">2</span>
                                     Account{' '}
-                                    <span className="hidden sm:inline-flex sm:ms-2">
+                                    <span className="hidden sm:ms-2 sm:inline-flex">
                                         Info
                                     </span>
                                 </span>
@@ -98,7 +87,7 @@ const ArtistProfileApplicationScreen = ({ isAuthenticated, user }) => {
 
                     <div
                         className={
-                            'mt-8 px-10 pt-8 pb-10 w-full flex flex-col bg-white rounded-lg dark:bg-neutral-900 shadow-[rgba(50,_50,_105,_0.15)_0px_2px_5px_0px,_rgba(0,_0,_0,_0.05)_0px_1px_1px_0px]'
+                            'mt-8 flex w-full flex-col rounded-lg bg-white px-10 pt-8 pb-10 shadow-[rgba(50,_50,_105,_0.15)_0px_2px_5px_0px,_rgba(0,_0,_0,_0.05)_0px_1px_1px_0px] dark:bg-neutral-900'
                         }
                     >
                         <Heading
@@ -148,7 +137,7 @@ const ArtistProfileApplicationScreen = ({ isAuthenticated, user }) => {
 
                     <div
                         className={
-                            'mt-8 px-10 py-4 w-full flex flex-col bg-white rounded-lg dark:bg-neutral-900 shadow-[rgba(50,_50,_105,_0.15)_0px_2px_5px_0px,_rgba(0,_0,_0,_0.05)_0px_1px_1px_0px]'
+                            'mt-8 flex w-full flex-col rounded-lg bg-white px-10 py-4 shadow-[rgba(50,_50,_105,_0.15)_0px_2px_5px_0px,_rgba(0,_0,_0,_0.05)_0px_1px_1px_0px] dark:bg-neutral-900'
                         }
                     >
                         <Heading
@@ -181,7 +170,7 @@ const ArtistProfileApplicationScreen = ({ isAuthenticated, user }) => {
 
                     <div
                         className={
-                            'mt-8 px-10 py-4 w-full flex flex-col bg-white rounded-lg dark:bg-neutral-900 shadow-[rgba(50,_50,_105,_0.15)_0px_2px_5px_0px,_rgba(0,_0,_0,_0.05)_0px_1px_1px_0px]'
+                            'mt-8 flex w-full flex-col rounded-lg bg-white px-10 py-4 shadow-[rgba(50,_50,_105,_0.15)_0px_2px_5px_0px,_rgba(0,_0,_0,_0.05)_0px_1px_1px_0px] dark:bg-neutral-900'
                         }
                     >
                         <Heading
@@ -200,7 +189,7 @@ const ArtistProfileApplicationScreen = ({ isAuthenticated, user }) => {
 
                     <div
                         className={
-                            'mt-8 px-10 py-4 w-full flex flex-col bg-white rounded-lg dark:bg-neutral-900 shadow-[rgba(50,_50,_105,_0.15)_0px_2px_5px_0px,_rgba(0,_0,_0,_0.05)_0px_1px_1px_0px]'
+                            'mt-8 flex w-full flex-col rounded-lg bg-white px-10 py-4 shadow-[rgba(50,_50,_105,_0.15)_0px_2px_5px_0px,_rgba(0,_0,_0,_0.05)_0px_1px_1px_0px] dark:bg-neutral-900'
                         }
                     >
                         <Heading

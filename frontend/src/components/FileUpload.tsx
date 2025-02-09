@@ -1,23 +1,27 @@
 import React from 'react';
 
-export const FileUpload = ({ label }) => {
+interface FileUploadProps {
+    label: string;
+}
+
+export const FileUpload: React.FC<FileUploadProps> = ({ label }) => {
     return (
         <div className={'mb-6'}>
             <div
                 className={
-                    'font-bold dark:font-normal mt-3 mb-2 dark:text-neutral-500'
+                    'mt-3 mb-2 font-bold dark:font-normal dark:text-neutral-500'
                 }
             >
                 {label}
             </div>
-            <div className="flex items-center justify-center w-full">
+            <div className="flex w-full items-center justify-center">
                 <label
                     htmlFor="dropzone-file"
-                    className="flex flex-col items-center justify-center w-full h-64 border-2 border-neutral-300 border-dashed rounded-lg cursor-pointer bg-neutral-50 dark:hover:bg-neutral-800 dark:bg-neutral-700 hover:bg-neutral-100 dark:border-neutral-600 dark:hover:border-neutral-500"
+                    className="flex h-64 w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-neutral-300 bg-neutral-50 hover:bg-neutral-100 dark:border-neutral-600 dark:bg-neutral-700 dark:hover:border-neutral-500 dark:hover:bg-neutral-800"
                 >
                     <div className="flex flex-col items-center justify-center pt-5 pb-6">
                         <svg
-                            className="w-8 h-8 mb-4 text-neutral-500 dark:text-neutral-400"
+                            className="mb-4 h-8 w-8 text-neutral-500 dark:text-neutral-400"
                             aria-hidden="true"
                             xmlns="http://www.w3.org/2000/svg"
                             fill="none"

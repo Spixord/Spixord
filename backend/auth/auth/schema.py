@@ -1,3 +1,4 @@
+import json
 import random
 
 import graphene
@@ -14,9 +15,11 @@ from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from graphene import relay
 from graphene_django import DjangoObjectType
 from graphene_django.filter import DjangoFilterConnectionField
-from graphql_jwt.decorators import login_required
+from graphql_jwt.decorators import login_required, staff_member_required
+from graphql_jwt.exceptions import PermissionDenied
+from kombu import Connection
 
-from accounts.models import UserPreferences
+from accounts.models import UserPreferences, Role
 from auth import settings
 
 User = get_user_model()
@@ -30,11 +33,83 @@ class UserNode(DjangoObjectType):
         filter_fields = ["email", "first_name", "last_name"]
 
 
+class RoleNode(DjangoObjectType):
+    class Meta:
+        model = Role
+        interfaces = (relay.Node,)
+        filter_fields = ["name"]
+
+
 # Relay Node for User Preferences
 class UserPreferencesNode(DjangoObjectType):
     class Meta:
         model = UserPreferences
         interfaces = (relay.Node,)
+
+
+class RequestRoleUpgrade(relay.ClientIDMutation):
+    class Input:
+        role_type = graphene.String(required=True)
+        application_data = graphene.JSONString(required=True)
+
+    success = graphene.Boolean()
+    errors = graphene.List(graphene.String)
+
+    @login_required
+    def mutate_and_get_payload(self, info, role_type, application_data):
+        user = info.context.user
+
+        if role_type not in ["ARTIST", "ORGANIZATION"]:
+            return RequestRoleUpgrade(success=False, errors=["Invalid role type"])
+
+        if user.has_role(role_type):
+            return RequestRoleUpgrade(
+                success=False, errors=["You already have this role"]
+            )
+
+        # Publish the request to RabbitMQ for the applications service to process
+        event_data = {
+            "event_type": "application.submitted",
+            "data": {
+                "user_id": str(user.id),
+                "role_type": role_type,
+                "application_data": application_data,
+            },
+        }
+
+        with Connection(settings.CELERY_BROKER_URL) as conn:
+            producer = conn.Producer()
+            producer.publish(
+                json.dumps(event_data),
+                exchange="application_events",
+                routing_key="applications.role_request",
+                serializer="json",
+                declare=[],  # Ensure exchange exists
+                delivery_mode=2,  # Make message persistent
+            )
+
+        return RequestRoleUpgrade(success=True, errors=None)
+
+
+# Update User Roles Based on Application Status
+class UpdateUserRoles(relay.ClientIDMutation):
+    class Input:
+        user_id = graphene.ID(required=True)
+        role = graphene.String(required=True)
+        action = graphene.String(required=True)  # 'add' or 'remove'
+
+    success = graphene.Boolean()
+
+    @staff_member_required
+    def mutate_and_get_payload(self, info, user_id, role, action):
+        user = User.objects.get(id=user_id)
+
+        if action == "add":
+            user.add_role(role)
+        elif action == "remove":
+            user.remove_role(role)
+
+        return UpdateUserRoles(success=True)
 
 
 # Create User Mutation
@@ -414,6 +489,8 @@ class Mutation(graphene.ObjectType):
     # Long running refresh tokens
     revoke_token = graphql_jwt.relay.Revoke.Field()
     delete_refresh_token_cookie = graphql_jwt.relay.DeleteRefreshTokenCookie.Field()
+    request_role_upgrade = RequestRoleUpgrade.Field()
+    update_user_roles = UpdateUserRoles.Field()
 
     request_password_reset = RequestPasswordReset.Field()
     validate_reset_token = ValidatePasswordResetToken.Field()

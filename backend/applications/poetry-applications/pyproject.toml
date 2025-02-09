@@ -1,0 +1,18 @@
+[tool.poetry]
+name = "poetry-applications"
+version = "0.1.0"
+description = ""
+authors = ["Neeraj Belsare <belsareneeraj@gmail.com>"]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.12"
+celery = "^5.4.0"
+django = "^5.1.5"
+graphene-django = "^3.2.2"
+python-dotenv = "^1.0.1"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
