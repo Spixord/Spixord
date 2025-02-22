@@ -1,5 +1,7 @@
 import React, { MouseEventHandler } from 'react';
 import '../assets/css/button.css';
+import LeftArrow from '@assets/svg/leftarrow';
+import RightArrow from '@assets/svg/rightarrow';
 
 interface ButtonProps {
     classname?: string;
@@ -22,58 +24,26 @@ export const Button: React.FC<ButtonProps> = ({
 }) => {
     return (
         <button
-            className={`flex items-center justify-center overflow-hidden rounded-xl btn btn-hover bg-neutral-950 cursor-pointer dark:bg-neutral-100 text-white dark:text-neutral-950 dark:font-bold ${classname}`}
+            className={`btn btn-hover h-12 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-xl bg-neutral-950 px-4 text-white dark:bg-neutral-100 dark:font-bold dark:text-neutral-950 ${classname}`}
             onClick={onClick}
             type={type}
             {...restProps}
         >
-            {isPreviousStep && (
-                <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                >
-                    <path
-                        d="M12.6666 8H3.33331"
-                        stroke="white"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
+            <div className={'flex items-center justify-center'}>
+                {isPreviousStep && (
+                    <LeftArrow
+                        width="24px"
+                        classname="fill-neutral-100 dark:fill-neutral-950"
                     />
-                    <path
-                        d="M7.99998 12.6667L3.33331 8.00001L7.99998 3.33334"
-                        stroke="white"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
+                )}
+                <span className="text-sm">{text}</span>
+                {isForwardStep && (
+                    <RightArrow
+                        width="24px"
+                        classname="fill-neutral-100 dark:fill-neutral-950"
                     />
-                </svg>
-            )}
-
-            <p className="p-2 max-md:text-sm">{text}</p>
-
-            {isForwardStep && (
-                <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                >
-                    <path
-                        d="M3.3335 8H12.6668"
-                        stroke="white"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                    />
-                    <path
-                        d="M8 3.33331L12.6667 7.99998L8 12.6666"
-                        stroke="white"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                    />
-                </svg>
-            )}
+                )}
+            </div>
         </button>
     );
 };

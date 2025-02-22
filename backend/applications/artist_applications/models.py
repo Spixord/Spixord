@@ -31,11 +31,7 @@ class ArtistRoleApplication(models.Model):
     legal_name = models.CharField(max_length=255)
     email = models.EmailField(unique=True)
     contact_number = models.CharField(max_length=15, blank=True, null=True)
-
-    # Verification Documents
-    government_id = models.FileField(
-        upload_to="artist_applications/government_ids/", null=True, blank=True
-    )
+    government_id = models.URLField()
     portfolio_link = models.URLField(help_text="Link to portfolio or work samples")
     social_media_links = models.JSONField(
         default=list,

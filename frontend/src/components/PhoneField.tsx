@@ -1,12 +1,11 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import PhoneInput from 'react-phone-input-2';
-import '../assets/css/phonefield.css';
-import 'react-phone-input-2/lib/style.css';
+import { PhoneInput } from 'react-international-phone';
+import 'react-international-phone/style.css';
+import '@assets/css/phonefield.css';
 
 interface PhoneFieldProps {
     label: string;
-    placeholder?: string;
     value?: string;
     onChange?: (value: string) => void;
     error?: string;
@@ -14,12 +13,14 @@ interface PhoneFieldProps {
     onBlur?: () => void;
     readonly?: boolean;
     classname?: string;
-    input_classname?: string;
+    phoneContainerClassName?: string;
+    phoneInputClassName?: string;
+    countrySelectorClassName?: string;
+    dropdownClassName?: string;
 }
 
 const PhoneField: React.FC<PhoneFieldProps> = ({
     label,
-    placeholder,
     value = '',
     onChange,
     error,
@@ -27,7 +28,10 @@ const PhoneField: React.FC<PhoneFieldProps> = ({
     onBlur,
     readonly,
     classname,
-    input_classname,
+    phoneContainerClassName,
+    phoneInputClassName,
+    countrySelectorClassName,
+    dropdownClassName,
 }) => {
     return (
         <div className={`flex flex-col ${classname}`}>
@@ -38,17 +42,22 @@ const PhoneField: React.FC<PhoneFieldProps> = ({
                 {label}
             </label>
             <PhoneInput
-                enableSearch={true}
+                className={`phone-input-container ${phoneContainerClassName}`}
+                inputClassName={`phone-input-field ${phoneInputClassName}`}
+                countrySelectorStyleProps={{
+                    buttonClassName: `${countrySelectorClassName}`,
+                    dropdownStyleProps: {
+                        className: `${dropdownClassName}`,
+                        listItemClassName: 'custom-dropdown-listitem',
+                        listItemCountryNameClassName:
+                            'custom-dropdown-countryname',
+                    },
+                }}
                 value={value}
                 onChange={onChange}
                 onFocus={onFocus}
                 onBlur={onBlur}
                 disabled={readonly}
-                inputProps={{
-                    name: label,
-                    placeholder,
-                    className: input_classname,
-                }}
             />
             {error && (
                 <motion.div

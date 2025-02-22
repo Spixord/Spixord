@@ -29,20 +29,22 @@ const AppRoutes: React.FC = () => {
             <Router>
                 <Routes>
                     {/* Public Routes */}
-                    <Route path="/" element={<LandingScreen />} />
-                    <Route path="/login" element={<LoginScreen />} />
-                    <Route path="/signup" element={<SignupScreen />} />
-                    <Route path="/store" element={<Market />} />
+                    <Route path={'/'} element={<LandingScreen />} />
+                    <Route path={'login'} element={<LoginScreen />} />
+                    <Route path={'signup'} element={<SignupScreen />} />
+                    <Route path={'store'} element={<Market />} />
 
                     {/* Protected Routes */}
                     <Route element={<ProtectedRoute />}>
-                        <Route path={'/account'} element={<UserAccount />} />
-                        <Route path={'apply'} element={<ProfileApplication />}>
-                            <Route
-                                path={'artist'}
-                                element={<ArtistProfileApplication />}
-                            />
-                        </Route>
+                        <Route path={'account'} element={<UserAccount />} />
+                        <Route
+                            path={'apply'}
+                            element={<ProfileApplication />}
+                        />
+                        <Route
+                            path={'apply/artist'}
+                            element={<ArtistProfileApplication />}
+                        />
                     </Route>
 
                     {/* Catch-All Route */}

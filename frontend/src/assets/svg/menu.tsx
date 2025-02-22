@@ -2,18 +2,18 @@ import React from 'react';
 
 interface MenuProps {
     width: number | string;
-    height: number | string;
-    fillColor: string;
+    height?: number | string;
+    classname?: string;
 }
 
-const Menu: React.FC<MenuProps> = ({ width, height, fillColor }) => {
+const Menu: React.FC<MenuProps> = ({ width, height, classname }) => {
     return (
         <svg
             xmlns="http://www.w3.org/2000/svg"
             height={height}
             viewBox="0 -960 960 960"
             width={width}
-            fill={fillColor}
+            className={classname}
         >
             <path d="M120-240v-80h720v80H120Zm0-200v-80h720v80H120Zm0-200v-80h720v80H120Z" />
         </svg>

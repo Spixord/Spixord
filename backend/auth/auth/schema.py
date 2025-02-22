@@ -16,7 +16,6 @@ from graphene import relay
 from graphene_django import DjangoObjectType
 from graphene_django.filter import DjangoFilterConnectionField
 from graphql_jwt.decorators import login_required, staff_member_required
-from graphql_jwt.exceptions import PermissionDenied
 from kombu import Connection
 
 from accounts.models import UserPreferences, Role
@@ -217,27 +216,20 @@ class UpdatePreferences(relay.ClientIDMutation):
         return UpdatePreferences(preferences=preferences)
 
 
-# Utility to set HttpOnly cookies
-def set_cookie(response, name, value, max_age):
-    response.set_cookie(
-        name,
-        value=value,
-        httponly=True,
-        secure=settings.CSRF_COOKIE_SECURE,
-        samesite="Lax",
-        max_age=max_age,
-    )
-
-
 class ObtainJSONWebToken(graphql_jwt.relay.JSONWebTokenMutation):
     user = graphene.Field(UserNode)
+    user_id = graphene.String()
+    roles = graphene.List(graphene.String)
 
     @classmethod
     def resolve(cls, root, info, **kwargs):
         user = info.context.user
         user.last_login = timezone.now()
         user.save(update_fields=["last_login"])
-        return cls(user=user)
+        return cls(
+            user=user,
+            user_id=str(user.id),
+        )
 
 
 class RequestPasswordReset(relay.ClientIDMutation):

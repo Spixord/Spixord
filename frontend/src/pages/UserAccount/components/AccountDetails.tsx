@@ -1,29 +1,29 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import InputField from '../../../components/InputField';
-import { Button } from '../../../components/Button';
-import SelectField from '../../../components/SelectField';
-import { UserProfilePicture } from '../../../components/UserProfilePicture';
-import { Text } from '../../../components/Text';
-import { TextLink } from '../../../components/TextLink';
-import { Heading } from '../../../components/Heading';
-import Modal from '../../../components/Modal';
-import CodeField from '../../../components/CodeField';
-import { sendVerificationEmail } from '../../../graphql/mutations/SendVerificationCodeMutation';
+import InputField from '@components/InputField';
+import { Button } from '@components/Button';
+import SelectField from '@components/SelectField';
+import { UserProfilePicture } from '@components/UserProfilePicture';
+import { Text } from '@components/Text';
+import { TextLink } from '@components/TextLink';
+import { Heading } from '@components/Heading';
+import Modal from '@components/Modal';
+import CodeField from '@components/CodeField';
+import { sendVerificationEmail } from '@graphql/mutations/SendVerificationCodeMutation';
 import { useSnackbar } from 'notistack';
-import { verifyEmail } from '../../../graphql/mutations/VerifyEmailMutation';
+import { verifyEmail } from '@graphql/mutations/VerifyEmailMutation';
 import {
     SendVerificationCodeInput,
     SendVerificationCodeMutation$data,
-} from '../../../graphql/mutations/__generated__/SendVerificationCodeMutation.graphql';
+} from '@graphql/mutations/__generated__/SendVerificationCodeMutation.graphql';
 import {
     VerifyEmailMutation$data,
     VerifyEmailWithCodeInput,
-} from '../../../graphql/mutations/__generated__/VerifyEmailMutation.graphql';
-import Check from '../../../assets/svg/check';
-import Badge from '../../../components/Badge';
-import Warn from '../../../assets/svg/warn';
-import { updateUserDetails } from '../../../graphql/mutations/UpdateUserDetailsMutation';
-import { UpdateUserDetailsMutation$data } from '../../../graphql/mutations/__generated__/UpdateUserDetailsMutation.graphql';
+} from '@graphql/mutations/__generated__/VerifyEmailMutation.graphql';
+import Check from '@assets/svg/check';
+import Badge from '@components/Badge';
+import Warn from '@assets/svg/warn';
+import { updateUserDetails } from '@graphql/mutations/UpdateUserDetailsMutation';
+import { UpdateUserDetailsMutation$data } from '@graphql/mutations/__generated__/UpdateUserDetailsMutation.graphql';
 
 interface User {
     firstName: string;

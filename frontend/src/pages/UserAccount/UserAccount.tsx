@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MegaMenu } from '../../layouts/MegaMenu';
-import Account from '../../assets/svg/account';
-import { VerticalTabsBar } from '../../components/VerticalTabsBar';
+import { MegaMenu } from '@layouts/MegaMenu';
+import Account from '@assets/svg/account';
+import { VerticalTabsBar } from '@components/VerticalTabsBar';
 import { AccountDetails } from './components/AccountDetails';
-import OpenInNew from '../../assets/svg/openinnew';
-import { useAuthStatus, useUser } from '../../contexts/AuthContext';
+import OpenInNew from '@assets/svg/openinnew';
+import { useUser } from '@contexts/AuthContext';
 
 interface Tab {
     text: string;
@@ -22,14 +22,7 @@ const UserAccount: React.FC = () => {
     const [activeSubTab, setActiveSubTab] = useState<[number, number]>([0, 0]);
     const [loading, setLoading] = useState(true);
 
-    const isAuthenticated = useAuthStatus();
     const user = useUser();
-
-    useEffect(() => {
-        if (!isAuthenticated) {
-            navigate('/login');
-        }
-    }, []);
 
     useEffect(() => {
         if (user !== null) {
@@ -79,11 +72,6 @@ const UserAccount: React.FC = () => {
             ],
         },
     ];
-
-    if (!isAuthenticated) {
-        navigate('/login', { state: { from: '/account' } });
-        return null;
-    }
 
     if (loading) {
         return <div>Loading...</div>;

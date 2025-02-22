@@ -1,8 +1,8 @@
-import { socialButtons } from '../../../components/SocialButton';
-import InputField from '../../../components/InputField';
+import { socialButtons } from '@components/SocialButton';
+import InputField from '@components/InputField';
 import React, { useState } from 'react';
-import { Button } from '../../../components/Button';
-import { validateEmail } from '../../../features/authentication/Validations';
+import { Button } from '@components/Button';
+import { validateEmail } from '@features/authentication/Validations';
 
 interface SignupTab1Props {
     onContinue: () => void;
@@ -31,11 +31,11 @@ const SignupTab1: React.FC<SignupTab1Props> = ({
 
     return (
         <div>
-            <div className="relative align-center w-[24vw] max-md:w-[60vw] bg-neutral-200 mb-[32px] h-14 grid grid-cols-2 gap-2 p-1 rounded-md dark:bg-neutral-800">
-                <button className="text-neutral-500 hover:text-black hover:shadow-inner-2xl font-bold rounded-lg transition-all ease-in-out duration-250 outline-hidden">
+            <div className="align-center relative mb-[32px] grid h-14 w-[24vw] grid-cols-2 gap-2 rounded-md bg-neutral-200 p-1 max-md:w-[60vw] dark:bg-neutral-800">
+                <button className="hover:shadow-inner-2xl rounded-lg font-bold text-neutral-500 outline-hidden transition-all duration-250 ease-in-out hover:text-black">
                     Sign in
                 </button>
-                <button className="shadow-inner-2xl font-bold rounded-lg bg-white outline-hidden dark:bg-neutral-700 dark:text-neutral-200">
+                <button className="shadow-inner-2xl rounded-lg bg-white font-bold outline-hidden dark:bg-neutral-700 dark:text-neutral-200">
                     Sign up
                 </button>
             </div>
@@ -43,21 +43,21 @@ const SignupTab1: React.FC<SignupTab1Props> = ({
             <div className="flex flex-col items-center justify-items-center gap-4">
                 {socialButtons.map((button, index) => (
                     <button key={index} className={button.className}>
-                        <div className="flex justify-center items-center">
+                        <div className="flex items-center justify-center">
                             <span>{button.icon}</span>{' '}
                             <span>{button.text}</span>
                         </div>
                     </button>
                 ))}
 
-                <div className="flex items-center justify-items-center gap-4 mt-4 dark:text-neutral-100">
-                    <hr className="border-gray-300 h-2 w-[10vw] dark:border-neutral-600" />
+                <div className="mt-4 flex items-center justify-items-center gap-4 dark:text-neutral-100">
+                    <hr className="h-2 w-[10vw] border-gray-300 dark:border-neutral-600" />
                     <span>or</span>
-                    <hr className="border-gray-300 h-2 w-[10vw] dark:border-neutral-600" />
+                    <hr className="h-2 w-[10vw] border-gray-300 dark:border-neutral-600" />
                 </div>
             </div>
 
-            <div className="relative w-[24vw] max-md:w-[60vw] items-center justify-center">
+            <div className="relative w-[24vw] items-center justify-center max-md:w-[60vw]">
                 <InputField
                     label="Email"
                     type="text"

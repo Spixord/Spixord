@@ -2,9 +2,11 @@ import json
 
 from celery import shared_task
 from django.conf import settings
-from kombu import Connection
+from kombu import Connection, Exchange
 
 EXCHANGE_NAME = "application_events"
+
+exchange = Exchange(EXCHANGE_NAME, type="direct")
 
 
 @shared_task
@@ -18,9 +20,9 @@ def publish_application_event(event_type, data):
         producer = conn.Producer()
         producer.publish(
             message_body,
-            exchange=EXCHANGE_NAME,
+            exchange=exchange,
             routing_key=f"applications.{event_type}",
             serializer="json",
-            declare=[EXCHANGE_NAME],  # Ensure exchange exists
+            declare=[exchange],  # Ensure exchange exists
             delivery_mode=2,  # Make message persistent
         )

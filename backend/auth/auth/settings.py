@@ -178,6 +178,7 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 GRAPHQL_JWT = {
+    "JWT_PAYLOAD_HANDLER": "auth.jwt_payload_handler.payload_handler",
     "JWT_AUTH_HEADER_PREFIX": None,
     "JWT_VERIFY_EXPIRATION": True,
     "JWT_EXPIRATION_DELTA": timedelta(days=1),
@@ -188,6 +189,11 @@ GRAPHQL_JWT = {
     "JWT_COOKIE_NAME": "access",
     "JWT_REFRESH_TOKEN_COOKIE_NAME": "refresh",
     "JWT_COOKIE_SAMESITE": "Lax",
+    "JWT_SECRET_KEY": os.getenv(
+        "JWT_SECRET_KEY",
+        "",
+    ),
+    "JWT_ALGORITHM": "HS256",
 }
 
 # Default primary key field type
@@ -197,6 +203,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "accounts.User"
 
 # Celery
-CELERY_BROKER_URL = "pyamqp://guest:guest@rabbitmq:5672//"
+CELERY_BROKER_URL = "amqp://guest:guest@localhost:5672//"
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"

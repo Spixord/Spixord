@@ -52,6 +52,10 @@ enum ArtistApplicationStatus {
   REJECTED
 }
 
+"""
+GraphQL node representing an artist application.
+Admins can retrieve applications with their government ID files.
+"""
 type ArtistRoleApplicationNode implements Node {
   appliedAt: DateTime!
   contactNumber: String
@@ -62,7 +66,8 @@ type ArtistRoleApplicationNode implements Node {
 
   """Years of experience as an artist"""
   experienceYears: Int!
-  governmentId: String
+  governmentId: String!
+  governmentIdUrl: String
 
   """The ID of the object"""
   id: ID!
@@ -145,6 +150,20 @@ type DeleteRefreshTokenCookiePayload {
   deleted: Boolean!
 }
 
+input GeneratePresignedUploadUrlMutationInput {
+  clientMutationId: String
+  fileName: String!
+  fileType: String!
+}
+
+"""Generates a pre-signed S3 URL for secure file uploads."""
+type GeneratePresignedUploadUrlMutationPayload {
+  clientMutationId: String
+  error: String
+  fileKey: String
+  uploadUrl: String
+}
+
 """A generic scalar type that can handle various object types"""
 scalar GenericScalar
 
@@ -154,6 +173,14 @@ type Mutation {
   createUser(input: CreateUserInput!): CreateUserPayload
   deleteRefreshTokenCookie(input: DeleteRefreshTokenCookieInput!): DeleteRefreshTokenCookiePayload
   deleteTokenCookie(input: DeleteJSONWebTokenCookieInput!): DeleteJSONWebTokenCookiePayload
+
+  """Generates a pre-signed S3 URL for secure file uploads."""
+  generatePresignedUploadUrl(input: GeneratePresignedUploadUrlMutationInput!): GeneratePresignedUploadUrlMutationPayload
+
+  """
+  Admin mutation to approve/reject an artist application.
+  If rejected, the government ID file is deleted.
+  """
   processArtistRoleApplication(input: ProcessArtistRoleApplicationInput!): ProcessArtistRoleApplicationPayload
   refreshToken(input: RefreshInput!): RefreshPayload
   requestPasswordReset(input: RequestPasswordResetInput!): RequestPasswordResetPayload
@@ -163,6 +190,10 @@ type Mutation {
 
   """Sends a 6-digit verification code to the user's email."""
   sendVerificationEmail(input: SendVerificationCodeInput!): SendVerificationCodePayload
+
+  """
+  Submits an artist role application, storing the pre-signed S3 file key in the database.
+  """
   submitArtistRoleApplication(input: SubmitArtistRoleApplicationInput!): SubmitArtistRoleApplicationPayload
   tokenAuth(input: ObtainJSONWebTokenInput!): ObtainJSONWebTokenPayload
   updatePreferences(input: UpdatePreferencesInput!): UpdatePreferencesPayload
@@ -218,6 +249,10 @@ input ProcessArtistRoleApplicationInput {
   status: ArtistApplicationStatus!
 }
 
+"""
+Admin mutation to approve/reject an artist application.
+If rejected, the government ID file is deleted.
+"""
 type ProcessArtistRoleApplicationPayload {
   application: ArtistRoleApplicationNode
   clientMutationId: String
@@ -343,16 +378,21 @@ input SubmitArtistRoleApplicationInput {
   description: String!
   email: String!
   experienceYears: Int!
-  governmentId: String
+  governmentIdKey: String!
   legalName: String!
   portfolioLink: String!
   socialMediaLinks: [String]!
   specialization: String!
 }
 
+"""
+Submits an artist role application, storing the pre-signed S3 file key in the database.
+"""
 type SubmitArtistRoleApplicationPayload {
   application: ArtistRoleApplicationNode
   clientMutationId: String
+  error: String
+  success: Boolean
 }
 
 input UpdatePreferencesInput {
