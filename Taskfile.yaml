@@ -13,10 +13,26 @@ tasks:
     desc: "Check and install required languages and frameworks"
     cmds:
       - echo "Installing dependencies..."
-      - vfox add nodejs python dotnet terraform
-      - vfox install nodejs@22.13.1 python@3.12.1 dotnet@9.0.2 terraform@1.10.5
-      - vfox use -p nodejs python dotnet terraform
-      - task install-postgresql
+      - |
+        for tool in nodejs python dotnet terraform; do
+          if vfox list | grep -q "^$tool$"; then
+            echo "$tool plugin already added."
+          else
+            echo "Adding $tool plugin..."
+            vfox add $tool || echo "Failed to add $tool (already exists or error ignored)."
+          fi
+        done
+      - |
+        for tool_version in "nodejs@22.13.1" "python@3.12.1" "dotnet@9.0.2" "terraform@1.10.5"; do
+          tool=$(echo "$tool_version" | cut -d'@' -f1)
+          if vfox list | grep -q "^$tool$" && vfox ls "$tool" | grep -q "$tool_version"; then
+            echo "$tool_version is already installed."
+          else
+            echo "Installing $tool_version..."
+            vfox install "$tool_version" || echo "Failed to install $tool_version (already installed or error ignored)."
+          fi
+        done
+      - vfox use -p nodejs python dotnet terraform || echo "Failed to switch versions, but continuing..."
 
   install-postgresql:
     desc: "Install PostgreSQL 17.4"
