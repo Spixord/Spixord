@@ -80,11 +80,28 @@ function Install-Docker {
     }
 }
 
+# Function to install PostgreSQL 17.4
+function Install-PostgreSQL {
+    if (-not (Command-Exists "psql")) {
+        Write-Host "Installing PostgreSQL 17.4..." -ForegroundColor Yellow
+        try {
+            winget install --id PostgreSQL.PostgreSQL --version 17.4 -e --accept-source-agreements
+            Write-Host "PostgreSQL 17.4 installed successfully." -ForegroundColor Green
+        } catch {
+            Write-Host "Failed to install PostgreSQL 17.4." -ForegroundColor Red
+            $failedInstalls += "PostgreSQL 17.4"
+        }
+    } else {
+        Write-Host "PostgreSQL already installed." -ForegroundColor Green
+    }
+}
+
 # Run installations
 Install-Scoop
 Install-Vfox
 Install-Task
 Install-Docker
+Install-PostgreSQL
 
 # Final Summary
 if ($failedInstalls.Count -eq 0) {

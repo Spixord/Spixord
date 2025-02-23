@@ -119,10 +119,9 @@ tasks:
     cmds:
       - |
         for project in backend/*/poetry-*; do 
-          root_project="${project%/poetry-*}"  # Get the parent directory (one level up)
-          if [ -f "$project/pyproject.toml" ] && [ -f "$root_project/manage.py" ]; then 
-            echo "Running migrations for $root_project"
-            (cd "$project" && poetry run python "$root_project/manage.py" migrate)
+          if [ -f "$project/pyproject.toml" ]; then 
+            echo "Running migrations for $project"
+            (cd "$project" && poetry run python manage.py migrate)
           fi
         done
 
