@@ -60,28 +60,41 @@ tasks:
       - echo "Django backend setup complete."
 
   install-poetry:
-    desc: "Install Poetry if not already installed (cross-platform)"
+    desc: "Install Poetry and configure PATH"
     cmds:
       - |
-        if command -v poetry >/dev/null 2>&1; then
-          echo "Poetry is already installed."
+        if [ "$OS" = "Windows_NT" ]; then
+          echo "Installing Poetry on Windows..."
+          powershell -ExecutionPolicy Bypass -Command "Invoke-WebRequest -Uri https://install.python-poetry.org -UseBasicParsing | python -"
+
+          # Determine Poetry path based on environment variables
+          if [ -n "$POETRY_HOME" ]; then
+            POETRY_PATH="$POETRY_HOME/venv/Scripts"
+          else
+            POETRY_PATH="$APPDATA/pypoetry/venv/Scripts"
+          fi
+
+          # Add Poetry to PATH
+          echo "Adding Poetry to PATH: $POETRY_PATH"
+          powershell -ExecutionPolicy Bypass -Command "[System.Environment]::SetEnvironmentVariable('Path', [System.Environment]::GetEnvironmentVariable('Path', 'User') + ';$POETRY_PATH', 'User')"
+
         else
-          echo "Installing Poetry..."
-          # Try to get OS using uname; if fails, assume Windows.
-          OS=$(uname -s 2>/dev/null || echo "Windows")
-          case "$OS" in
-            Linux|Darwin)
-              curl -sSL https://install.python-poetry.org | python3 -
-              ;;
-            *Windows*)
-              # For Windows: use PowerShell command (ensure PowerShell is in PATH)
-              powershell -Command "(Invoke-WebRequest -Uri https://install.python-poetry.org -UseBasicParsing).Content | python -"
-              ;;
-            *)
-              echo "Unsupported OS for automatic Poetry installation. Please install Poetry manually."
-              exit 1
-              ;;
-          esac
+          echo "Installing Poetry on Unix..."
+          curl -sSL https://install.python-poetry.org | python3 -
+
+          # Determine Poetry path based on environment variables
+          if [ -n "$POETRY_HOME" ]; then
+            POETRY_PATH="$POETRY_HOME/bin"
+          elif [ "$(uname)" = "Darwin" ]; then
+            POETRY_PATH="$HOME/Library/Application Support/pypoetry/venv/bin"
+          else
+            POETRY_PATH="$HOME/.local/share/pypoetry/venv/bin"
+          fi
+
+          # Add Poetry to PATH
+          echo "export PATH=\"$POETRY_PATH:\$PATH\"" >> ~/.bashrc
+          echo "export PATH=\"$POETRY_PATH:\$PATH\"" >> ~/.zshrc
+          source ~/.bashrc || source ~/.zshrc
         fi
       - task refresh-env
 
