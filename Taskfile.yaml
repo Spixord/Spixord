@@ -44,7 +44,7 @@ tasks:
       - |
         if [ "$OS" = "Windows_NT" ]; then
           echo "Refreshing environment variables on Windows..."
-          powershell -Command "setx PATH \"$env:Path\""
+          powershell -ExecutionPolicy Bypass -File "./refresh_env.ps1"
         else
           echo "No need to refresh environment variables on Unix-like systems."
         fi
@@ -83,6 +83,7 @@ tasks:
               ;;
           esac
         fi
+      - task refresh-env
 
   install-django-deps:
     desc: "Install dependencies for each Django project"
