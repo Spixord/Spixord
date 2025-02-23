@@ -75,7 +75,7 @@ tasks:
               ;;
             *Windows*)
               # For Windows: use PowerShell command (ensure PowerShell is in PATH)
-              powershell -Command "Invoke-WebRequest -Uri 'https://install.python-poetry.org' -UseBasicParsing | py -"
+              powershell -Command "(Invoke-WebRequest -Uri https://install.python-poetry.org -UseBasicParsing).Content | python -"
               ;;
             *)
               echo "Unsupported OS for automatic Poetry installation. Please install Poetry manually."
