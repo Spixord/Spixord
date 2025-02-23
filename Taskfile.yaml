@@ -44,7 +44,7 @@ tasks:
       - |
         if [ "$OS" = "Windows_NT" ]; then
           echo "Refreshing environment variables on Windows..."
-          powershell -Command "if (!(Get-Command Refresh-EnvironmentVariables -ErrorAction SilentlyContinue)) { Install-Script -Name Refresh-EnvironmentVariables -Force -Scope CurrentUser }; Refresh-EnvironmentVariables"
+          powershell -Command "$env:Path = [System.Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path', 'User')"
         else
           echo "No need to refresh environment variables on Unix-like systems."
         fi
