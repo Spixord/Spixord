@@ -1,49 +1,82 @@
 # Enable TLS for secure downloads
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-Write-Host "Schwarz Bootstrap Utility for Windows" -ForegroundColor Cyan
+Write-Host "🚀 Schwarz Bootstrap Utility for Windows" -ForegroundColor Cyan
 
 # Detect Windows Version
 $OS = (Get-CimInstance Win32_OperatingSystem).Caption
 Write-Host "🟢 Detected OS: $OS" -ForegroundColor Green
 
+# Track installation failures
+$failedInstalls = @()
+
+# Function to check command existence
+function Command-Exists {
+    param ([string]$command)
+    return [bool](Get-Command $command -ErrorAction SilentlyContinue)
+}
+
 # Function to install Scoop (Windows package manager)
 function Install-Scoop {
-    if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
-        Write-Host "📦 Installing Scoop..." -ForegroundColor Yellow
-        Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
+    if (-not (Command-Exists "scoop")) {
+        Write-Host "Installing Scoop..." -ForegroundColor Yellow
+        try {
+            Invoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression
+            Write-Host "Scoop installed successfully!" -ForegroundColor Green
+        } catch {
+            Write-Host "Failed to install Scoop." -ForegroundColor Red
+            $failedInstalls += "Scoop"
+        }
     } else {
-        Write-Host "✅ Scoop already installed!" -ForegroundColor Green
+        Write-Host "Scoop already installed." -ForegroundColor Green
     }
 }
 
 # Function to install Vfox
 function Install-Vfox {
-    if (-not (Get-Command vfox -ErrorAction SilentlyContinue)) {
-        Write-Host "📦 Installing Vfox..." -ForegroundColor Yellow
-        Invoke-RestMethod https://vfox.sh/install.ps1 | Invoke-Expression
+    if (-not (Command-Exists "vfox")) {
+        Write-Host "Installing Vfox..." -ForegroundColor Yellow
+        try {
+            scoop install vfox
+            Write-Host "Vfox installed successfully." -ForegroundColor Green
+        } catch {
+            Write-Host "Failed to install Vfox." -ForegroundColor Red
+            $failedInstalls += "Vfox"
+        }
     } else {
-        Write-Host "✅ Vfox already installed!" -ForegroundColor Green
+        Write-Host "Vfox already installed." -ForegroundColor Green
     }
 }
 
 # Function to install Task
 function Install-Task {
-    if (-not (Get-Command task -ErrorAction SilentlyContinue)) {
-        Write-Host "📦 Installing Task..." -ForegroundColor Yellow
-        scoop install task
+    if (-not (Command-Exists "task")) {
+        Write-Host "Installing Task..." -ForegroundColor Yellow
+        try {
+            scoop install task
+            Write-Host "Task installed successfully." -ForegroundColor Green
+        } catch {
+            Write-Host "Failed to install Task." -ForegroundColor Red
+            $failedInstalls += "Task"
+        }
     } else {
-        Write-Host "✅ Task already installed!" -ForegroundColor Green
+        Write-Host "Task already installed." -ForegroundColor Green
     }
 }
 
 # Function to install Docker Desktop
 function Install-Docker {
-    if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-        Write-Host "📦 Installing Docker Desktop..." -ForegroundColor Yellow
-        winget install --id Docker.DockerDesktop -e
+    if (-not (Command-Exists "docker")) {
+        Write-Host "Installing Docker Desktop..." -ForegroundColor Yellow
+        try {
+            winget install --id Docker.DockerDesktop -e --accept-source-agreements
+            Write-Host "Docker installed successfully." -ForegroundColor Green
+        } catch {
+            Write-Host "Failed to install Docker Desktop." -ForegroundColor Red
+            $failedInstalls += "Docker"
+        }
     } else {
-        Write-Host "✅ Docker already installed!" -ForegroundColor Green
+        Write-Host "Docker already installed." -ForegroundColor Green
     }
 }
 
@@ -53,5 +86,13 @@ Install-Vfox
 Install-Task
 Install-Docker
 
-Write-Host "✅ Bootstrap complete! Running Task setup..." -ForegroundColor Green
-task setup
+# Final Summary
+if ($failedInstalls.Count -eq 0) {
+    Write-Host "All tools installed successfully!" -ForegroundColor Green
+    Write-Host "Running Task setup..." -ForegroundColor Cyan
+    task setup
+} else {
+    Write-Host "Setup completed with errors! The following tools were NOT installed correctly:" -ForegroundColor Red
+    $failedInstalls | ForEach-Object { Write-Host "❌ $_" -ForegroundColor Red }
+    Write-Host "Please check the errors above and install the missing tools manually." -ForegroundColor Yellow
+}
