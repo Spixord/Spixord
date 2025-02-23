@@ -65,7 +65,7 @@ tasks:
       - |
         if [ "$OS" = "Windows_NT" ]; then
           echo "Installing Poetry on Windows..."
-          powershell -ExecutionPolicy Bypass -Command "(Invoke-WebRequest -Uri https://install.python-poetry.org -UseBasicParsing).Content | py -"
+          powershell -ExecutionPolicy Bypass -Command "(Invoke-WebRequest -Uri https://install.python-poetry.org -UseBasicParsing).Content | python -"
 
           # Determine Poetry path based on environment variables
           if [ -n "$POETRY_HOME" ]; then
