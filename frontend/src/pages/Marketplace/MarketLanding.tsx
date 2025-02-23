@@ -1,21 +1,21 @@
 import React, { JSX, useEffect, useState } from 'react';
-import { MegaMenu } from '../../layouts/MegaMenu';
-import { Heading } from '../../components/Heading';
-import { HorizontalTabsBar } from '../../components/HorizontalTabsBar';
-import Model from '../../assets/svg/model';
-import Texture from '../../assets/svg/texture';
-import Rig from '../../assets/svg/rig';
-import Addon from '../../assets/svg/addon';
-import SearchBar from '../../components/SearchBar';
+import { MegaMenu } from '@layouts/MegaMenu';
+import { Heading } from '@components/Heading';
+import { HorizontalTabsBar } from '@components/HorizontalTabsBar';
+import Model from '@assets/svg/model';
+import Texture from '@assets/svg/texture';
+import Rig from '@assets/svg/rig';
+import Addon from '@assets/svg/addon';
+import SearchBar from '@components/SearchBar';
 import { ModelsPage } from './components/ModelsPage';
 import { TexturesPage } from './components/TexturesPage';
 import { HDRIsPage } from './components/HDRIsPage';
 import { RigsPage } from './components/RigsPage';
 import { AddonsPage } from './components/AddonsPage';
 import { AnimatePresence, motion } from 'framer-motion';
-import { SubHeading } from '../../components/SubHeading';
-import '../../assets/css/tabsbar.css';
-import Hdri from '../../assets/svg/hdri';
+import { SubHeading } from '@components/SubHeading';
+import '@assets/css/tabsbar.css';
+import Hdri from '@assets/svg/hdri';
 
 interface Tab {
     text: string;
@@ -75,7 +75,7 @@ const Store: React.FC = () => {
                 <div className={'flex justify-between'}>
                     <HorizontalTabsBar
                         classname={
-                            'w-3/4 bg-neutral-50 dark:bg-neutral-800 border-b border-b-neutral-200 dark:border-b-neutral-600'
+                            'w-3/4 border-b border-b-neutral-200 bg-neutral-50 dark:border-b-neutral-600 dark:bg-neutral-800'
                         }
                         tabs={tabs}
                         activeTab={activeTab}
@@ -83,14 +83,14 @@ const Store: React.FC = () => {
                     />
                     <div
                         className={
-                            'w-1/4 bg-neutral-50 dark:bg-neutral-800 border-b border-b-neutral-200 dark:border-b-neutral-600 hidden md:flex md:items-center'
+                            'hidden w-1/4 border-b border-b-neutral-200 bg-neutral-50 md:flex md:items-center dark:border-b-neutral-600 dark:bg-neutral-800'
                         }
                     >
                         <SearchBar />
                     </div>
                 </div>
             </div>
-            <div className={'w-full flex flex-col justify-center items-center'}>
+            <div className={'flex w-full flex-col items-center justify-center'}>
                 <AnimatePresence mode={'wait'}>
                     <motion.div
                         key={tabs[activeTab].text}
@@ -102,7 +102,7 @@ const Store: React.FC = () => {
                         <Heading
                             text={tabs[activeTab].text}
                             classname={
-                                'text-6xl max-md:text-3xl dark:text-neutral-300 mt-16'
+                                'mt-16 text-6xl max-md:text-3xl dark:text-neutral-300'
                             }
                         />
                     </motion.div>
@@ -116,7 +116,7 @@ const Store: React.FC = () => {
                         <SubHeading
                             text={tabs[activeTab].tagline}
                             classname={
-                                'mt-4 mx-8 text-lg text-neutral-400 dark:text-neutral-500 text-center'
+                                'mx-8 mt-4 text-center text-lg text-neutral-400 dark:text-neutral-500'
                             }
                         />
                     </motion.div>

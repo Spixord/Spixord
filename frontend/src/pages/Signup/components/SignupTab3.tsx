@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
-import InputField from '../../../components/InputField';
-import { Button } from '../../../components/Button';
-import SelectField from '../../../components/SelectField';
+import InputField from '@components/InputField';
+import { Button } from '@components/Button';
+import SelectField from '@components/SelectField';
 import {
     validateAddress,
     validateDate,
     validateGender,
     validateLanguage,
-} from '../../../features/authentication/Validations';
+} from '@features/authentication/Validations';
 
 interface SignupTab3Props {
     onPrevious: () => void;
@@ -63,7 +63,7 @@ const SignupTab3: React.FC<SignupTab3Props> = ({
 
     return (
         <div>
-            <div className="relative w-[24vw] max-md:w-[60vw] items-center justify-center">
+            <div className="relative w-[24vw] items-center justify-center max-md:w-[60vw]">
                 <InputField
                     label="Date of Birth"
                     id={'date'}
@@ -272,16 +272,16 @@ const SignupTab3: React.FC<SignupTab3Props> = ({
                 />
             </div>
             <br />
-            <div className="w-[24vw] max-md:w-[60vw] flex justify-between">
+            <div className="flex w-[24vw] justify-between max-md:w-[60vw]">
                 <Button
-                    classname="w-[11vw] max-md:w-[28vw] btn"
+                    classname="btn w-[11vw] max-md:w-[28vw]"
                     text="Previous Step"
                     type="button"
                     onClick={handlePrevious2Click}
                     isPreviousStep={true}
                 />
                 <Button
-                    classname="w-[11vw] max-md:w-[28vw] btn"
+                    classname="btn w-[11vw] max-md:w-[28vw]"
                     text="Next Step"
                     type="button"
                     onClick={handleContinue3Click}

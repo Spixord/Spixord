@@ -82,10 +82,25 @@ class UserManager(BaseUserManager):
         return user
 
 
+class Role(models.Model):
+    ROLE_CHOICES = [
+        ("USER", "User"),
+        ("ARTIST", "Artist"),
+        ("ORGANIZATION", "Organization"),
+    ]
+
+    name = models.CharField(max_length=20, choices=ROLE_CHOICES, unique=True)
+    permissions = models.JSONField(default=list)  # Store permission keys
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+
 #  Custom User Model
 class User(AbstractBaseUser):
     ROLE_CHOICES = [
-        ("normal", "Normal User"),
+        ("normal", "User"),
         ("artist", "Artist"),
         ("organization", "Organization"),
     ]
@@ -107,6 +122,7 @@ class User(AbstractBaseUser):
     job_title = models.CharField(max_length=200)
     industry = models.CharField(max_length=400)
     experience = models.IntegerField()
+    roles = models.ManyToManyField(Role, related_name="users")
     is_active = models.BooleanField(default=True)
     is_verified = models.BooleanField(default=False)
     is_admin = models.BooleanField(default=False)
@@ -141,6 +157,17 @@ class User(AbstractBaseUser):
         """Does the user have permissions to view the app app_label?"""
         # Simplest possible answer: Yes, always
         return True
+
+    def has_role(self, role_name):
+        return self.roles.filter(name=role_name).exists()
+
+    def add_role(self, role_name):
+        role = Role.objects.get(name=role_name)
+        self.roles.add(role)
+
+    def remove_role(self, role_name):
+        role = Role.objects.get(name=role_name)
+        self.roles.remove(role)
 
     @property
     def is_staff(self):

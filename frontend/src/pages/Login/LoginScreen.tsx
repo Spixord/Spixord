@@ -1,95 +1,155 @@
-/// <reference types="vite-plugin-svgr/client" />
 import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Heading } from '../../components/Heading';
-import { SubHeading } from '../../components/SubHeading';
+import { Location, useLocation, useNavigate } from 'react-router-dom';
+import { Heading } from '@components/Heading';
+import { SubHeading } from '@components/SubHeading';
 import { LoginTab1 } from './components/LoginTab1';
 import { LoginTab2 } from './components/LoginTab2';
-import { Button } from '../../components/Button';
-import { loginUser } from '../../graphql/mutations/LoginMutation';
-import { useAuthStatus } from '../../contexts/AuthContext';
-import Logo from '../../assets/svg/logo';
+import { Button } from '@components/Button';
+import { loginUser } from '@graphql/mutations/LoginMutation';
+import { useAuthStatus } from '@contexts/AuthContext';
+import Logo from '@assets/svg/logo';
+
+interface LocationState {
+    from?: Location;
+    returnTo?: string;
+}
 
 const LoginScreen: React.FC = () => {
     const [email, setEmail] = useState<string>('');
     const [password, setPassword] = useState<string>('');
     const [serverError, setServerError] = useState<string>('');
+    const [isLoading, setIsLoading] = useState<boolean>(false);
     const navigate = useNavigate();
     const location = useLocation();
-    const from =
-        (location.state as { from?: { pathname: string } })?.from?.pathname ||
-        '/';
+    const isAuthenticated = useAuthStatus();
+
+    // Get the redirect path with proper fallback handling
+    const getRedirectPath = () => {
+        const state = location.state as LocationState;
+
+        // Check for returnTo in state
+        if (state?.returnTo) {
+            return state.returnTo;
+        }
+
+        // Check for from.pathname in state
+        if (state?.from?.pathname) {
+            return state.from.pathname;
+        }
+
+        // Check if there's a referrer in the document
+        if (
+            document.referrer &&
+            document.referrer.startsWith(window.location.origin)
+        ) {
+            const referrerPath = new URL(document.referrer).pathname;
+            // Avoid redirect loops by not redirecting to login page
+            if (!referrerPath.includes('/login')) {
+                return referrerPath;
+            }
+        }
+
+        // Default fallback
+        return '/store';
+    };
 
     const [showLoginTab1, setShowLoginTab1] = useState<boolean>(true);
     const [showLoginTab2, setShowLoginTab2] = useState<boolean>(false);
 
-    const isAuthenticated = useAuthStatus();
-
     useEffect(() => {
         document.title = 'Access your Schwarz ID | Schwarz';
-    }, []);
+
+        // Redirect if already authenticated
+        if (isAuthenticated) {
+            const redirectPath = getRedirectPath();
+            navigate(redirectPath, { replace: true });
+        }
+    }, [isAuthenticated, navigate]);
 
     const handleTransition1 = () => {
         setShowLoginTab1(false);
         setShowLoginTab2(true);
     };
 
-    const handleLoginSuccess = () => {};
+    const handleLoginSuccess = () => {
+        setServerError('');
+        const redirectPath = getRedirectPath();
 
-    const handleLoginError = (error: any) => {
-        console.error('Login failed:', error);
+        navigate(redirectPath, {
+            replace: true,
+            state: { message: 'Successfully logged in!' },
+        });
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleLoginError = (error: Error) => {
+        console.error('Login failed:', error);
+        setServerError(
+            error.message || 'An unexpected error occurred during login.'
+        );
+        setIsLoading(false);
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
-        loginUser(
-            { email, password },
-            (response) => {
-                const tokenAuth = response.tokenAuth;
-                if (tokenAuth?.token && tokenAuth?.user) {
-                    handleLoginSuccess();
-                } else {
-                    setServerError(
-                        'An unexpected error occurred. Please try again.'
-                    );
-                }
-            },
-            (error) => {
-                setServerError(
-                    error?.message || 'Failed to log in. Please try again.'
+        if (!email || !password) {
+            setServerError('Please fill in all required fields.');
+            return;
+        }
+
+        setIsLoading(true);
+        setServerError('');
+
+        try {
+            const response = await new Promise((resolve, reject) => {
+                loginUser(
+                    { email, password },
+                    (response) => resolve(response),
+                    (error) => reject(error)
                 );
-                handleLoginError(error);
+            });
+
+            const tokenAuth = (response as any).tokenAuth;
+
+            if (tokenAuth?.token && tokenAuth?.user) {
+                handleLoginSuccess();
+            } else {
+                throw new Error('Invalid response from server');
             }
-        );
+        } catch (error) {
+            handleLoginError(error as Error);
+        }
     };
 
-    useEffect(() => {
-        if (isAuthenticated) {
-            navigate(from, { replace: true });
-        }
-    }, [isAuthenticated, navigate, from]);
-
     return (
-        <div className="dark:bg-neutral-900 m-auto grid grid-cols-2 max-md:grid-cols-1 h-screen">
+        <div className="m-auto grid h-screen grid-cols-2 max-md:grid-cols-1 dark:bg-neutral-900">
             <div className="tile h-full">
-                <form className="flex flex-col items-center justify-center h-full">
+                <form
+                    className="flex h-full flex-col items-center justify-center"
+                    onSubmit={handleSubmit}
+                >
                     <Logo width={'48px'} classname="mb-4" />
                     <Heading
                         initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.5, duration: 0.5 }}
                         text="Welcome Back"
-                        classname="text-2xl max-md:text-xl text-center dark:text-neutral-200"
+                        classname="text-center text-2xl max-md:text-xl dark:text-neutral-200"
                     />
                     <SubHeading
-                        classname="text-neutral-400 text-center dark:text-neutral-500"
+                        classname="text-center text-neutral-400 dark:text-neutral-500"
                         initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.8, duration: 0.5 }}
                         text="Reconnect with your Schwarz ID for seamless access."
                     />
+
+                    {serverError && (
+                        <div className="mt-4 text-sm text-red-500">
+                            {serverError}
+                        </div>
+                    )}
 
                     <motion.div
                         initial={{ opacity: 0, x: 150 }}
@@ -125,9 +185,10 @@ const LoginScreen: React.FC = () => {
                                     setPassword={setPassword}
                                 />
                                 <Button
-                                    classname="w-full mt-6"
-                                    text="Login"
+                                    classname="mt-6 w-full"
+                                    text={isLoading ? 'Logging in...' : 'Login'}
                                     onClick={handleSubmit}
+                                    disabled={isLoading}
                                 />
                             </>
                         )}
@@ -135,7 +196,7 @@ const LoginScreen: React.FC = () => {
                 </form>
             </div>
 
-            <div className="bg-neutral-300 h-full block max-md:hidden">
+            <div className="block h-full bg-neutral-300 max-md:hidden">
                 <h1 className="tile-marker h-full">
                     Looping Simulation from Blender
                 </h1>

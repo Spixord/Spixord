@@ -1,15 +1,15 @@
-import InputField from '../../../components/InputField';
+import InputField from '@components/InputField';
 import React, { useState } from 'react';
-import { Button } from '../../../components/Button';
+import { Button } from '@components/Button';
 import {
     validateConfirmPassword,
     validateFirstName,
     validateLastName,
     validatePassword,
-} from '../../../features/authentication/Validations';
-import { DialogBox } from '../../../components/DialogBox';
-import Check from '../../../assets/svg/check';
-import Cross from '../../../assets/svg/cross';
+} from '@features/authentication/Validations';
+import { DialogBox } from '@components/DialogBox';
+import Check from '@assets/svg/check';
+import Cross from '@assets/svg/cross';
 
 interface SignupTab2Props {
     onContinue: () => void;

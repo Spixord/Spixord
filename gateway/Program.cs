@@ -26,9 +26,10 @@ builder.Services.AddCors(options =>
 
 builder.Services
     .AddGraphQLServer()
-    .AddType<GenericScalarType>();
+    .AddType<GenericScalarType>()
+    .AddType<JsonStringType>();
 
-builder.Services.AddHttpContextAccessor(); // Correct usage
+builder.Services.AddHttpContextAccessor();
 
 // Configure Fusion Gateway
 builder.Services

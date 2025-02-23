@@ -6,12 +6,12 @@ import SignupTab1 from './components/SignupTab1';
 import SignupTab2 from './components/SignupTab2';
 import SignupTab3 from './components/SignupTab3';
 import SignupTab4 from './components/SignupTab4';
-import { Button } from '../../components/Button';
-import { Heading } from '../../components/Heading';
-import { SubHeading } from '../../components/SubHeading';
-import { registerUser } from '../../graphql/mutations/RegisterMutation';
-import { useAuthStatus } from '../../contexts/AuthContext';
-import Logo from '../../assets/svg/logo';
+import { Button } from '@components/Button';
+import { Heading } from '@components/Heading';
+import { SubHeading } from '@components/SubHeading';
+import { registerUser } from '@graphql/mutations/RegisterMutation';
+import { useAuthStatus } from '@contexts/AuthContext';
+import Logo from '@assets/svg/logo';
 
 interface UserInput {
     email: string;
@@ -135,7 +135,7 @@ const SignupScreen: React.FC = () => {
                         'flex h-full flex-col items-center justify-center'
                     }
                 >
-                    <Logo classname="mb-4" width={''} />
+                    <Logo width={'48px'} classname="mb-4" />
                     {(showSignupTab1 || showSignupTab2) && (
                         <Heading
                             initial={{ opacity: 0, y: -20 }}

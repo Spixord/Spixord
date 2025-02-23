@@ -22,6 +22,89 @@ directive @specifiedBy(
   url: String!
 ) on SCALAR
 
+"""An enumeration."""
+enum AccountsRoleNameChoices {
+  """Artist"""
+  ARTIST
+
+  """Organization"""
+  ORGANIZATION
+
+  """User"""
+  USER
+}
+
+"""An enumeration."""
+enum ArtistApplicationsArtistRoleApplicationStatusChoices {
+  """Approved"""
+  APPROVED
+
+  """Pending"""
+  PENDING
+
+  """Rejected"""
+  REJECTED
+}
+
+enum ArtistApplicationStatus {
+  APPROVED
+  PENDING
+  REJECTED
+}
+
+"""
+GraphQL node representing an artist application.
+Admins can retrieve applications with their government ID files.
+"""
+type ArtistRoleApplicationNode implements Node {
+  appliedAt: DateTime!
+  contactNumber: String
+
+  """Describe your experience and skills"""
+  description: String!
+  email: String!
+
+  """Years of experience as an artist"""
+  experienceYears: Int!
+  governmentId: String!
+  governmentIdUrl: String
+
+  """The ID of the object"""
+  id: ID!
+  legalName: String!
+
+  """Link to portfolio or work samples"""
+  portfolioLink: String!
+  reviewedAt: DateTime
+
+  """List of up to 10 social media URLs (e.g., Instagram, ArtStation, etc.)"""
+  socialMediaLinks: JSONString!
+
+  """e.g., 3D Modeling, Sculpting, Concept Art"""
+  specialization: String!
+  status: ArtistApplicationsArtistRoleApplicationStatusChoices!
+
+  """User ID from the auth service"""
+  userId: UUID!
+}
+
+type ArtistRoleApplicationNodeConnection {
+  """Contains the nodes in this connection."""
+  edges: [ArtistRoleApplicationNodeEdge]!
+
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+}
+
+"""A Relay edge containing a `ArtistRoleApplicationNode` and its cursor."""
+type ArtistRoleApplicationNodeEdge {
+  """A cursor for use in pagination"""
+  cursor: String!
+
+  """The item at the end of the edge"""
+  node: ArtistRoleApplicationNode
+}
+
 input CreateUserInput {
   address: String!
   clientMutationId: String
@@ -67,23 +150,55 @@ type DeleteRefreshTokenCookiePayload {
   deleted: Boolean!
 }
 
+input GeneratePresignedUploadUrlMutationInput {
+  clientMutationId: String
+  fileName: String!
+  fileType: String!
+}
+
+"""Generates a pre-signed S3 URL for secure file uploads."""
+type GeneratePresignedUploadUrlMutationPayload {
+  clientMutationId: String
+  error: String
+  fileKey: String
+  uploadUrl: String
+}
+
 """A generic scalar type that can handle various object types"""
 scalar GenericScalar
+
+scalar JSONString
 
 type Mutation {
   createUser(input: CreateUserInput!): CreateUserPayload
   deleteRefreshTokenCookie(input: DeleteRefreshTokenCookieInput!): DeleteRefreshTokenCookiePayload
   deleteTokenCookie(input: DeleteJSONWebTokenCookieInput!): DeleteJSONWebTokenCookiePayload
+
+  """Generates a pre-signed S3 URL for secure file uploads."""
+  generatePresignedUploadUrl(input: GeneratePresignedUploadUrlMutationInput!): GeneratePresignedUploadUrlMutationPayload
+
+  """
+  Admin mutation to approve/reject an artist application.
+  If rejected, the government ID file is deleted.
+  """
+  processArtistRoleApplication(input: ProcessArtistRoleApplicationInput!): ProcessArtistRoleApplicationPayload
   refreshToken(input: RefreshInput!): RefreshPayload
   requestPasswordReset(input: RequestPasswordResetInput!): RequestPasswordResetPayload
+  requestRoleUpgrade(input: RequestRoleUpgradeInput!): RequestRoleUpgradePayload
   resetPassword(input: ResetPasswordInput!): ResetPasswordPayload
   revokeToken(input: RevokeInput!): RevokePayload
 
   """Sends a 6-digit verification code to the user's email."""
   sendVerificationEmail(input: SendVerificationCodeInput!): SendVerificationCodePayload
+
+  """
+  Submits an artist role application, storing the pre-signed S3 file key in the database.
+  """
+  submitArtistRoleApplication(input: SubmitArtistRoleApplicationInput!): SubmitArtistRoleApplicationPayload
   tokenAuth(input: ObtainJSONWebTokenInput!): ObtainJSONWebTokenPayload
   updatePreferences(input: UpdatePreferencesInput!): UpdatePreferencesPayload
   updateUserDetails(input: UpdateUserDetailsInput!): UpdateUserDetailsPayload
+  updateUserRoles(input: UpdateUserRolesInput!): UpdateUserRolesPayload
   validateResetToken(input: ValidatePasswordResetTokenInput!): ValidatePasswordResetTokenPayload
 
   """Verifies the user's email using the 6-digit code."""
@@ -128,8 +243,29 @@ type PageInfo {
   startCursor: String
 }
 
+input ProcessArtistRoleApplicationInput {
+  applicationId: ID!
+  clientMutationId: String
+  status: ArtistApplicationStatus!
+}
+
+"""
+Admin mutation to approve/reject an artist application.
+If rejected, the government ID file is deleted.
+"""
+type ProcessArtistRoleApplicationPayload {
+  application: ArtistRoleApplicationNode
+  clientMutationId: String
+}
+
 type Query {
+  allArtistApplications(after: String, appliedAt_Gte: DateTime, appliedAt_Lte: DateTime, before: String, first: Int, last: Int, offset: Int, status: ArtistApplicationsArtistRoleApplicationStatusChoices): ArtistRoleApplicationNodeConnection
   allUsers(after: String, before: String, email: String, first: Int, firstName: String, last: Int, lastName: String, offset: Int): UserNodeConnection
+  artistApplication(
+    """The ID of the object"""
+    id: ID!
+  ): ArtistRoleApplicationNode
+  artistApplicationsByStatus(status: String!): [ArtistRoleApplicationNode]
   isAuthenticated: Boolean
   me: UserNode
   user(
@@ -161,6 +297,18 @@ type RequestPasswordResetPayload {
   success: Boolean
 }
 
+input RequestRoleUpgradeInput {
+  applicationData: JSONString!
+  clientMutationId: String
+  roleType: String!
+}
+
+type RequestRoleUpgradePayload {
+  clientMutationId: String
+  errors: [String]
+  success: Boolean
+}
+
 input ResetPasswordInput {
   clientMutationId: String
   confirmPassword: String!
@@ -185,6 +333,33 @@ type RevokePayload {
   revoked: Int!
 }
 
+type RoleNode implements Node {
+  createdAt: DateTime!
+
+  """The ID of the object"""
+  id: ID!
+  name: AccountsRoleNameChoices!
+  permissions: JSONString!
+  users(after: String, before: String, email: String, first: Int, firstName: String, last: Int, lastName: String, offset: Int): UserNodeConnection!
+}
+
+type RoleNodeConnection {
+  """Contains the nodes in this connection."""
+  edges: [RoleNodeEdge]!
+
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+}
+
+"""A Relay edge containing a `RoleNode` and its cursor."""
+type RoleNodeEdge {
+  """A cursor for use in pagination"""
+  cursor: String!
+
+  """The item at the end of the edge"""
+  node: RoleNode
+}
+
 input SendVerificationCodeInput {
   clientMutationId: String
   email: String!
@@ -194,6 +369,29 @@ input SendVerificationCodeInput {
 type SendVerificationCodePayload {
   clientMutationId: String
   errors: [String]
+  success: Boolean
+}
+
+input SubmitArtistRoleApplicationInput {
+  clientMutationId: String
+  contactNumber: String
+  description: String!
+  email: String!
+  experienceYears: Int!
+  governmentIdKey: String!
+  legalName: String!
+  portfolioLink: String!
+  socialMediaLinks: [String]!
+  specialization: String!
+}
+
+"""
+Submits an artist role application, storing the pre-signed S3 file key in the database.
+"""
+type SubmitArtistRoleApplicationPayload {
+  application: ArtistRoleApplicationNode
+  clientMutationId: String
+  error: String
   success: Boolean
 }
 
@@ -228,6 +426,18 @@ type UpdateUserDetailsPayload {
   user: UserNode
 }
 
+input UpdateUserRolesInput {
+  action: String!
+  clientMutationId: String
+  role: String!
+  userId: ID!
+}
+
+type UpdateUserRolesPayload {
+  clientMutationId: String
+  success: Boolean
+}
+
 type UserNode implements Node {
   address: String!
   company: String!
@@ -249,6 +459,7 @@ type UserNode implements Node {
   lastName: String!
   password: String!
   preferredLang: String!
+  roles(after: String, before: String, first: Int, last: Int, name: AccountsRoleNameChoices, offset: Int): RoleNodeConnection!
   updatedAt: DateTime!
   userpreferences: UserPreferencesNode
 }
@@ -277,6 +488,8 @@ type UserPreferencesNode implements Node {
   id: ID!
   user: UserNode!
 }
+
+scalar UUID
 
 input ValidatePasswordResetTokenInput {
   clientMutationId: String

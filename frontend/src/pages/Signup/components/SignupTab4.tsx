@@ -1,12 +1,12 @@
 import React, { ChangeEvent, useState } from 'react';
-import InputField from '../../../components/InputField';
-import { Button } from '../../../components/Button';
+import InputField from '@components/InputField';
+import { Button } from '@components/Button';
 import {
     validateCompany,
     validateExperience,
     validateIndustry,
     validateJobTitle,
-} from '../../../features/authentication/Validations';
+} from '@features/authentication/Validations';
 
 interface SignupTab4Props {
     onPrevious: () => void;
@@ -45,7 +45,7 @@ const SignupTab4: React.FC<SignupTab4Props> = ({
 
     return (
         <div>
-            <div className="relative w-[24vw] max-md:w-[60vw] items-center justify-center">
+            <div className="relative w-[24vw] items-center justify-center max-md:w-[60vw]">
                 <InputField
                     label="Organization"
                     id={'organization'}
@@ -107,7 +107,7 @@ const SignupTab4: React.FC<SignupTab4Props> = ({
                 />
             </div>
             <br />
-            <div className={'w-[24vw] max-md:w-[60vw] flex justify-between'}>
+            <div className={'flex w-[24vw] justify-between max-md:w-[60vw]'}>
                 <Button
                     classname={'w-[11vw] max-md:w-[28vw]'}
                     text="Previous Step"

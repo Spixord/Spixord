@@ -2,7 +2,7 @@ import React from 'react';
 
 interface LeftArrowProps {
     width: string | number;
-    height: string | number;
+    height?: string | number;
     classname?: string;
 }
 
