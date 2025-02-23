@@ -54,6 +54,7 @@ tasks:
     cmds:
       - echo "Installing Poetry..."
       - task install-poetry
+      - task refresh-env
       - echo "Setting up Django backend projects..."
       - task install-django-deps
       - task migrate-django
@@ -96,17 +97,33 @@ tasks:
           echo "export PATH=\"$POETRY_PATH:\$PATH\"" >> ~/.zshrc
           source ~/.bashrc || source ~/.zshrc
         fi
-      - task refresh-env
 
   install-django-deps:
     desc: "Install dependencies for each Django project"
     cmds:
-      - for project in backend/*/poetry-*; do if [ -f "$project/pyproject.toml" ]; then echo "Installing dependencies for $project"; poetry install --no-root --directory "$project"; fi; done
+      - |
+        for project in backend/*/poetry-*; do 
+          if [ -f "$project/pyproject.toml" ]; then 
+            echo "Checking Poetry environment for $project"
+            if poetry env info --path >/dev/null 2>&1; then
+              echo "Virtual environment already exists, skipping creation."
+            else
+              echo "Installing dependencies for $project"
+              poetry install --no-root --directory "$project"
+            fi
+          fi
+        done
 
   migrate-django:
     desc: "Run Django migrations"
     cmds:
-      - for project in backend/*; do if [ -f "$project/manage.py" ]; then echo "Running migrations for $project"; poetry run python "$project/manage.py" migrate; fi; done
+      - |
+        for project in backend/*; do 
+          if [ -f "$project/manage.py" ]; then 
+            echo "Running migrations for $project"
+            (cd "$project" && poetry run python manage.py migrate)
+          fi
+        done
 
   start-services:
     desc: "Start Docker containers (Databases & Services)"
