@@ -16,6 +16,19 @@ function Command-Exists {
     return [bool](Get-Command $command -ErrorAction SilentlyContinue)
 }
 
+# Function to check and request admin privileges
+function Ensure-Admin {
+    $currentUser = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($currentUser)
+    if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        Write-Host "Re-launching with administrator privileges..." -ForegroundColor Yellow
+        Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`"" -Verb RunAs
+        exit
+    }
+}
+
+Ensure-Admin
+
 # Function to install Scoop (Windows package manager)
 function Install-Scoop {
     if (-not (Command-Exists "scoop")) {
@@ -92,7 +105,7 @@ function Install-PostgreSQL {
             Write-Host "PostgreSQL 17.4 downloaded successfully." -ForegroundColor Green
 
             Write-Host "Installing PostgreSQL 17.4..." -ForegroundColor Yellow
-            Start-Process -FilePath $pgInstallerPath -ArgumentList "/verysilent /norestart /SP- /SUPPRESSMSGBOXES" -Wait -NoNewWindow
+            Start-Process -FilePath $pgInstallerPath -ArgumentList "--mode unattended" -Wait -NoNewWindow
             Write-Host "PostgreSQL 17.4 installed successfully." -ForegroundColor Green
         } catch {
             Write-Host "Failed to install PostgreSQL 17.4." -ForegroundColor Red
@@ -117,6 +130,6 @@ if ($failedInstalls.Count -eq 0) {
     task setup
 } else {
     Write-Host "Setup completed with errors! The following tools were NOT installed correctly:" -ForegroundColor Red
-    $failedInstalls | ForEach-Object { Write-Host "❌ $_" -ForegroundColor Red }
+    $failedInstalls | ForEach-Object { Write-Host "$_" -ForegroundColor Red }
     Write-Host "Please check the errors above and re-run the utility or install the missing tools manually." -ForegroundColor Yellow
 }
