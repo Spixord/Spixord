@@ -13,8 +13,54 @@ tasks:
     desc: "Check and install required languages and frameworks"
     cmds:
       - echo "Installing dependencies..."
-      - vfox add nodejs python dotnet postgresql terraform
-      - vfox install nodejs@22.13.1 python@3.12.1 dotnet@9.0.2 postgresql@16.0 terraform@1.10.5
+      - vfox add nodejs python dotnet terraform
+      - vfox install nodejs@22.13.1 python@3.12.1 dotnet@9.0.2 terraform@1.10.5
+      - vfox use -p nodejs python dotnet terraform
+      - task install-postgresql
+
+  install-postgresql:
+    desc: "Install PostgreSQL 17.4"
+    cmds:
+      - |
+        if command -v psql >/dev/null 2>&1; then
+          INSTALLED_VERSION=$(psql --version | awk '{print $3}')
+          if [ "$INSTALLED_VERSION" = "17.4" ]; then
+            echo "PostgreSQL 17.4 is already installed."
+            exit 0
+          else
+            echo "Detected PostgreSQL $INSTALLED_VERSION. Expected 17.4. Installing correct version..."
+          fi
+        fi
+      - |
+        OS=$(uname -s)
+        case "$OS" in
+          Linux)
+            if [ -f /etc/debian_version ]; then
+              echo "Installing PostgreSQL 17.4 on Debian-based system..."
+              sudo sh -c 'echo "deb http://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" > /etc/apt/sources.list.d/pgdg.list'
+              wget -qO - https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo apt-key add -
+              sudo apt update
+              sudo apt install -y postgresql-17
+            elif [ -f /etc/redhat-release ]; then
+              echo "Installing PostgreSQL 17.4 on RHEL-based system..."
+              sudo dnf install -y https://download.postgresql.org/pub/repos/yum/reporpms/EL-$(rpm -E %rhel)-x86_64/pgdg-redhat-repo-latest.noarch.rpm
+              sudo dnf install -y postgresql17
+            fi
+            ;;
+          Darwin)
+            echo "Installing PostgreSQL 17.4 on macOS..."
+            brew install postgresql@17
+            ;;
+          CYGWIN*|MINGW32*|MSYS*|MINGW*)
+            echo "Installing PostgreSQL 17.4 on Windows..."
+            winget install -e --id PostgreSQL.PostgreSQL --version 17.4
+            ;;
+          *)
+            echo "Unsupported OS. Install PostgreSQL 17.4 manually."
+            exit 1
+            ;;
+        esac
+  
 
   config-backend:
     desc: "Setup Django backend projects"
