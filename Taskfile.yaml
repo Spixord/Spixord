@@ -5,6 +5,7 @@ tasks:
     desc: "Set up the development environment"
     cmds:
       - task install-lang-deps
+      - task refresh-env
       - task config-backend
 #      - task config-gateway
 #      - task config-client
@@ -32,25 +33,21 @@ tasks:
             vfox install "$tool_version" || echo "Failed to install $tool_version (already installed or error ignored)."
           fi
         done
-      - echo "Reloading shell to apply changes..."
-      - |
-        OS=$(uname -s 2>/dev/null || echo "Windows")
-        case "$OS" in
-          Linux|Darwin)
-            exec $SHELL
-            ;;
-          *Windows*)
-            echo "For Windows, please restart your terminal or run 'exec $SHELL' manually."
-            ;;
-          *)
-            echo "Unknown OS: Please restart your terminal manually."
-            ;;
-        esac
-      - echo "Shell reloaded. Continuing..."
       - vfox use nodejs@22.13.1 || echo "Failed to switch versions, but continuing..."
       - vfox use python@3.12.1 || echo "Failed to switch versions, but continuing..."
       - vfox use dotnet@9.0.2 || echo "Failed to switch versions, but continuing..."
       - vfox use terraform@1.10.5 || echo "Failed to switch versions, but continuing..."
+
+  refresh-env:
+    desc: "Refresh environment variables"
+    cmds:
+      - |
+        if [ "$OS" = "Windows_NT" ]; then
+          echo "Refreshing environment variables on Windows..."
+          powershell -Command "if (!(Get-Command Refresh-EnvironmentVariables -ErrorAction SilentlyContinue)) { Install-Script -Name Refresh-EnvironmentVariables -Force -Scope CurrentUser }; Refresh-EnvironmentVariables"
+        else
+          echo "No need to refresh environment variables on Unix-like systems."
+        fi
 
   config-backend:
     desc: "Setup Django backend projects"
