@@ -32,7 +32,11 @@ tasks:
             vfox install "$tool_version" || echo "Failed to install $tool_version (already installed or error ignored)."
           fi
         done
-      - vfox use -p nodejs python dotnet terraform || echo "Failed to switch versions, but continuing..."
+      - vfox use -p nodejs || echo "Failed to switch versions, but continuing..."
+      - vfox use -p python || echo "Failed to switch versions, but continuing..."
+      - vfox use -p dotnet || echo "Failed to switch versions, but continuing..."
+      - vfox use -p terraform || echo "Failed to switch versions, but continuing..."
+      - task install-postgresql
 
   install-postgresql:
     desc: "Install PostgreSQL 17.4"
