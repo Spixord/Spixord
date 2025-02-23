@@ -15,17 +15,17 @@ tasks:
       - echo "Installing dependencies..."
       - |
         for tool in nodejs python dotnet terraform; do
-          if vfox list | grep -q "^$tool$"; then
+          if vfox list | command -v "$tool" >/dev/null 2>&1; then
             echo "$tool plugin already added."
           else
             echo "Adding $tool plugin..."
-            vfox add $tool || echo "Failed to add $tool (already exists or error ignored)."
+            vfox add "$tool" || echo "Failed to add $tool (already exists or error ignored)."
           fi
         done
       - |
         for tool_version in "nodejs@22.13.1" "python@3.12.1" "dotnet@9.0.2" "terraform@1.10.5"; do
-          tool=$(echo "$tool_version" | cut -d'@' -f1)
-          if vfox list | grep -q "^$tool$" && vfox ls "$tool" | grep -q "$tool_version"; then
+          tool="${tool_version%@*}"  # Extract tool name without needing `cut`
+          if vfox list | command -v "$tool" >/dev/null 2>&1 && vfox ls "$tool" | grep -Fq "$tool_version"; then
             echo "$tool_version is already installed."
           else
             echo "Installing $tool_version..."
