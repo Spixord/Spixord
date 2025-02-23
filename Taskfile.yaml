@@ -32,10 +32,10 @@ tasks:
             vfox install "$tool_version" || echo "Failed to install $tool_version (already installed or error ignored)."
           fi
         done
-      - vfox use -p nodejs || echo "Failed to switch versions, but continuing..."
-      - vfox use -p python || echo "Failed to switch versions, but continuing..."
-      - vfox use -p dotnet || echo "Failed to switch versions, but continuing..."
-      - vfox use -p terraform || echo "Failed to switch versions, but continuing..."
+      - vfox use nodejs@22.13.1 || echo "Failed to switch versions, but continuing..."
+      - vfox use python@3.12.1 || echo "Failed to switch versions, but continuing..."
+      - vfox use dotnet@9.0.2 || echo "Failed to switch versions, but continuing..."
+      - vfox use terraform@1.10.5 || echo "Failed to switch versions, but continuing..."
 
   config-backend:
     desc: "Setup Django backend projects"
