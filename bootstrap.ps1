@@ -80,6 +80,19 @@ function Install-Docker {
     }
 }
 
+# Prompt user for PostgreSQL passwords
+$superPassword = Read-Host "Enter superuser password"
+$servicePassword = Read-Host "Enter service password"
+
+# Save the password values for later use in a .env file (adjust file path as needed)
+$envContent = @"
+SUPERUSER_PASSWORD=$superPassword
+SERVICE_PASSWORD=$servicePassword
+"@
+$envFilePath = "$env:TEMP\myapp.env"
+$envContent | Out-File -FilePath $envFilePath -Encoding UTF8
+Write-Host "Environment file saved at $envFilePath" -ForegroundColor Green
+
 # Function to install PostgreSQL 17.4
 function Install-PostgreSQL {
     if (-not (Command-Exists "psql")) {
@@ -104,11 +117,13 @@ function Install-PostgreSQL {
 
         Write-Host "Installing PostgreSQL 17.4..." -ForegroundColor Yellow
         try {
-            Start-Process -FilePath $pgInstallerPath -ArgumentList "--mode unattended" -Wait -NoNewWindow
+            # Run the installer using the call operator (&) with user-provided passwords
+            & "$pgInstallerPath" --unattendedmodeui minimal --mode unattended --superpassword $superPassword --servicename "postgreSQL" --servicepassword $servicePassword --serverport 5432
+
             if (Command-Exists "psql") {
                 Write-Host "PostgreSQL 17.4 installed successfully." -ForegroundColor Green
             } else {
-                throw "PostgreSQL installation failed. PSQL command not found."
+                throw "PostgreSQL installation failed. 'psql' command not found."
             }
         } catch {
             Write-Host "Failed to install PostgreSQL 17.4." -ForegroundColor Red
@@ -133,6 +148,6 @@ if ($failedInstalls.Count -eq 0) {
     task setup
 } else {
     Write-Host "Setup completed with errors! The following tools were NOT installed correctly:" -ForegroundColor Red
-    $failedInstalls | ForEach-Object { Write-Host "❌ $_" -ForegroundColor Red }
+    $failedInstalls | ForEach-Object { Write-Host "$_" -ForegroundColor Red }
     Write-Host "Please check the errors above and re-run the utility or install the missing tools manually." -ForegroundColor Yellow
 }
