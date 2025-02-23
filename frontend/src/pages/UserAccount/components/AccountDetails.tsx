@@ -110,7 +110,9 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
 
     const handleInputChange = useCallback(
         (field: keyof typeof formData) =>
-            (event: React.ChangeEvent<HTMLInputElement>) => {
+            (
+                event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+            ) => {
                 const newValue = event.target.value;
                 setFormData((prev) => {
                     console.log(
