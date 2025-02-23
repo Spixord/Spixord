@@ -1,11 +1,11 @@
 # Enable TLS for secure downloads
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-Write-Host "🚀 Schwarz Bootstrap Utility for Windows" -ForegroundColor Cyan
+Write-Host "Schwarz Bootstrap Utility for Windows" -ForegroundColor Cyan
 
 # Detect Windows Version
 $OS = (Get-CimInstance Win32_OperatingSystem).Caption
-Write-Host "🟢 Detected OS: $OS" -ForegroundColor Green
+Write-Host "Detected OS: $OS" -ForegroundColor Green
 
 # Track installation failures
 $failedInstalls = @()
