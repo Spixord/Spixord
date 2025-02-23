@@ -83,9 +83,16 @@ function Install-Docker {
 # Function to install PostgreSQL 17.4
 function Install-PostgreSQL {
     if (-not (Command-Exists "psql")) {
-        Write-Host "Installing PostgreSQL 17.4..." -ForegroundColor Yellow
+        Write-Host "Downloading PostgreSQL 17.4 installer..." -ForegroundColor Yellow
+        $pgInstallerUrl = "https://sbp.enterprisedb.com/getfile.jsp?fileid=1259402"
+        $pgInstallerPath = "$env:TEMP\postgresql-17.4-windows.exe"
+
         try {
-            winget install --id PostgreSQL.PostgreSQL --version 17.4 -e --accept-source-agreements
+            Invoke-WebRequest -Uri $pgInstallerUrl -OutFile $pgInstallerPath
+            Write-Host "PostgreSQL 17.4 downloaded successfully." -ForegroundColor Green
+
+            Write-Host "Installing PostgreSQL 17.4..." -ForegroundColor Yellow
+            Start-Process -FilePath $pgInstallerPath -ArgumentList "/verysilent /norestart /SP- /SUPPRESSMSGBOXES" -Wait -NoNewWindow
             Write-Host "PostgreSQL 17.4 installed successfully." -ForegroundColor Green
         } catch {
             Write-Host "Failed to install PostgreSQL 17.4." -ForegroundColor Red
