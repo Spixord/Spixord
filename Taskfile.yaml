@@ -40,10 +40,37 @@ tasks:
   config-backend:
     desc: "Setup Django backend projects"
     cmds:
+      - echo "Installing Poetry..."
+      - task install-poetry
       - echo "Setting up Django backend projects..."
       - task install-django-deps
       - task migrate-django
       - echo "Django backend setup complete."
+
+  install-poetry:
+    desc: "Install Poetry if not already installed (cross-platform)"
+    cmds:
+      - |
+        if command -v poetry >/dev/null 2>&1; then
+          echo "✅ Poetry is already installed."
+        else
+          echo "📦 Installing Poetry..."
+          # Try to get OS using uname; if fails, assume Windows.
+          OS=$(uname -s 2>/dev/null || echo "Windows")
+          case "$OS" in
+            Linux|Darwin)
+              curl -sSL https://install.python-poetry.org | python3 -
+              ;;
+            *Windows*)
+              # For Windows: use PowerShell command (ensure PowerShell is in PATH)
+              powershell -Command "Invoke-WebRequest -Uri 'https://install.python-poetry.org' -UseBasicParsing | python -"
+              ;;
+            *)
+              echo "Unsupported OS for automatic Poetry installation. Please install Poetry manually."
+              exit 1
+              ;;
+          esac
+        fi
 
   install-django-deps:
     desc: "Install dependencies for each Django project"
