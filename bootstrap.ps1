@@ -16,19 +16,6 @@ function Command-Exists {
     return [bool](Get-Command $command -ErrorAction SilentlyContinue)
 }
 
-# Function to check and request admin privileges
-function Ensure-Admin {
-    $currentUser = [Security.Principal.WindowsIdentity]::GetCurrent()
-    $principal = New-Object Security.Principal.WindowsPrincipal($currentUser)
-    if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-        Write-Host "Re-launching with administrator privileges..." -ForegroundColor Yellow
-        Start-Process powershell -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`"" -Verb RunAs
-        exit
-    }
-}
-
-Ensure-Admin
-
 # Function to install Scoop (Windows package manager)
 function Install-Scoop {
     if (-not (Command-Exists "scoop")) {
@@ -96,17 +83,33 @@ function Install-Docker {
 # Function to install PostgreSQL 17.4
 function Install-PostgreSQL {
     if (-not (Command-Exists "psql")) {
-        Write-Host "Downloading PostgreSQL 17.4 installer..." -ForegroundColor Yellow
-        $pgInstallerUrl = "https://sbp.enterprisedb.com/getfile.jsp?fileid=1259402"
+        Write-Host "Checking for existing PostgreSQL installer..." -ForegroundColor Yellow
         $pgInstallerPath = "$env:TEMP\postgresql-17.4-windows.exe"
 
-        try {
-            Invoke-WebRequest -Uri $pgInstallerUrl -OutFile $pgInstallerPath
-            Write-Host "PostgreSQL 17.4 downloaded successfully." -ForegroundColor Green
+        if (-not (Test-Path $pgInstallerPath)) {
+            Write-Host "Downloading PostgreSQL 17.4 installer..." -ForegroundColor Yellow
+            $pgInstallerUrl = "https://sbp.enterprisedb.com/getfile.jsp?fileid=1259402"
 
-            Write-Host "Installing PostgreSQL 17.4..." -ForegroundColor Yellow
+            try {
+                Invoke-WebRequest -Uri $pgInstallerUrl -OutFile $pgInstallerPath
+                Write-Host "PostgreSQL 17.4 downloaded successfully." -ForegroundColor Green
+            } catch {
+                Write-Host "Failed to download PostgreSQL 17.4." -ForegroundColor Red
+                $failedInstalls += "PostgreSQL 17.4"
+                return
+            }
+        } else {
+            Write-Host "PostgreSQL 17.4 installer already exists. Skipping download." -ForegroundColor Green
+        }
+
+        Write-Host "Installing PostgreSQL 17.4..." -ForegroundColor Yellow
+        try {
             Start-Process -FilePath $pgInstallerPath -ArgumentList "--mode unattended" -Wait -NoNewWindow
-            Write-Host "PostgreSQL 17.4 installed successfully." -ForegroundColor Green
+            if (Command-Exists "psql") {
+                Write-Host "PostgreSQL 17.4 installed successfully." -ForegroundColor Green
+            } else {
+                throw "PostgreSQL installation failed. PSQL command not found."
+            }
         } catch {
             Write-Host "Failed to install PostgreSQL 17.4." -ForegroundColor Red
             $failedInstalls += "PostgreSQL 17.4"
@@ -130,6 +133,6 @@ if ($failedInstalls.Count -eq 0) {
     task setup
 } else {
     Write-Host "Setup completed with errors! The following tools were NOT installed correctly:" -ForegroundColor Red
-    $failedInstalls | ForEach-Object { Write-Host "$_" -ForegroundColor Red }
+    $failedInstalls | ForEach-Object { Write-Host "❌ $_" -ForegroundColor Red }
     Write-Host "Please check the errors above and re-run the utility or install the missing tools manually." -ForegroundColor Yellow
 }
