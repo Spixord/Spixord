@@ -118,8 +118,8 @@ tasks:
     desc: "Run Django migrations"
     cmds:
       - |
-        for project in backend/*; do 
-          if [ -f "$project/manage.py" ]; then 
+        for project in backend/*/poetry-*; do 
+          if [ -f "$project/pyproject.toml" ]; then 
             echo "Running migrations for $project"
             (cd "$project" && poetry run python manage.py migrate)
           fi
