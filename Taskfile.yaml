@@ -1,0 +1,47 @@
+version: "3"
+
+tasks:
+  setup:
+    desc: "Set up the development environment"
+    cmds:
+      - task install-lang-deps
+      - task config-backend
+#      - task config-gateway
+#      - task config-client
+
+  install-lang-deps:
+    desc: "Check and install required languages and frameworks"
+    cmds:
+      - echo "Installing dependencies..."
+      - vfox add nodejs python dotnet postgresql terraform
+      - vfox install nodejs@22.13.1 python@3.12.1 dotnet@9.0.2 postgresql@16.0 terraform@1.10.5
+
+  config-backend:
+    desc: "Setup Django backend projects"
+    cmds:
+      - echo "Setting up Django backend projects..."
+      - task install-django-deps
+      - task migrate-django
+      - echo "Django backend setup complete."
+
+  install-django-deps:
+    desc: "Install dependencies for each Django project"
+    cmds:
+      - for project in backend/*/poetry-*; do if [ -f "$project/pyproject.toml" ]; then echo "Installing dependencies for $project"; poetry install --no-root --directory "$project"; fi; done
+
+  migrate-django:
+    desc: "Run Django migrations"
+    cmds:
+      - for project in backend/*; do if [ -f "$project/manage.py" ]; then echo "Running migrations for $project"; poetry run python "$project/manage.py" migrate; fi; done
+
+  start-services:
+    desc: "Start Docker containers (Databases & Services)"
+    cmds:
+      - echo "🐳 Starting Docker services..."
+      - docker-compose up -d
+
+  stop:
+    desc: "Stop all running services"
+    cmds:
+      - echo "🛑 Stopping Docker services..."
+      - docker-compose down

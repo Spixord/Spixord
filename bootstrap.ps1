@@ -94,5 +94,5 @@ if ($failedInstalls.Count -eq 0) {
 } else {
     Write-Host "Setup completed with errors! The following tools were NOT installed correctly:" -ForegroundColor Red
     $failedInstalls | ForEach-Object { Write-Host "❌ $_" -ForegroundColor Red }
-    Write-Host "Please check the errors above and install the missing tools manually." -ForegroundColor Yellow
+    Write-Host "Please check the errors above and re-run the utility or install the missing tools manually." -ForegroundColor Yellow
 }
