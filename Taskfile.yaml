@@ -140,16 +140,26 @@ tasks:
     desc: "Run Django migrations for each project"
     cmds:
       - |
+        {{if eq OS "windows"}}
+        for /D %%d in (backend\*\poetry-*) do (
+          if exist "%%d\pyproject.toml" (
+            echo "Running migrations for %%d"
+            cd "%%d"
+            poetry run python ..\manage.py migrate
+            cd ..\..\..
+          )
+        )
+        {{else}}
         for project in backend/*/poetry-*; do 
           if [ -f "$project/pyproject.toml" ]; then 
             echo "Running migrations for $project"
             (
               cd "$project"
-              # Run a shell command inside the Poetry environment:
-              poetry run bash -c "cd .. && python manage.py migrate"
+              poetry run python ../manage.py migrate
             )
           fi
         done
+        {{end}}
 
   start-services:
     desc: "Start Docker containers (Databases & Services)"
