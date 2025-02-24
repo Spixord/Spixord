@@ -111,10 +111,6 @@ function Install-PostgreSQL {
         Write-Host "PostgreSQL data directory already exists. Skipping initialization." -ForegroundColor Green
     }
 
-    # Start PostgreSQL in the foreground for testing (runs in the current window)
-    Write-Host "Starting PostgreSQL server..." -ForegroundColor Yellow
-    Start-Process -FilePath "$pgBin\postgres.exe" -ArgumentList "-D", $pgData -NoNewWindow
-
     # Optionally, to register PostgreSQL as a Windows service using pg_ctl
     Write-Host "Do you want to register PostgreSQL as a Windows service? (Y/N)"
     $registerService = Read-Host
