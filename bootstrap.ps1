@@ -96,10 +96,8 @@ function Install-PostgreSQL {
         Write-Host "PostgreSQL already installed." -ForegroundColor Green
     }
 
-    # Define the PostgreSQL installation and data directories based on Scoop's layout.
-    # Typically, Scoop installs PostgreSQL under: C:\ProgramData\scoop\apps\postgresql\current\
-    $pgBin = "$env:ProgramData\scoop\apps\postgresql\current\bin"
-    $pgData = "$env:ProgramData\scoop\apps\postgresql\current\data"
+    $pgBin = "$env:USERPROFILE\scoop\apps\postgresql\current\bin"
+    $pgData = "$env:USERPROFILE\scoop\apps\postgresql\current\data"
 
     # Ensure the data directory exists; if not, create and initialize it
     if (-not (Test-Path $pgData)) {
