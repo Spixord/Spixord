@@ -39,12 +39,29 @@ tasks:
       - vfox use terraform@1.10.5 || echo "Failed to switch versions, but continuing..."
 
   refresh-env:
-    desc: "Refresh environment variables by reloading PATH"
+    desc: "Refresh environment variables by reloading PATH and all environment variables"
     cmds:
       - |
         if [ "$OS" = "Windows_NT" ]; then
-          echo "Refreshing PATH environment variable on Windows..."
-          powershell -ExecutionPolicy Bypass -Command "& { $env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User') }"
+          echo "Refreshing environment variables on Windows..."
+          powershell -ExecutionPolicy Bypass -Command "& {
+            # Update all environment variables from registry
+            $locations = @('HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment',
+                         'HKCU:\Environment')
+        
+            $locations | ForEach-Object {
+                $k = Get-Item $_
+                $k.GetValueNames() | ForEach-Object {
+                    $name = $_
+                    $value = $k.GetValue($_)
+                    Set-Item -Path Env:$name -Value $value
+                }
+            }
+        
+            # Update PATH specifically to ensure it's properly concatenated
+            $env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User')
+            Write-Host 'Environment variables have been refreshed.'
+          }"
         else
           echo "No need to refresh environment variables on Unix-like systems."
         fi
