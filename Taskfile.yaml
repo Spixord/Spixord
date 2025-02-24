@@ -141,10 +141,10 @@ tasks:
     cmds:
       - |
         {{if eq OS "windows"}}
-        for /D %%d in (backend\*\poetry-*) do (
-          if exist "%%d\pyproject.toml" (
-            echo "Running migrations for %%d"
-            cd "%%d"
+        for /D %d in (backend\*\poetry-*) do (
+          if exist "%d\pyproject.toml" (
+            echo Running migrations for %d
+            cd "%d"
             poetry run python ..\manage.py migrate
             cd ..\..\..
           )
