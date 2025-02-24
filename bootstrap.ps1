@@ -133,7 +133,7 @@ function Install-PostgreSQL {
             Write-Host "PostgreSQL registered as a Windows service." -ForegroundColor Green
 
             # Start the service immediately.
-            & "$pgBin\pg_ctl.exe" start -N PostgreSQL -D $pgData -w
+            Start-Process -FilePath "$pgBin\postgres.exe" -ArgumentList "-D", $pgData -WindowStyle Hidden
             Write-Host "PostgreSQL service started." -ForegroundColor Green
         } catch {
             Write-Host "Failed to register or start PostgreSQL service." -ForegroundColor Red
