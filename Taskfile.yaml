@@ -39,12 +39,18 @@ tasks:
       - vfox use terraform@1.10.5 || echo "Failed to switch versions, but continuing..."
 
   refresh-env:
-    desc: "Refresh environment variables"
+    desc: "Refresh environment variables by restarting the terminal"
     cmds:
       - |
         if [ "$OS" = "Windows_NT" ]; then
           echo "Refreshing environment variables on Windows..."
-          powershell -ExecutionPolicy Bypass -File "./refresh_env.ps1"
+          powershell -ExecutionPolicy Bypass -Command "
+            \$currentPath = Get-Location;
+            Write-Host 'Restarting PowerShell in: ' \$currentPath -ForegroundColor Cyan;
+            Start-Process powershell.exe -ArgumentList '-NoExit', '-Command', 'Set-Location -Path \"' + \$currentPath + '\"';
+            Start-Sleep -Seconds 2;
+            Stop-Process -Id \$PID
+          "
         else
           echo "No need to refresh environment variables on Unix-like systems."
         fi

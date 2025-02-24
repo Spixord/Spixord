@@ -80,57 +80,68 @@ function Install-Docker {
     }
 }
 
-# Prompt user for PostgreSQL passwords
-$superPassword = Read-Host "Enter superuser password"
-$servicePassword = Read-Host "Enter service password"
-
-# Save the password values for later use in a .env file (adjust file path as needed)
-$envContent = @"
-SUPERUSER_PASSWORD=$superPassword
-SERVICE_PASSWORD=$servicePassword
-"@
-$envFilePath = "$env:TEMP\myapp.env"
-$envContent | Out-File -FilePath $envFilePath -Encoding UTF8
-Write-Host "Environment file saved at $envFilePath" -ForegroundColor Green
-
 # Function to install PostgreSQL 17.4
 function Install-PostgreSQL {
     if (-not (Command-Exists "psql")) {
-        Write-Host "Checking for existing PostgreSQL installer..." -ForegroundColor Yellow
-        $pgInstallerPath = "$env:TEMP\postgresql-17.4-windows.exe"
-
-        if (-not (Test-Path $pgInstallerPath)) {
-            Write-Host "Downloading PostgreSQL 17.4 installer..." -ForegroundColor Yellow
-            $pgInstallerUrl = "https://sbp.enterprisedb.com/getfile.jsp?fileid=1259402"
-
-            try {
-                Invoke-WebRequest -Uri $pgInstallerUrl -OutFile $pgInstallerPath
-                Write-Host "PostgreSQL 17.4 downloaded successfully." -ForegroundColor Green
-            } catch {
-                Write-Host "Failed to download PostgreSQL 17.4." -ForegroundColor Red
-                $failedInstalls += "PostgreSQL 17.4"
-                return
-            }
-        } else {
-            Write-Host "PostgreSQL 17.4 installer already exists. Skipping download." -ForegroundColor Green
-        }
-
-        Write-Host "Installing PostgreSQL 17.4..." -ForegroundColor Yellow
+        Write-Host "Installing PostgreSQL 17.4 with Scoop..." -ForegroundColor Yellow
         try {
-            # Run the installer using the call operator (&) with user-provided passwords
-            & "$pgInstallerPath" --unattendedmodeui minimal --mode unattended --superpassword $superPassword --servicename "postgreSQL" --servicepassword $servicePassword --serverport 5432
-
-            if (Command-Exists "psql") {
-                Write-Host "PostgreSQL 17.4 installed successfully." -ForegroundColor Green
-            } else {
-                throw "PostgreSQL installation failed. 'psql' command not found."
-            }
+            scoop install postgresql@17.4
+            Write-Host "PostgreSQL 17.4 installed via Scoop." -ForegroundColor Green
         } catch {
-            Write-Host "Failed to install PostgreSQL 17.4." -ForegroundColor Red
+            Write-Host "Failed to install PostgreSQL via Scoop." -ForegroundColor Red
             $failedInstalls += "PostgreSQL 17.4"
+            return
         }
     } else {
         Write-Host "PostgreSQL already installed." -ForegroundColor Green
+    }
+
+    # Define the PostgreSQL installation and data directories based on Scoop's layout.
+    # Typically, Scoop installs PostgreSQL under: C:\ProgramData\scoop\apps\postgresql\current\
+    $pgBin = "$env:ProgramData\scoop\apps\postgresql\current\bin"
+    $pgData = "$env:ProgramData\scoop\apps\postgresql\current\data"
+
+    # Ensure the data directory exists; if not, create and initialize it
+    if (-not (Test-Path $pgData)) {
+        Write-Host "Initializing PostgreSQL data directory at $pgData ..." -ForegroundColor Yellow
+        New-Item -ItemType Directory -Force -Path $pgData | Out-Null
+
+        # Initialize the data directory using initdb.
+        & "$pgBin\initdb.exe" -D $pgData
+        Write-Host "PostgreSQL data directory initialized." -ForegroundColor Green
+    } else {
+        Write-Host "PostgreSQL data directory already exists. Skipping initialization." -ForegroundColor Green
+    }
+
+    # Start PostgreSQL in the foreground for testing (runs in the current window)
+    Write-Host "Starting PostgreSQL server..." -ForegroundColor Yellow
+    Start-Process -FilePath "$pgBin\postgres.exe" -ArgumentList "-D", $pgData -NoNewWindow
+
+    # Optionally, to register PostgreSQL as a Windows service using pg_ctl
+    Write-Host "Do you want to register PostgreSQL as a Windows service? (Y/N)"
+    $registerService = Read-Host
+
+    if ($registerService -match "^[Yy]") {
+        # Ensure sudo is installed via Scoop
+        if (-not (Command-Exists "sudo")) {
+            Write-Host "Installing sudo with Scoop..." -ForegroundColor Yellow
+            scoop install sudo
+        }
+        Write-Host "Registering PostgreSQL as a Windows service..." -ForegroundColor Yellow
+        Push-Location $pgBin
+        try {
+            # Register the service using pg_ctl. Adjust the service name and startup options as needed.
+            & "$pgBin\pg_ctl.exe" register -N PostgreSQL -D $pgData -S auto
+            Write-Host "PostgreSQL registered as a Windows service." -ForegroundColor Green
+
+            # Start the service immediately.
+            & "$pgBin\pg_ctl.exe" start -N PostgreSQL -D $pgData -w
+            Write-Host "PostgreSQL service started." -ForegroundColor Green
+        } catch {
+            Write-Host "Failed to register or start PostgreSQL service." -ForegroundColor Red
+            $failedInstalls += "PostgreSQL Service"
+        }
+        Pop-Location
     }
 }
 
