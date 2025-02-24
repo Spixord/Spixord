@@ -137,13 +137,17 @@ tasks:
         done
 
   migrate-django:
-    desc: "Run Django migrations"
+    desc: "Run Django migrations for each project"
     cmds:
       - |
         for project in backend/*/poetry-*; do 
           if [ -f "$project/pyproject.toml" ]; then 
             echo "Running migrations for $project"
-            (cd "$project" && poetry run python manage.py migrate)
+            (
+              cd "$project"
+              # Run a shell command inside the Poetry environment:
+              poetry run bash -c "cd .. && python manage.py migrate"
+            )
           fi
         done
 
