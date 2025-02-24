@@ -44,7 +44,7 @@ tasks:
       - |
         if [ "$OS" = "Windows_NT" ]; then
           echo "Refreshing environment variables on Windows..."
-          powershell -ExecutionPolicy Bypass -Command "$locations = @('HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment', 'HKCU:\Environment'); foreach ($loc in $locations) { $k = Get-Item $loc; $k.GetValueNames() | ForEach-Object { $name = $_; $value = $k.GetValue($_); Set-Item -Path Env:$name -Value $value } }; $env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User'); Write-Host 'Environment variables have been refreshed.'"
+          powershell -ExecutionPolicy Bypass -NoProfile -Command "\$locations = @('HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment', 'HKCU:\\Environment'); foreach (\$loc in \$locations) { \$k = Get-Item \$loc; foreach (\$name in \$k.GetValueNames()) { \$value = \$k.GetValue(\$name); Set-Item -Path \"Env:\$name\" -Value \$value }}; \$env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User'); Write-Host 'Environment variables have been refreshed.'"
         else
           echo "No need to refresh environment variables on Unix-like systems."
         fi
