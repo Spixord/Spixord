@@ -55,24 +55,20 @@ tasks:
   configure-doppler:
     desc: "Configure Doppler for development environment"
     cmds:
-      - echo "Checking Doppler authentication..."
       - |
-        DOPPLER_TOKEN=$(doppler configure get token --plain 2>nul)
-        if [ -z "$DOPPLER_TOKEN" ]; then
-          echo "Doppler token not set. Please enter the development service token:"
-          if [ "$OS" = "Windows_NT" ]; then
-            set /p DOPPLER_TOKEN="> "
-          else
-            read -p "> " DOPPLER_TOKEN
+        echo "Checking Doppler authentication..."
+        if ! doppler configure get token --plain &> /dev/null; then
+          echo "Doppler token not found or invalid."
+          echo "Please enter the development service token:"
+          read -p "> " DOPPLER_TOKEN
+          doppler configure set token "$DOPPLER_TOKEN" --scope=./
+          if [ $? -ne 0 ]; then
+            echo "Failed to set Doppler token. Please check your token and try again."
+            exit 1
           fi
-          doppler configure set token "$DOPPLER_TOKEN"
         else
-          echo "Doppler token already set."
+          echo "Doppler token already configured."
         fi
-      - echo "Verifying Doppler token..."
-      - doppler configure get token --plain
-      - echo "Fetching environment variables from Doppler..."
-      - doppler setup --project schwarz-web --config dev
 
   #  configure-envs:
 
