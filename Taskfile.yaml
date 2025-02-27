@@ -57,12 +57,15 @@ tasks:
     cmds:
       - echo "Checking Doppler authentication..."
       - |
-        DOPPLER_TOKEN=$(doppler configure get token --plain 2>/dev/null)
+        DOPPLER_TOKEN=$(doppler configure get token --plain 2>nul)
         if [ -z "$DOPPLER_TOKEN" ]; then
           echo "Doppler token not set. Please enter the development service token:"
-          read -p "> " DOPPLER_TOKEN </dev/tty
+          if [ "$OS" = "Windows_NT" ]; then
+            set /p DOPPLER_TOKEN="> "
+          else
+            read -p "> " DOPPLER_TOKEN
+          fi
           doppler configure set token "$DOPPLER_TOKEN"
-          export DOPPLER_TOKEN="$DOPPLER_TOKEN"
         else
           echo "Doppler token already set."
         fi
