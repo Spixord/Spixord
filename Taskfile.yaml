@@ -61,7 +61,23 @@ tasks:
         if ! doppler run --project schwarz-web --config dev -- echo "Token is valid" &> /dev/null; then
           echo "Doppler token not found or invalid."
           echo "Please enter the development service token:"
-          read -p "> " DOPPLER_TOKEN
+        
+          # Cross-platform input handling
+          if [ "$OS" = "Windows_NT" ]; then
+            # For Windows
+            echo -n "> "
+            read DOPPLER_TOKEN
+          else
+            # For macOS/Linux
+            read -p "> " DOPPLER_TOKEN
+          fi
+        
+          # Verify token is not empty
+          if [ -z "$DOPPLER_TOKEN" ]; then
+            echo "Error: No token provided."
+            exit 1
+          fi
+        
           doppler configure set token "$DOPPLER_TOKEN" --scope=./
           if [ $? -ne 0 ]; then
             echo "Failed to set Doppler token. Please check your token and try again."
