@@ -60,7 +60,7 @@ tasks:
         DOPPLER_TOKEN=$(doppler configure get token --plain 2>/dev/null)
         if [ -z "$DOPPLER_TOKEN" ]; then
           echo "Doppler token not set. Please enter the development service token:"
-          read -r DOPPLER_TOKEN
+          read -p "> " DOPPLER_TOKEN </dev/tty
           doppler configure set token "$DOPPLER_TOKEN"
           export DOPPLER_TOKEN="$DOPPLER_TOKEN"
         else
