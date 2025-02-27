@@ -6,6 +6,9 @@ tasks:
     cmds:
       - task install-lang-deps
       - task refresh-env
+      - task configure-doppler
+#      - task configure-envs
+      - task start-docker
       - task config-backend
 #      - task config-gateway
 #      - task config-client
@@ -48,6 +51,30 @@ tasks:
         else
           echo "No need to refresh environment variables on Unix-like systems."
         fi
+
+  configure-doppler:
+    desc: "Configure Doppler for development environment"
+    cmds:
+      - echo "Checking Doppler authentication..."
+      - |
+        if ! doppler configure get token >/dev/null 2>&1; then
+          echo "Doppler token not set. Please enter the development service token:"
+          read -r DOPPLER_TOKEN
+          doppler configure set token "$DOPPLER_TOKEN"
+        else
+          echo "Doppler token already set."
+        fi
+      - echo "Fetching environment variables from Doppler..."
+      - doppler setup --project my-project-dev --config development
+
+#  configure-envs:
+
+
+  start-docker:
+    desc: "Start Docker containers"
+    cmds:
+      - echo "Starting Docker services..."
+      - docker-compose up -d
 
   config-backend:
     desc: "Setup Django backend projects"
@@ -161,14 +188,8 @@ tasks:
         done
         {{end}}
 
-  start-services:
-    desc: "Start Docker containers (Databases & Services)"
-    cmds:
-      - echo "🐳 Starting Docker services..."
-      - docker-compose up -d
-
   stop:
     desc: "Stop all running services"
     cmds:
-      - echo "🛑 Stopping Docker services..."
+      - echo "Stopping Docker services..."
       - docker-compose down

@@ -25,7 +25,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
+SECRET_KEY = os.getenv("APPL_DJANGO_SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv("DEBUG", "True") == "True"
@@ -114,11 +114,11 @@ WSGI_APPLICATION = "applications.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.getenv("APPL_DB_NAME", ""),
-        "USER": os.getenv("APPL_DB_USER", ""),
-        "PASSWORD": os.getenv("APPL_DB_PASSWORD", ""),
-        "HOST": os.getenv("APPL_DB_HOST", ""),
-        "PORT": os.getenv("APPL_DB_PORT", "5432"),
+        "NAME": os.getenv("RDS_DB_NAME", ""),
+        "USER": os.getenv("RDS_DB_USER", ""),
+        "PASSWORD": os.getenv("RDS_DB_PASSWORD", ""),
+        "HOST": os.getenv("RDS_DB_HOST", ""),
+        "PORT": os.getenv("RDS_DB_PORT", "5432"),
     }
 }
 

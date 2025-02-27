@@ -64,8 +64,28 @@ function Install-Task {
     }
 }
 
+function Install-Doppler {
+    if (-not (Command-Exists "doppler")) {
+        Write-Host "Installing Doppler CLI..." -ForegroundColor Yellow
+        try {
+            scoop bucket add doppler https://github.com/DopplerHQ/scoop-doppler.git
+            scoop install doppler
+            Write-Host "Doppler CLI installed successfully." -ForegroundColor Green
+        } catch {
+            Write-Host "Failed to install Doppler CLI." -ForegroundColor Red
+            $failedInstalls += "Doppler CLI"
+        }
+    } else {
+        Write-Host "Doppler CLI already installed." -ForegroundColor Green
+    }
+}
+
 # Function to install Docker Desktop
 function Install-Docker {
+    # Ensure WSL is updated before proceeding
+    Write-Host "Updating WSL before installing Docker..." -ForegroundColor Yellow
+    wsl.exe --update
+
     if (-not (Command-Exists "docker")) {
         Write-Host "Installing Docker Desktop..." -ForegroundColor Yellow
         try {
@@ -142,6 +162,7 @@ function Install-PostgreSQL {
 Install-Scoop
 Install-Vfox
 Install-Task
+Install-Doppler
 Install-Docker
 Install-PostgreSQL
 
