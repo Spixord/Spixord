@@ -57,7 +57,8 @@ tasks:
     cmds:
       - echo "Checking Doppler authentication..."
       - |
-        if ! doppler configure get token >/dev/null 2>&1; then
+        DOPPLER_TOKEN=$(doppler configure get token 2>/dev/null)
+        if [ -z "$DOPPLER_TOKEN" ]; then
           echo "Doppler token not set. Please enter the development service token:"
           read -r DOPPLER_TOKEN
           doppler configure set token "$DOPPLER_TOKEN"
@@ -65,9 +66,9 @@ tasks:
           echo "Doppler token already set."
         fi
       - echo "Fetching environment variables from Doppler..."
-      - doppler setup --project my-project-dev --config development
+      - doppler setup --project schwarz-web --config dev
 
-#  configure-envs:
+  #  configure-envs:
 
 
   start-docker:
