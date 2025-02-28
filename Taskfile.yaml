@@ -6,7 +6,7 @@ tasks:
     cmds:
       - task install-lang-deps
       - task refresh-env
-#      - task configure-envs
+      - task configure-envs
       - task start-docker
       - task config-backend
 #      - task config-gateway
@@ -51,12 +51,45 @@ tasks:
           echo "No need to refresh environment variables on Unix-like systems."
         fi
 
-  #  configure-envs:
+  configure-envs:
+    desc: "Configure and load all environment variables using Doppler"
+    cmds:
+      - doppler secrets download --config auth --format env > backend/auth/.env
+      - doppler secrets download --config applications --format env > backend/applications/.env
 
+      # Export Doppler environment secrets
+      - echo "Injecting secrets from Doppler..."
+      - doppler run -- echo "Doppler secrets loaded successfully!"
 
   start-docker:
-    desc: "Start Docker containers"
+    desc: "Ensure Docker is running and start Docker Compose services"
     cmds:
+      - |
+        echo "Checking if Docker is running..."
+        if ! docker info > /dev/null 2>&1; then
+          echo "Docker is not running. Attempting to start it..."
+        
+          # Start Docker based on OS
+          if [[ "$OSTYPE" == "linux-gnu"* ]]; then
+            sudo systemctl start docker
+          elif [[ "$OSTYPE" == "darwin"* ]]; then
+            open -a Docker
+          elif [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
+            start "" "C:\Program Files\Docker\Docker\Docker Desktop.exe"
+          fi
+        
+          # Wait for Docker to be ready
+          echo "Waiting for Docker to start..."
+          while ! docker info > /dev/null 2>&1; do
+            sleep 2
+          done
+        
+          echo "Docker is now running!"
+        else
+          echo "Docker is already running!"
+        fi
+
+      # Run Docker Compose in detached mode
       - echo "Starting Docker services..."
       - docker-compose up -d
 

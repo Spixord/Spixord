@@ -6,9 +6,9 @@ services:
     container_name: postgres_db
     restart: always
     environment:
-      POSTGRES_USER: myuser
-      POSTGRES_PASSWORD: mypassword
-      POSTGRES_DB: mydatabase
+      POSTGRES_USER: ${RDS_DB_USER}
+      POSTGRES_PASSWORD: ${RDS_DB_PASSWORD}
+      POSTGRES_DB: ${RDS_DB_NAME}
     ports:
       - "5432:5432"
     volumes:
@@ -29,7 +29,7 @@ services:
     image: localstack/localstack:latest
     container_name: localstack_main
     environment:
-      - SERVICES=s3,dynamodb,sqs,sns,lambda
+      - SERVICES=s3
       - DEFAULT_REGION=us-east-1
       - DATA_DIR=/tmp/localstack/data
     ports:
