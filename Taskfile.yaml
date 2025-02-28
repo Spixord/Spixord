@@ -54,8 +54,8 @@ tasks:
   configure-envs:
     desc: "Configure and load all environment variables using Doppler"
     cmds:
-      - doppler secrets download --config auth --format env > backend/auth/.env
-      - doppler secrets download --config applications --format env > backend/applications/.env
+      - doppler secrets download --config dev_backend_auth --format env > backend/auth/.env
+      - doppler secrets download --config dev_backend_applications --format env > backend/applications/.env
 
       # Export Doppler environment secrets
       - echo "Injecting secrets from Doppler..."
