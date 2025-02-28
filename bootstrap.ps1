@@ -74,10 +74,38 @@ function Install-Doppler {
         } catch {
             Write-Host "Failed to install Doppler CLI." -ForegroundColor Red
             $failedInstalls += "Doppler CLI"
+            return
         }
     } else {
         Write-Host "Doppler CLI already installed." -ForegroundColor Green
     }
+
+    # Checking if the token is already set and valid
+    Write-Host "Checking Doppler authentication..." -ForegroundColor Yellow
+    $dopplerStatus = doppler run --project schwarz-web --config dev -- echo "Token is valid" 2>$null
+
+    if (-not $dopplerStatus) {
+        Write-Host "Doppler token not found or invalid." -ForegroundColor Red
+        $DOPPLER_TOKEN = Read-Host "Please enter the development service token"
+
+        if (-not $DOPPLER_TOKEN) {
+            Write-Host "Error: No token provided. Exiting setup." -ForegroundColor Red
+            exit 1
+        }
+
+        doppler configure set token $DOPPLER_TOKEN --scope=./
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "Failed to set Doppler token. Please check your token and try again." -ForegroundColor Red
+            exit 1
+        } else {
+            Write-Host "Doppler token configured successfully!" -ForegroundColor Green
+        }
+    } else {
+        Write-Host "Doppler token already configured and valid." -ForegroundColor Green
+    }
+
+    Write-Host "Fetching environment variables from Doppler..." -ForegroundColor Cyan
+    doppler setup --project schwarz-web --config dev
 }
 
 # Function to install Docker Desktop
