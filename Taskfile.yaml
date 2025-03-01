@@ -162,6 +162,8 @@ tasks:
           echo "Waiting for Docker to start..."
           while ! docker info --format '{{.ServerVersion}}' > /dev/null 2>&1; do
             if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
+              powershell -Command "Start-Sleep -Seconds 2"
+            elif [[ "$OSTYPE" == "win32" ]]; then
               timeout /t 2 >nul
             else
               sleep 2
