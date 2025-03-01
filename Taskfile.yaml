@@ -115,23 +115,23 @@ tasks:
             for line in lines:
                 key = line.split("=")[0].strip()
                 if key in env_vars:
-                    new_lines.append(f"{key}=\"{env_vars[key]}\"\n")
+                  new_lines.append(f'{key}="{env_vars[key]}"\n')
                 elif key == "RDS_DB_USER":
-                    new_lines.append(f"RDS_DB_USER={db_user}\n")
+                  new_lines.append(f'RDS_DB_USER="{db_user}"\n')
                 elif key == "RDS_DB_PASSWORD":
-                    new_lines.append(f"RDS_DB_PASSWORD={db_password}\n")
+                  new_lines.append(f'RDS_DB_PASSWORD="{db_password}"\n')
                 elif key == "RDS_DB_NAME":
-                    new_lines.append(f"RDS_DB_NAME={db_name}\n")
+                  new_lines.append(f'RDS_DB_NAME="{db_name}"\n')
                 elif key == "RDS_DB_HOST":
-                    new_lines.append(f"RDS_DB_HOST={db_host}\n")
+                  new_lines.append(f'RDS_DB_HOST="{db_host}"\n')
                 elif key == "RDS_DB_PORT":
-                    new_lines.append(f"RDS_DB_PORT={db_port}\n")
+                  new_lines.append(f'RDS_DB_PORT="{db_port}"\n')
                 elif key == "FRONTEND_URL":
-                    new_lines.append(f"FRONTEND_URL={frontend_url}\n")
+                  new_lines.append(f'FRONTEND_URL="{frontend_url}"\n')
                 elif key == "CORS_ALLOWED_ORIGINS":
-                    new_lines.append(f"CORS_ALLOWED_ORIGINS={cors_allowed_origins}\n")
+                  new_lines.append(f'CORS_ALLOWED_ORIGINS="{cors_allowed_origins}"\n')
                 else:
-                    new_lines.append(line)
+                  new_lines.append(line)
 
             with open(env_path, "w") as f:
                 f.writelines(new_lines)
