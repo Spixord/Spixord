@@ -146,9 +146,9 @@ tasks:
     cmds:
       - |
         echo "Checking if Docker is running..."
-        if ! docker info > /dev/null 2>&1; then
+        if ! docker info --format '{{.ServerVersion}}' > /dev/null 2>&1; then
           echo "Docker is not running. Attempting to start it..."
-        
+
           # Start Docker based on OS
           if [[ "$OSTYPE" == "linux-gnu"* ]]; then
             sudo systemctl start docker
@@ -157,13 +157,17 @@ tasks:
           elif [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
             start "" "C:\Program Files\Docker\Docker\Docker Desktop.exe"
           fi
-        
-          # Wait for Docker to be ready
+
+          # Wait for Docker to start
           echo "Waiting for Docker to start..."
-          while ! docker info > /dev/null 2>&1; do
-            sleep 2
+          while ! docker info --format '{{.ServerVersion}}' > /dev/null 2>&1; do
+            if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
+              timeout /t 2 >nul
+            else
+              sleep 2
+            fi
           done
-        
+
           echo "Docker is now running!"
         else
           echo "Docker is already running!"
