@@ -64,11 +64,64 @@ function Install-Task {
     }
 }
 
+# Function to enable Virtual Machine Platform and ensure WSL2 is ready
+function Enable-WSL2 {
+    Write-Host "Checking Windows Subsystem for Linux (WSL2) support..." -ForegroundColor Yellow
+
+    # Ensure WSL is installed
+    if (-not (wsl.exe --version 2>&1 | Select-String "WSL version")) {
+        Write-Host "WSL is not installed. Installing WSL..." -ForegroundColor Yellow
+        wsl.exe --install --no-distribution
+        Write-Host "WSL installed successfully!" -ForegroundColor Green
+    } else {
+        Write-Host "WSL is already installed." -ForegroundColor Green
+    }
+
+    # Check if "Virtual Machine Platform" is enabled
+    $vmPlatformStatus = Get-WindowsOptionalFeature -FeatureName "VirtualMachinePlatform" -Online
+    if ($vmPlatformStatus.State -ne "Enabled") {
+        Write-Host "Enabling Virtual Machine Platform..." -ForegroundColor Yellow
+        try {
+            Enable-WindowsOptionalFeature -Online -FeatureName "VirtualMachinePlatform" -NoRestart -All
+            Write-Host "Virtual Machine Platform enabled." -ForegroundColor Green
+        } catch {
+            Write-Host "Failed to enable Virtual Machine Platform." -ForegroundColor Red
+            $failedInstalls += "Virtual Machine Platform"
+        }
+    } else {
+        Write-Host "Virtual Machine Platform is already enabled." -ForegroundColor Green
+    }
+
+    # Enable WSL 2 feature
+    $wslFeatureStatus = Get-WindowsOptionalFeature -FeatureName "Microsoft-Windows-Subsystem-Linux" -Online
+    if ($wslFeatureStatus.State -ne "Enabled") {
+        Write-Host "Enabling Windows Subsystem for Linux..." -ForegroundColor Yellow
+        try {
+            Enable-WindowsOptionalFeature -Online -FeatureName "Microsoft-Windows-Subsystem-Linux" -NoRestart -All
+            Write-Host "Windows Subsystem for Linux enabled." -ForegroundColor Green
+        } catch {
+            Write-Host "Failed to enable WSL." -ForegroundColor Red
+            $failedInstalls += "WSL"
+        }
+    } else {
+        Write-Host "WSL is already enabled." -ForegroundColor Green
+    }
+
+    # Ensure virtualization is enabled in BIOS
+    Write-Host "Checking virtualization support..." -ForegroundColor Yellow
+    $cpuInfo = Get-CimInstance Win32_Processor
+    if ($cpuInfo.VirtualizationFirmwareEnabled -ne $true) {
+        Write-Host "Virtualization is not enabled in BIOS. Please enable it manually in BIOS settings." -ForegroundColor Red
+        Write-Host "Refer to https://aka.ms/enablevirtualization for more details." -ForegroundColor Cyan
+        $failedInstalls += "BIOS Virtualization"
+    } else {
+        Write-Host "Virtualization is enabled in BIOS." -ForegroundColor Green
+    }
+}
+
 # Function to install Docker Desktop
 function Install-Docker {
-    # Ensure WSL is updated before proceeding
-    Write-Host "Updating WSL before installing Docker..." -ForegroundColor Yellow
-    wsl.exe --update
+    Enable-WSL2  # Ensure WSL2 and Virtual Machine Platform are enabled before proceeding
 
     if (-not (Command-Exists "docker")) {
         Write-Host "Installing Docker Desktop..." -ForegroundColor Yellow
@@ -84,7 +137,7 @@ function Install-Docker {
         Write-Host "Docker already installed." -ForegroundColor Green
     }
 
-    # Start Docker Desktop if it's not already running
+    # Start Docker Desktop if it's not running
     $dockerProcess = Get-Process -Name "Docker Desktop" -ErrorAction SilentlyContinue
     if ($null -eq $dockerProcess) {
         Write-Host "Starting Docker Desktop..." -ForegroundColor Yellow
