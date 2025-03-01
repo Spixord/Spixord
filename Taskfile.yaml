@@ -52,10 +52,8 @@ tasks:
         fi
 
   configure-envs:
-    desc: "Configure and load all environment variables using Doppler"
+    desc: "Configure and load all environment variables"
     cmds:
-      - echo "Injecting secrets from Doppler..."
-      - doppler run -- echo "Doppler secrets loaded successfully!"
       - echo "Setting up environment files..."
       - |
         python3 - <<EOF
