@@ -78,10 +78,36 @@ function Install-Docker {
         } catch {
             Write-Host "Failed to install Docker Desktop." -ForegroundColor Red
             $failedInstalls += "Docker"
+            return
         }
     } else {
         Write-Host "Docker already installed." -ForegroundColor Green
     }
+
+    # Start Docker Desktop if it's not already running
+    $dockerProcess = Get-Process -Name "Docker Desktop" -ErrorAction SilentlyContinue
+    if ($null -eq $dockerProcess) {
+        Write-Host "Starting Docker Desktop..." -ForegroundColor Yellow
+        Start-Process -FilePath "C:\Program Files\Docker\Docker\Docker Desktop.exe" -WindowStyle Minimized
+        Write-Host "Docker Desktop started successfully." -ForegroundColor Green
+    } else {
+        Write-Host "Docker Desktop is already running." -ForegroundColor Green
+    }
+
+    # Wait for Docker Daemon to be ready
+    Write-Host "Waiting for Docker Daemon to start..." -ForegroundColor Yellow
+    $retryCount = 0
+    $maxRetries = 30
+    while ($retryCount -lt $maxRetries) {
+        if (docker info | Out-Null) {
+            Write-Host "Docker Daemon is ready!" -ForegroundColor Green
+            return
+        }
+        Start-Sleep -Seconds 5
+        $retryCount++
+    }
+
+    Write-Host "Docker Daemon failed to start within the timeout period." -ForegroundColor Red
 }
 
 # Function to install PostgreSQL 17.4

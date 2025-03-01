@@ -145,36 +145,6 @@ tasks:
     desc: "Ensure Docker is running and start Docker Compose services"
     cmds:
       - |
-        echo "Checking if Docker is running..."
-        if ! docker info --format '{{.ServerVersion}}' > /dev/null 2>&1; then
-          echo "Docker is not running. Attempting to start it..."
-
-          # Start Docker based on OS
-          if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-            sudo systemctl start docker
-          elif [[ "$OSTYPE" == "darwin"* ]]; then
-            open -a Docker
-          elif [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
-            start "" "C:\Program Files\Docker\Docker\Docker Desktop.exe"
-          fi
-
-          # Wait for Docker to start
-          echo "Waiting for Docker to start..."
-          while ! docker info --format '{{.ServerVersion}}' > /dev/null 2>&1; do
-            if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "cygwin" ]]; then
-              powershell -Command "Start-Sleep -Seconds 2"
-            elif [[ "$OSTYPE" == "win32" ]]; then
-              timeout /t 2 >nul
-            else
-              sleep 2
-            fi
-          done
-
-          echo "Docker is now running!"
-        else
-          echo "Docker is already running!"
-        fi
-
       # Run Docker Compose in detached mode
       - echo "Starting Docker services..."
       - docker-compose up -d
