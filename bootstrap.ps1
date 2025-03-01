@@ -119,48 +119,60 @@ function Enable-WSL2 {
     }
 }
 
-# Function to install Docker Desktop
 function Install-Docker {
-    Enable-WSL2  # Ensure WSL2 and Virtual Machine Platform are enabled before proceeding
+    Write-Host "Installing Docker..." -ForegroundColor Yellow
 
-    if (-not (Command-Exists "docker")) {
-        Write-Host "Installing Docker Desktop..." -ForegroundColor Yellow
-        try {
-            winget install --id Docker.DockerDesktop -e --accept-source-agreements
-            Write-Host "Docker installed successfully." -ForegroundColor Green
-        } catch {
-            Write-Host "Failed to install Docker Desktop." -ForegroundColor Red
-            $failedInstalls += "Docker"
-            return
-        }
+    # Check if Docker is already installed
+    if (Get-Command docker -ErrorAction SilentlyContinue) {
+        Write-Host "Docker is already installed." -ForegroundColor Green
     } else {
-        Write-Host "Docker already installed." -ForegroundColor Green
+        # Install Docker Desktop (modify the installer path if needed)
+        Write-Host "Downloading and installing Docker Desktop..."
+        Start-Process -FilePath "winget" -ArgumentList "install --id=Microsoft.DockerDesktop --source=winget --accept-package-agreements --accept-source-agreements" -Wait -NoNewWindow
     }
 
-    # Start Docker Desktop if it's not running
-    $dockerProcess = Get-Process -Name "Docker Desktop" -ErrorAction SilentlyContinue
-    if ($null -eq $dockerProcess) {
-        Write-Host "Starting Docker Desktop..." -ForegroundColor Yellow
-        Start-Process -FilePath "C:\Program Files\Docker\Docker\Docker Desktop.exe" -WindowStyle Minimized
-        Write-Host "Docker Desktop started successfully." -ForegroundColor Green
-    } else {
-        Write-Host "Docker Desktop is already running." -ForegroundColor Green
+    # Ensure WSL2 is enabled
+    Write-Host "Ensuring WSL2 and Virtual Machine Platform are enabled..."
+    wsl --install --no-distribution 2>$null
+    Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -NoRestart
+    Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux -NoRestart
+
+    # Restart the system if required
+    $pendingReboot = (Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager" -Name PendingFileRenameOperations -ErrorAction SilentlyContinue)
+    if ($pendingReboot) {
+        Write-Host "A system restart is required. Please restart and rerun the script." -ForegroundColor Red
+        exit 1
     }
 
-    # Wait for Docker Daemon to be ready
+    # Start Docker Desktop
+    Write-Host "Starting Docker Desktop..."
+    Start-Process -FilePath "C:\Program Files\Docker\Docker\Docker Desktop.exe" -NoNewWindow
+}
+
+# Function to check if Docker Daemon is ready and suppress warnings
+function Wait-For-Docker {
     Write-Host "Waiting for Docker Daemon to start..." -ForegroundColor Yellow
     $retryCount = 0
     $maxRetries = 30
+
     while ($retryCount -lt $maxRetries) {
-        if (docker info | Out-Null) {
-            Write-Host "Docker Daemon is ready!" -ForegroundColor Green
-            return
+        try {
+            # Redirect stderr (2) to null to suppress warnings
+            $dockerInfo = docker info 2>$null
+            if ($dockerInfo) {
+                Write-Host "Docker Daemon is ready!" -ForegroundColor Green
+                return $true
+            }
+        } catch {
+            # Ignore errors and continue waiting
         }
+
         Start-Sleep -Seconds 5
         $retryCount++
     }
 
     Write-Host "Docker Daemon failed to start within the timeout period." -ForegroundColor Red
+    return $false
 }
 
 # Function to install PostgreSQL 17.4
@@ -226,6 +238,15 @@ Install-Scoop
 Install-Vfox
 Install-Task
 Install-Docker
+
+# Wait for Docker Daemon to be fully up and running
+if (Wait-For-Docker) {
+    Write-Host "Docker is ready. Proceeding with the setup..." -ForegroundColor Cyan
+} else {
+    Write-Host "Exiting due to Docker startup failure." -ForegroundColor Red
+    exit 1
+}
+
 Install-PostgreSQL
 
 # Final Summary
