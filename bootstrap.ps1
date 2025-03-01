@@ -64,58 +64,31 @@ function Install-Task {
     }
 }
 
-# Function to enable Virtual Machine Platform and ensure WSL2 is ready
-function Enable-WSL2 {
-    Write-Host "Checking Windows Subsystem for Linux (WSL2) support..." -ForegroundColor Yellow
+function Ensure-WSL2-VMP {
+    Write-Host "Checking WSL2 and Virtual Machine Platform status..." -ForegroundColor Yellow
 
-    # Ensure WSL is installed
-    if (-not (wsl.exe --version 2>&1 | Select-String "WSL version")) {
-        Write-Host "WSL is not installed. Installing WSL..." -ForegroundColor Yellow
-        wsl.exe --install --no-distribution
-        Write-Host "WSL installed successfully!" -ForegroundColor Green
+    # Check if WSL is enabled
+    $wslStatus = Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux
+    if ($wslStatus.State -eq "Enabled") {
+        Write-Host "WSL2 is already enabled." -ForegroundColor Green
     } else {
-        Write-Host "WSL is already installed." -ForegroundColor Green
+        Write-Host "Enabling WSL2..."
+        Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux -NoRestart
     }
 
-    # Check if "Virtual Machine Platform" is enabled
-    $vmPlatformStatus = Get-WindowsOptionalFeature -FeatureName "VirtualMachinePlatform" -Online
-    if ($vmPlatformStatus.State -ne "Enabled") {
-        Write-Host "Enabling Virtual Machine Platform..." -ForegroundColor Yellow
-        try {
-            Enable-WindowsOptionalFeature -Online -FeatureName "VirtualMachinePlatform" -NoRestart -All
-            Write-Host "Virtual Machine Platform enabled." -ForegroundColor Green
-        } catch {
-            Write-Host "Failed to enable Virtual Machine Platform." -ForegroundColor Red
-            $failedInstalls += "Virtual Machine Platform"
-        }
-    } else {
+    # Check if Virtual Machine Platform is enabled
+    $vmpStatus = Get-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform
+    if ($vmpStatus.State -eq "Enabled") {
         Write-Host "Virtual Machine Platform is already enabled." -ForegroundColor Green
+    } else {
+        Write-Host "Enabling Virtual Machine Platform..."
+        Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -NoRestart
     }
 
-    # Enable WSL 2 feature
-    $wslFeatureStatus = Get-WindowsOptionalFeature -FeatureName "Microsoft-Windows-Subsystem-Linux" -Online
-    if ($wslFeatureStatus.State -ne "Enabled") {
-        Write-Host "Enabling Windows Subsystem for Linux..." -ForegroundColor Yellow
-        try {
-            Enable-WindowsOptionalFeature -Online -FeatureName "Microsoft-Windows-Subsystem-Linux" -NoRestart -All
-            Write-Host "Windows Subsystem for Linux enabled." -ForegroundColor Green
-        } catch {
-            Write-Host "Failed to enable WSL." -ForegroundColor Red
-            $failedInstalls += "WSL"
-        }
-    } else {
-        Write-Host "WSL is already enabled." -ForegroundColor Green
-    }
-
-    # Ensure virtualization is enabled in BIOS
-    Write-Host "Checking virtualization support..." -ForegroundColor Yellow
-    $cpuInfo = Get-CimInstance Win32_Processor
-    if ($cpuInfo.VirtualizationFirmwareEnabled -ne $true) {
-        Write-Host "Virtualization is not enabled in BIOS. Please enable it manually in BIOS settings." -ForegroundColor Red
-        Write-Host "Refer to https://aka.ms/enablevirtualization for more details." -ForegroundColor Cyan
-        $failedInstalls += "BIOS Virtualization"
-    } else {
-        Write-Host "Virtualization is enabled in BIOS." -ForegroundColor Green
+    # Check if any of them required a restart
+    if ($wslStatus.State -ne "Enabled" -or $vmpStatus.State -ne "Enabled") {
+        Write-Host "A system restart is required. Please restart and rerun the script." -ForegroundColor Red
+        exit 1
     }
 }
 
@@ -126,22 +99,9 @@ function Install-Docker {
     if (Get-Command docker -ErrorAction SilentlyContinue) {
         Write-Host "Docker is already installed." -ForegroundColor Green
     } else {
-        # Install Docker Desktop (modify the installer path if needed)
+        # Install Docker Desktop
         Write-Host "Downloading and installing Docker Desktop..."
         Start-Process -FilePath "winget" -ArgumentList "install --id=Microsoft.DockerDesktop --source=winget --accept-package-agreements --accept-source-agreements" -Wait -NoNewWindow
-    }
-
-    # Ensure WSL2 is enabled
-    Write-Host "Ensuring WSL2 and Virtual Machine Platform are enabled..."
-    wsl --install --no-distribution 2>$null
-    Enable-WindowsOptionalFeature -Online -FeatureName VirtualMachinePlatform -NoRestart
-    Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Windows-Subsystem-Linux -NoRestart
-
-    # Restart the system if required
-    $pendingReboot = (Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager" -Name PendingFileRenameOperations -ErrorAction SilentlyContinue)
-    if ($pendingReboot) {
-        Write-Host "A system restart is required. Please restart and rerun the script." -ForegroundColor Red
-        exit 1
     }
 
     # Start Docker Desktop
@@ -149,7 +109,6 @@ function Install-Docker {
     Start-Process -FilePath "C:\Program Files\Docker\Docker\Docker Desktop.exe" -NoNewWindow
 }
 
-# Function to check if Docker Daemon is ready and suppress warnings
 function Wait-For-Docker {
     Write-Host "Waiting for Docker Daemon to start..." -ForegroundColor Yellow
     $retryCount = 0
@@ -157,7 +116,7 @@ function Wait-For-Docker {
 
     while ($retryCount -lt $maxRetries) {
         try {
-            # Redirect stderr (2) to null to suppress warnings
+            # Suppress warnings and check if Docker is ready
             $dockerInfo = docker info 2>$null
             if ($dockerInfo) {
                 Write-Host "Docker Daemon is ready!" -ForegroundColor Green
@@ -237,9 +196,11 @@ function Install-PostgreSQL {
 Install-Scoop
 Install-Vfox
 Install-Task
+
+Ensure-WSL2-VMP
 Install-Docker
 
-# Wait for Docker Daemon to be fully up and running
+# Wait for Docker Daemon to start
 if (Wait-For-Docker) {
     Write-Host "Docker is ready. Proceeding with the setup..." -ForegroundColor Cyan
 } else {
