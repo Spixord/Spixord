@@ -4,52 +4,9 @@ tasks:
   setup:
     desc: "Set up the development environment"
     cmds:
-      - task install-lang-deps
-      - task refresh-env
       - task configure-envs
-      - task start-docker
-      - task config-backend
-#      - task config-gateway
-#      - task config-client
-
-  install-lang-deps:
-    desc: "Check and install required languages and frameworks"
-    cmds:
-      - echo "Installing dependencies..."
-      - |
-        for tool in nodejs python dotnet terraform; do
-          if vfox list | command -v "$tool" >/dev/null 2>&1; then
-            echo "$tool plugin already added."
-          else
-            echo "Adding $tool plugin..."
-            vfox add "$tool" || echo "Failed to add $tool (already exists or error ignored)."
-          fi
-        done
-      - |
-        for tool_version in "nodejs@22.13.1" "python@3.12.1" "dotnet@9.0.2" "terraform@1.10.5"; do
-          tool="${tool_version%@*}"  # Extract tool name without needing `cut`
-          if vfox list | command -v "$tool" >/dev/null 2>&1 && vfox ls "$tool" | grep -Fq "$tool_version"; then
-            echo "$tool_version is already installed."
-          else
-            echo "Installing $tool_version..."
-            vfox install "$tool_version" || echo "Failed to install $tool_version (already installed or error ignored)."
-          fi
-        done
-      - vfox use nodejs@22.13.1 || echo "Failed to switch versions, but continuing..."
-      - vfox use python@3.12.1 || echo "Failed to switch versions, but continuing..."
-      - vfox use dotnet@9.0.2 || echo "Failed to switch versions, but continuing..."
-      - vfox use terraform@1.10.5 || echo "Failed to switch versions, but continuing..."
-
-  refresh-env:
-    desc: "Refresh environment variables by reloading PATH and all environment variables"
-    cmds:
-      - |
-        if [ "$OS" = "Windows_NT" ]; then
-          echo "Refreshing environment variables on Windows..."
-          powershell -ExecutionPolicy Bypass -NoProfile -Command "\$locations = @('HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment', 'HKCU:\\Environment'); foreach (\$loc in \$locations) { \$k = Get-Item \$loc; foreach (\$name in \$k.GetValueNames()) { \$value = \$k.GetValue(\$name); Set-Item -Path \"Env:\$name\" -Value \$value }}; \$env:Path = [System.Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [System.Environment]::GetEnvironmentVariable('Path','User'); Write-Host 'Environment variables have been refreshed.'"
-        else
-          echo "No need to refresh environment variables on Unix-like systems."
-        fi
+      - task start-services
+      - task setup-db
 
   configure-envs:
     desc: "Configure and load all environment variables"
@@ -141,128 +98,55 @@ tasks:
         print("All environment variables are set!")
         EOF
 
-  start-docker:
-    desc: "Ensure Docker is running and start Docker Compose services"
+  start-services:
+    desc: "Start all Docker services"
     cmds:
-      - |
-      # Run Docker Compose in detached mode
-      - echo "Starting Docker services..."
+      - echo "Building and starting Docker services..."
+      - docker-compose build
       - docker-compose up -d
+      - echo "Services are starting. You can check logs with 'docker-compose logs -f'"
 
-  config-backend:
-    desc: "Setup Django backend projects"
+  setup-db:
+    desc: "Run database migrations"
     cmds:
-      - echo "Installing Poetry..."
-      - task install-poetry
-      - task refresh-env
-      - echo "Setting up Django backend projects..."
-      - task install-django-deps
-      - task migrate-django
-      - echo "Django backend setup complete."
+      - echo "Waiting for postgres to be ready..."
+      - sleep 5
+      - echo "Running Django migrations..."
+      - docker-compose exec auth python manage.py migrate
+      - docker-compose exec applications python manage.py migrate
+      - echo "Database setup complete."
 
-  install-poetry:
-    desc: "Install Poetry and configure PATH"
+  create-superuser:
+    desc: "Create a superuser for Django admin"
     cmds:
-      - |
-        if [ "$OS" = "Windows_NT" ]; then
-          echo "Installing Poetry on Windows..."
-          powershell -ExecutionPolicy Bypass -Command "(Invoke-WebRequest -Uri https://install.python-poetry.org -UseBasicParsing).Content | python -"
+      - echo "Creating superuser for Auth service..."
+      - docker-compose exec -it auth python manage.py createsuperuser
+      - echo "Creating superuser for Applications service..."
+      - docker-compose exec -it applications python manage.py createsuperuser
 
-          # Determine Poetry path based on environment variables
-          if [ -n "$POETRY_HOME" ]; then
-            POETRY_PATH="$POETRY_HOME/venv/Scripts"
-          else
-            POETRY_PATH="$APPDATA/pypoetry/venv/Scripts"
-          fi
-
-          echo "Detected Poetry path: $POETRY_PATH"
-
-          # Check if Poetry path is already in the user's PATH
-          powershell -ExecutionPolicy Bypass -Command "& {
-            \$currentPath = [System.Environment]::GetEnvironmentVariable('Path','User')
-            if (\$currentPath -notlike '*$POETRY_PATH*') {
-                Write-Host 'Adding Poetry to PATH...'
-                [System.Environment]::SetEnvironmentVariable('Path', \$currentPath + ';$POETRY_PATH', 'User')
-            }
-            else {
-                Write-Host 'Poetry path already exists in PATH.'
-            }
-          }"
-        else
-          echo "Installing Poetry on Unix..."
-          curl -sSL https://install.python-poetry.org | python3 -
-
-          # Determine Poetry path based on environment variables
-          if [ -n "$POETRY_HOME" ]; then
-            POETRY_PATH="$POETRY_HOME/bin"
-          elif [ "$(uname)" = "Darwin" ]; then
-            POETRY_PATH="$HOME/Library/Application Support/pypoetry/venv/bin"
-          else
-            POETRY_PATH="$HOME/.local/share/pypoetry/venv/bin"
-          fi
-
-          echo "Detected Poetry path: $POETRY_PATH"
-
-          # Check if Poetry path is already in PATH in bashrc/zshrc; if not, add it.
-          if ! grep -q "$POETRY_PATH" ~/.bashrc; then
-            echo "export PATH=\"$POETRY_PATH:\$PATH\"" >> ~/.bashrc
-          else
-            echo "Poetry path already exists in ~/.bashrc"
-          fi
-
-          if ! grep -q "$POETRY_PATH" ~/.zshrc; then
-            echo "export PATH=\"$POETRY_PATH:\$PATH\"" >> ~/.zshrc
-          else
-            echo "Poetry path already exists in ~/.zshrc"
-          fi
-
-          # Source the shell rc file to refresh current session (if possible)
-          source ~/.bashrc 2>/dev/null || source ~/.zshrc 2>/dev/null
-        fi
-
-  install-django-deps:
-    desc: "Install dependencies for each Django project"
+  logs:
+    desc: "View logs from all services"
     cmds:
-      - |
-        for project in backend/*/poetry-*; do 
-          if [ -f "$project/pyproject.toml" ]; then 
-            echo "Checking Poetry environment for $project"
-            if poetry env info --path >/dev/null 2>&1; then
-              echo "Virtual environment already exists, skipping creation."
-            else
-              echo "Installing dependencies for $project"
-              poetry install --no-root --directory "$project"
-            fi
-          fi
-        done
-
-  migrate-django:
-    desc: "Run Django migrations for each project"
-    cmds:
-      - |
-        {{if eq OS "windows"}}
-        for /D %d in (backend\*\poetry-*) do (
-          if exist "%d\pyproject.toml" (
-            echo Running migrations for %d
-            cd "%d"
-            poetry run python ..\manage.py migrate
-            cd ..\..\..
-          )
-        )
-        {{else}}
-        for project in backend/*/poetry-*; do 
-          if [ -f "$project/pyproject.toml" ]; then 
-            echo "Running migrations for $project"
-            (
-              cd "$project"
-              poetry run python ../manage.py migrate
-            )
-          fi
-        done
-        {{end}}
+      - docker-compose logs -f {{.CLI_ARGS}}
 
   stop:
     desc: "Stop all running services"
     cmds:
       - echo "Stopping Docker services..."
       - docker-compose down
+
+  clean:
+    desc: "Stop services and remove volumes"
+    cmds:
+      - echo "Stopping services and cleaning up volumes..."
+      - docker-compose down -v
+
+  shell:
+    desc: "Open a shell in a container"
+    cmds:
+      - |
+        if [ -z "{{.CLI_ARGS}}" ]; then
+          echo "Please specify a service name: task shell auth|applications|frontend|gateway"
+          exit 1
+        fi
+        docker-compose exec {{.CLI_ARGS}} /bin/bash || docker-compose exec {{.CLI_ARGS}} /bin/sh

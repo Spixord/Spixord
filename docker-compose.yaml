@@ -1,41 +1,122 @@
-version: "3.8"
-
 services:
+  # Infrastructure services
   postgres:
-    image: postgres:15
-    container_name: postgres_db
-    restart: always
-    environment:
-      POSTGRES_USER: ${RDS_DB_USER}
-      POSTGRES_PASSWORD: ${RDS_DB_PASSWORD}
-      POSTGRES_DB: ${RDS_DB_NAME}
-    ports:
-      - "5432:5432"
+    image: postgres:latest
     volumes:
       - postgres_data:/var/lib/postgresql/data
-
-  rabbitmq:
-    image: rabbitmq:3-management
-    container_name: rabbitmq_broker
-    restart: always
+    env_file:
+      - ./backend/.env.global
     environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+      - POSTGRES_USER=${RDS_DB_USER}
+      - POSTGRES_PASSWORD=${RDS_DB_PASSWORD}
+      - POSTGRES_DB=${RDS_DB_NAME}
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${RDS_DB_USER}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   localstack:
     image: localstack/localstack:latest
-    container_name: localstack_main
-    environment:
-      - SERVICES=s3
-      - DEFAULT_REGION=us-east-1
-      - DATA_DIR=/tmp/localstack/data
     ports:
       - "4566:4566"
+    environment:
+      - SERVICES=s3
+      - DEBUG=1
+      - AWS_DEFAULT_REGION=us-east-1
+      - HOSTNAME_EXTERNAL=localhost.localstack.cloud
     volumes:
       - localstack_data:/tmp/localstack
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    healthcheck:
+      test: [ "CMD", "rabbitmqctl", "status" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+
+  # Application services
+  auth:
+    build:
+      context: ./backend/auth
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/auth:/app
+      - ./backend/.env.global:/app/.env.global  # Mount global env
+      - ./backend/auth/.env:/app/.env  # Mount service-specific env
+    env_file:
+      - ./backend/.env.global
+      - ./backend/auth/.env
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DJANGO_SETTINGS_MODULE=auth.settings
+    command: python manage.py runserver 0.0.0.0:8000
+
+  applications:
+    build:
+      context: ./backend/applications
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/applications:/app
+      - ./backend/.env.global:/app/.env.global  # Mount global env
+      - ./backend/applications/.env:/app/.env  # Mount service-specific env
+    env_file:
+      - ./backend/.env.global
+      - ./backend/applications/.env
+    ports:
+      - "8001:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+    environment:
+      - DJANGO_SETTINGS_MODULE=applications.settings
+    command: python manage.py runserver 0.0.0.0:8000
+
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    volumes:
+      - ./gateway:/app
+    ports:
+      - "5098:5098"
+    depends_on:
+      - auth
+      - applications
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    env_file:
+      - ./backend/.env.global  # Load global env
+    ports:
+      - "3000:3000"
+    depends_on:
+      - auth
+      - applications
+      - gateway
 
 volumes:
   postgres_data:

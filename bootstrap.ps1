@@ -32,22 +32,6 @@ function Install-Scoop {
     }
 }
 
-# Function to install Vfox
-function Install-Vfox {
-    if (-not (Command-Exists "vfox")) {
-        Write-Host "Installing Vfox..." -ForegroundColor Yellow
-        try {
-            scoop install vfox
-            Write-Host "Vfox installed successfully." -ForegroundColor Green
-        } catch {
-            Write-Host "Failed to install Vfox." -ForegroundColor Red
-            $failedInstalls += "Vfox"
-        }
-    } else {
-        Write-Host "Vfox already installed." -ForegroundColor Green
-    }
-}
-
 # Function to install Task
 function Install-Task {
     if (-not (Command-Exists "task")) {
@@ -134,69 +118,9 @@ function Wait-For-Docker {
     return $false
 }
 
-# Function to install PostgreSQL 17.4
-function Install-PostgreSQL {
-    if (-not (Command-Exists "psql")) {
-        Write-Host "Installing PostgreSQL 17.4 with Scoop..." -ForegroundColor Yellow
-        try {
-            scoop install postgresql@17.4
-            Write-Host "PostgreSQL 17.4 installed via Scoop." -ForegroundColor Green
-        } catch {
-            Write-Host "Failed to install PostgreSQL via Scoop." -ForegroundColor Red
-            $failedInstalls += "PostgreSQL 17.4"
-            return
-        }
-    } else {
-        Write-Host "PostgreSQL already installed." -ForegroundColor Green
-    }
-
-    $pgBin = "$env:USERPROFILE\scoop\apps\postgresql\current\bin"
-    $pgData = "$env:USERPROFILE\scoop\apps\postgresql\current\data"
-
-    # Ensure the data directory exists; if not, create and initialize it
-    if (-not (Test-Path $pgData)) {
-        Write-Host "Initializing PostgreSQL data directory at $pgData ..." -ForegroundColor Yellow
-        New-Item -ItemType Directory -Force -Path $pgData | Out-Null
-
-        # Initialize the data directory using initdb.
-        & "$pgBin\initdb.exe" -D $pgData
-        Write-Host "PostgreSQL data directory initialized." -ForegroundColor Green
-    } else {
-        Write-Host "PostgreSQL data directory already exists. Skipping initialization." -ForegroundColor Green
-    }
-
-    # Start PostgreSQL in the foreground for testing (runs in the current window)
-    Write-Host "Starting PostgreSQL server..." -ForegroundColor Yellow
-    Start-Process -FilePath "$pgBin\postgres.exe" -ArgumentList "-D", $pgData -WindowStyle Hidden
-
-    # Optionally, to register PostgreSQL as a Windows service using pg_ctl
-    Write-Host "Do you want to register PostgreSQL as a Windows service? (Y/N)"
-    $registerService = Read-Host
-
-    if ($registerService -match "^[Yy]") {
-        # Ensure sudo is installed via Scoop
-        if (-not (Command-Exists "sudo")) {
-            Write-Host "Installing sudo with Scoop..." -ForegroundColor Yellow
-            scoop install sudo
-        }
-        Write-Host "Registering PostgreSQL as a Windows service..." -ForegroundColor Yellow
-        Push-Location $pgBin
-        try {
-            & sudo pg_ctl.exe register -N PostgreSQL -D $pgData -S auto
-            Write-Host "PostgreSQL registered as a Windows service." -ForegroundColor Green
-        } catch {
-            Write-Host "Failed to register PostgreSQL as a Windows service." -ForegroundColor Red
-            $failedInstalls += "PostgreSQL Service"
-        }
-        Pop-Location
-    }
-}
-
 # Run installations
 Install-Scoop
-Install-Vfox
 Install-Task
-
 Ensure-WSL2-VMP
 Install-Docker
 
@@ -207,8 +131,6 @@ if (Wait-For-Docker) {
     Write-Host "Exiting due to Docker startup failure." -ForegroundColor Red
     exit 1
 }
-
-Install-PostgreSQL
 
 # Final Summary
 if ($failedInstalls.Count -eq 0) {
