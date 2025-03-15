@@ -63,7 +63,7 @@ services:
       - localstack
     networks:
       - app-network
-    command: ["-c", "/terraform/run-terraform.sh"]
+    command: ["-c", "chmod +x /terraform/run-terraform.sh && /terraform/run-terraform.sh"]
 
   auth:
     build:
