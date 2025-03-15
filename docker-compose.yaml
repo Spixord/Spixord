@@ -1,0 +1,191 @@
+services:
+  # Infrastructure services
+  postgres:
+    image: postgres:latest
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    env_file:
+      - ./backend/.env.global
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+  localstack:
+    container_name: "${LOCALSTACK_DOCKER_NAME:-localstack-main}"
+    image: localstack/localstack
+    ports:
+      - "127.0.0.1:4566:4566"
+      - "127.0.0.1:4510-4559:4510-4559"
+    environment:
+      - DEBUG=${DEBUG:-0}
+    volumes:
+      - "${LOCALSTACK_VOLUME_DIR:-./volume}:/var/lib/localstack"
+      - "/var/run/docker.sock:/var/run/docker.sock"
+    networks:
+      - app-network
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+    healthcheck:
+      test: ["CMD", "rabbitmqctl", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - app-network
+
+  terraform:
+    build:
+      context: ./terraform
+      dockerfile: Dockerfile
+    volumes:
+      - ./terraform:/terraform
+    environment:
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_DEFAULT_REGION=us-east-1
+    depends_on:
+      - localstack
+    networks:
+      - app-network
+    command: ["-c", "/terraform/run-terraform.sh"]
+
+  auth:
+    build:
+      context: ./backend/auth
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/auth:/app
+    env_file:
+      - ./backend/.env.global
+      - ./backend/auth/.env
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DJANGO_SETTINGS_MODULE=auth.settings
+    command: >
+      bash -c "cd poetry-auth && poetry install --no-interaction && poetry run python ../manage.py runserver 0.0.0.0:8000"
+    networks:
+      - app-network
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  applications:
+    build:
+      context: ./backend/applications
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/applications:/app
+    env_file:
+      - ./backend/.env.global
+      - ./backend/applications/.env
+    ports:
+      - "8001:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+    environment:
+      - DJANGO_SETTINGS_MODULE=applications.settings
+    command: >
+      bash -c "cd poetry-applications && poetry install --no-interaction && poetry run python ../manage.py runserver 0.0.0.0:8000"
+    networks:
+      - app-network
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  auth-celery:
+    build:
+      context: ./backend/auth
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/auth:/app
+    env_file:
+      - ./backend/.env.global
+      - ./backend/auth/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DJANGO_SETTINGS_MODULE=auth.settings
+    command: >
+      bash -c "cd poetry-auth && poetry install --no-interaction &&
+              cd .. && celery -A auth worker --loglevel=info --hostname=auth_worker@%h"
+    networks:
+      - app-network
+
+  applications-celery:
+    build:
+      context: ./backend/applications
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/applications:/app
+    env_file:
+      - ./backend/.env.global
+      - ./backend/applications/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+    environment:
+      - DJANGO_SETTINGS_MODULE=applications.settings
+    command: >
+      bash -c "cd poetry-applications && poetry install --no-interaction &&
+              cd .. && celery -A applications worker --loglevel=info --hostname=applications_worker@%h"
+    networks:
+      - app-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    volumes:
+      - ./frontend:/app/frontend
+      - ./gateway:/app/gateway
+    env_file:
+      - ./frontend/.env
+    ports:
+      - "5173:5173"
+    depends_on:
+      - auth
+      - applications
+    command: sh -c "cd frontend && npm install && npm run relay && npm run dev"
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  localstack_data:
+  rabbitmq_data:

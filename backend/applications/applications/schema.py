@@ -4,7 +4,7 @@ import graphene
 from django.utils import timezone
 from graphene import relay
 from graphene_django import DjangoObjectType
-from graphene_django.filter import DjangoFilterConnectionField
+from graphene_django_extras import DjangoFilterListField
 from graphql_relay import from_global_id
 
 from artist_applications.models import ArtistRoleApplication
@@ -38,12 +38,16 @@ class ArtistRoleApplicationNode(DjangoObjectType):
         Generates a pre-signed GET URL for secure access to the uploaded file.
         Only admins should use this.
         """
-        if not self.government_id_url:
+        if not self.government_id:
             return None
+
+        external_endpoint_url = getattr(
+            settings, "AWS_S3_EXTERNAL_ENDPOINT_URL", "http://127.0.0.1:4566"
+        )
 
         s3 = boto3.client(
             "s3",
-            endpoint_url=settings.AWS_S3_ENDPOINT_URL,
+            endpoint_url=external_endpoint_url,
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
             aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
         )
@@ -53,7 +57,7 @@ class ArtistRoleApplicationNode(DjangoObjectType):
                 "get_object",
                 Params={
                     "Bucket": "applications-gov-ids-dev",
-                    "Key": self.government_id_url,
+                    "Key": self.government_id,
                 },
                 ExpiresIn=3600 * 24 * 365,  # 1 year
             )
@@ -79,9 +83,14 @@ class GeneratePresignedUploadUrlMutation(relay.ClientIDMutation):
     def mutate_and_get_payload(self, info, **inputs):
         try:
             user = info.context.user
+
+            external_endpoint_url = getattr(
+                settings, "AWS_S3_EXTERNAL_ENDPOINT_URL", "http://127.0.0.1:4566"
+            )
+
             s3 = boto3.client(
                 "s3",
-                endpoint_url=settings.AWS_S3_ENDPOINT_URL,
+                endpoint_url=external_endpoint_url,
                 aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
                 aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
             )
@@ -96,7 +105,7 @@ class GeneratePresignedUploadUrlMutation(relay.ClientIDMutation):
                     "Bucket": bucket_name,
                     "Key": file_key,
                     "ContentType": inputs["file_type"],
-                    "ACL": "public-read",  # Make uploaded file publicly accessible
+                    "ACL": "public-read",
                 },
                 ExpiresIn=3600,  # 1 hour expiry
             )
@@ -132,9 +141,12 @@ class SubmitArtistRoleApplication(relay.ClientIDMutation):
     @login_required
     def mutate_and_get_payload(self, info, **inputs):
         user = info.context.user
+
+        internal_endpoint_url = settings.AWS_S3_ENDPOINT_URL
+
         s3 = boto3.client(
             "s3",
-            endpoint_url=settings.AWS_S3_ENDPOINT_URL,
+            endpoint_url=internal_endpoint_url,
             aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
             aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
         )
@@ -144,9 +156,9 @@ class SubmitArtistRoleApplication(relay.ClientIDMutation):
         # Validate if the file exists in S3
         try:
             s3.head_object(Bucket="applications-gov-ids-dev", Key=gov_id_key)
-        except botocore.exceptions.ClientError:
+        except botocore.exceptions.ClientError as e:
             return SubmitArtistRoleApplication(
-                success=False, error="Invalid government ID file."
+                success=False, error=f"Invalid government ID file: {str(e)}"
             )
 
         # Prevent duplicate applications
@@ -197,11 +209,12 @@ class ProcessArtistRoleApplication(relay.ClientIDMutation):
         application.reviewed_at = timezone.now()
         application.save()
 
-        # Delete government ID file if rejected
         if status.value == "rejected":
+            internal_endpoint_url = settings.AWS_S3_ENDPOINT_URL
+
             s3 = boto3.client(
                 "s3",
-                endpoint_url=settings.AWS_S3_ENDPOINT_URL,
+                endpoint_url=internal_endpoint_url,
                 aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
                 aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
             )
@@ -226,7 +239,7 @@ class ProcessArtistRoleApplication(relay.ClientIDMutation):
 
 class Query(graphene.ObjectType):
     artist_application = relay.Node.Field(ArtistRoleApplicationNode)
-    all_artist_applications = DjangoFilterConnectionField(ArtistRoleApplicationNode)
+    all_artist_applications = DjangoFilterListField(ArtistRoleApplicationNode)
 
     artist_applications_by_status = graphene.List(
         ArtistRoleApplicationNode, status=graphene.String(required=True)

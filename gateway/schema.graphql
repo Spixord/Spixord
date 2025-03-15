@@ -88,23 +88,6 @@ type ArtistRoleApplicationNode implements Node {
   userId: UUID!
 }
 
-type ArtistRoleApplicationNodeConnection {
-  """Contains the nodes in this connection."""
-  edges: [ArtistRoleApplicationNodeEdge]!
-
-  """Pagination data for this connection."""
-  pageInfo: PageInfo!
-}
-
-"""A Relay edge containing a `ArtistRoleApplicationNode` and its cursor."""
-type ArtistRoleApplicationNodeEdge {
-  """A cursor for use in pagination"""
-  cursor: String!
-
-  """The item at the end of the edge"""
-  node: ArtistRoleApplicationNode
-}
-
 input CreateUserInput {
   address: String!
   clientMutationId: String
@@ -222,8 +205,10 @@ type ObtainJSONWebTokenPayload {
   clientMutationId: String
   payload: GenericScalar!
   refreshExpiresIn: Int!
+  roles: [String]
   token: String!
   user: UserNode
+  userId: String
 }
 
 """
@@ -259,7 +244,15 @@ type ProcessArtistRoleApplicationPayload {
 }
 
 type Query {
-  allArtistApplications(after: String, appliedAt_Gte: DateTime, appliedAt_Lte: DateTime, before: String, first: Int, last: Int, offset: Int, status: ArtistApplicationsArtistRoleApplicationStatusChoices): ArtistRoleApplicationNodeConnection
+  """ArtistRoleApplication list"""
+  allArtistApplications(
+    appliedAt_Gte: DateTime
+    appliedAt_Lte: DateTime
+
+    """Django object unique identification field"""
+    id: ID
+    status: ArtistApplicationsArtistRoleApplicationStatusChoices
+  ): [ArtistRoleApplicationNode]
   allUsers(after: String, before: String, email: String, first: Int, firstName: String, last: Int, lastName: String, offset: Int): UserNodeConnection
   artistApplication(
     """The ID of the object"""

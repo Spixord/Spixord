@@ -43,6 +43,7 @@ yarn-error.log*
 /backend/auth/accounts/__pycache__/
 /backend/local_settings.py
 /backend/db.sqlite3
+/backend/.env.global
 db.sqlite3-journal
 media
 
@@ -52,6 +53,7 @@ media
 # .NET Core build folders
 /gateway/bin/
 /gateway/obj/
+*.log
 
 # Common node modules locations
 /node_modules
@@ -93,3 +95,7 @@ override.tf.json
 .terraformrc
 terraform.rc
 
+/volume/
+*.pem
+*.key
+*.crt
