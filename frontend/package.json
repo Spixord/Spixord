@@ -34,7 +34,7 @@
     },
     "scripts": {
         "dev": "vite",
-        "build": "rd /s /q ..\\backend\\build && tsc && vite build && xcopy build ..\\backend\\build /e /i /y",
+        "build": "vite build",
         "serve": "vite preview",
         "test:ui": "vitest --ui --api 1337",
         "eject": "react-scripts eject",
@@ -82,7 +82,7 @@
         "@typescript-eslint/eslint-plugin": "^8.20.0",
         "@typescript-eslint/parser": "^8.20.0",
         "@vitejs/plugin-react": "^4.3.4",
-        "@vitest/ui": "^1.4.0",
+        "@vitest/ui": "^1.6.0",
         "autoprefixer": "^10.4.16",
         "eslint": "^8.57.1",
         "eslint-config-prettier": "^10.0.1",

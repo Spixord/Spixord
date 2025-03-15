@@ -76,46 +76,39 @@ function Ensure-WSL2-VMP {
     }
 }
 
+# Define Docker Installer URL and Path
+$dockerInstallerUrl = "https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe"
+$dockerInstallerPath = "$env:TEMP\DockerDesktopInstaller.exe"
+
 function Install-Docker {
-    Write-Host "Installing Docker..." -ForegroundColor Yellow
+    Write-Host "Installing Docker without Winget..." -ForegroundColor Yellow
 
     # Check if Docker is already installed
     if (Get-Command docker -ErrorAction SilentlyContinue) {
         Write-Host "Docker is already installed." -ForegroundColor Green
     } else {
-        # Install Docker Desktop
-        Write-Host "Downloading and installing Docker Desktop..."
-        Start-Process -FilePath "winget" -ArgumentList "install --id=Microsoft.DockerDesktop --source=winget --accept-package-agreements --accept-source-agreements" -Wait -NoNewWindow
-    }
-
-    # Start Docker Desktop
-    Write-Host "Starting Docker Desktop..."
-    Start-Process -FilePath "C:\Program Files\Docker\Docker\Docker Desktop.exe" -NoNewWindow
-}
-
-function Wait-For-Docker {
-    Write-Host "Waiting for Docker Daemon to start..." -ForegroundColor Yellow
-    $retryCount = 0
-    $maxRetries = 30
-
-    while ($retryCount -lt $maxRetries) {
-        try {
-            # Suppress warnings and check if Docker is ready
-            $dockerInfo = docker info 2>$null
-            if ($dockerInfo) {
-                Write-Host "Docker Daemon is ready!" -ForegroundColor Green
-                return $true
-            }
-        } catch {
-            # Ignore errors and continue waiting
+        # Download Docker Installer if not already present
+        if (!(Test-Path $dockerInstallerPath)) {
+            Write-Host "Downloading Docker Desktop Installer..." -ForegroundColor Yellow
+            Invoke-WebRequest -Uri $dockerInstallerUrl -OutFile $dockerInstallerPath
+            Write-Host "Docker Installer downloaded successfully!" -ForegroundColor Green
         }
 
-        Start-Sleep -Seconds 5
-        $retryCount++
-    }
+        # Run the Installer and Wait
+        Write-Host "Installing Docker Desktop (this may take a few minutes)..." -ForegroundColor Cyan
+        Start-Process -FilePath $dockerInstallerPath -Wait -NoNewWindow
 
-    Write-Host "Docker Daemon failed to start within the timeout period." -ForegroundColor Red
-    return $false
+        # Refresh system PATH
+        $env:Path = [System.Environment]::GetEnvironmentVariable("Path", "Machine")
+
+        # Validate if Docker is installed
+        if (Get-Command docker -ErrorAction SilentlyContinue) {
+            Write-Host "Docker installation complete!" -ForegroundColor Green
+        } else {
+            Write-Host "Docker installation may have failed! Please check manually." -ForegroundColor Red
+            return
+        }
+    }
 }
 
 # Run installations
@@ -123,14 +116,6 @@ Install-Scoop
 Install-Task
 Ensure-WSL2-VMP
 Install-Docker
-
-# Wait for Docker Daemon to start
-if (Wait-For-Docker) {
-    Write-Host "Docker is ready. Proceeding with the setup..." -ForegroundColor Cyan
-} else {
-    Write-Host "Exiting due to Docker startup failure." -ForegroundColor Red
-    exit 1
-}
 
 # Final Summary
 if ($failedInstalls.Count -eq 0) {

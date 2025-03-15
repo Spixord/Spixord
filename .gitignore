@@ -53,6 +53,7 @@ media
 # .NET Core build folders
 /gateway/bin/
 /gateway/obj/
+*.log
 
 # Common node modules locations
 /node_modules
@@ -93,3 +94,8 @@ override.tf.json
 # Ignore CLI configuration files
 .terraformrc
 terraform.rc
+
+/volume/
+*.pem
+*.key
+*.crt
