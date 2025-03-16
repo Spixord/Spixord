@@ -354,6 +354,7 @@ tasks:
     silent: true
     deps: [ generate-graphql-schemas ]
     cmds:
+      - dotnet tool restore
       - echo "Packing auth subgraph..."
       - dotnet fusion subgraph pack -w backend/auth/ || { echo "Auth subgraph pack failed"; exit 1; }
       - echo "Packing applications subgraph..."
