@@ -99,3 +99,5 @@ terraform.rc
 *.pem
 *.key
 *.crt
+
+/localstack-data

@@ -281,7 +281,7 @@ tasks:
       - |
         if ! command -v dotnet &> /dev/null; then
           echo ".NET SDK not found. Installing..."
-          {{if eq OS "windows"}}winget install Microsoft.DotNet.SDK.{{.DOTNET_VERSION}}{{else}}curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --version {{.DOTNET_VERSION}}{{end}}
+          {{if eq OS "windows"}}scoop install dotnet-sdk{{else}}curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --version {{.DOTNET_VERSION}}{{end}}
         else
           echo ".NET SDK is installed."
         fi
@@ -293,7 +293,7 @@ tasks:
       - |
         if ! command -v node &> /dev/null || ! command -v npm &> /dev/null; then
           echo "Node.js not found. Installing..."
-          {{if eq OS "windows"}}winget install OpenJS.NodeJS.LTS{{else}}curl -fsSL https://install-node.vercel.app/lts | bash{{end}}
+          {{if eq OS "windows"}}scoop install nodejs-lts{{else}}curl -fsSL https://install-node.vercel.app/lts | bash{{end}}
         else
           echo "Node.js is installed."
         fi
@@ -319,8 +319,8 @@ tasks:
           echo "get-graphql-schema is installed."
         fi
       - |
-        # Ensure dotnet tools are installed and available
-        if ! dotnet tool list --global; then
+        # Ensure dotnet tools are installed and available (cross-platform check)
+        if ! dotnet tool list --global | awk '{print $1}' | findstr /C:"hotchocolate.fusion" > /dev/null 2>&1 || ! dotnet tool list --global | awk '{print $1}' | grep -q "hotchocolate.fusion"; then
           echo "Installing HotChocolate.Fusion..."
           dotnet tool install HotChocolate.Fusion.CommandLine --global
           dotnet new install HotChocolate.Templates

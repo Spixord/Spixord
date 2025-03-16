@@ -455,6 +455,25 @@ def email_verified_required(func):
     return wrapper
 
 
+class Logout(relay.ClientIDMutation):
+    success = graphene.Boolean()
+
+    @login_required
+    def mutate_and_get_payload(cls, root, info):
+        # If a response object is attached to the context,
+        # delete the cookies associated with JWT authentication.
+        response = getattr(info.context, "response", None)
+        if response:
+            # Replace these with your actual cookie names or settings values
+            jwt_cookie_name = getattr(settings, "JWT_COOKIE_NAME", "JWT")
+            refresh_cookie_name = getattr(
+                settings, "JWT_REFRESH_COOKIE_NAME", "refresh_token"
+            )
+            response.delete_cookie(jwt_cookie_name)
+            response.delete_cookie(refresh_cookie_name)
+        return Logout(success=True)
+
+
 # Queries
 class Query(graphene.ObjectType):
     user = relay.Node.Field(UserNode)
@@ -494,6 +513,8 @@ class Mutation(graphene.ObjectType):
     create_user = CreateUser.Field()
     update_user_details = UpdateUserDetails.Field()
     update_preferences = UpdatePreferences.Field()
+
+    logout = Logout.Field()
 
 
 schema = graphene.Schema(query=Query, mutation=Mutation)
