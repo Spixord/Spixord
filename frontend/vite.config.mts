@@ -8,6 +8,19 @@ import * as path from 'path';
 export default defineConfig({
     server: {
         host: '0.0.0.0',
+        port: 5173,
+        strictPort: true,
+        watch: {
+            usePolling: true,
+            interval: 100,
+        },
+        hmr: {
+            clientPort: 5173,
+            host: '0.0.0.0',
+            protocol: 'ws',
+            timeout: 30000,
+            overlay: true,
+        },
     },
     build: {
         outDir: 'build',
@@ -33,6 +46,7 @@ export default defineConfig({
             '@pages': path.resolve(__dirname, './src/pages'),
             '@hooks': path.resolve(__dirname, './src/hooks'),
             '@utils': path.resolve(__dirname, './src/utils'),
+            '@stores': path.resolve(__dirname, './src/stores'),
         },
     },
 });

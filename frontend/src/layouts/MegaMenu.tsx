@@ -5,8 +5,8 @@ import { Link } from 'react-router-dom';
 import { UserProfileDropdown } from '@components/UserProfileDropdown';
 import Notifications from '@assets/svg/notifications';
 import Menu from '@assets/svg/menu';
-import { useAuthStatus, useUser } from '@contexts/AuthContext';
 import Logo from '@assets/svg/logo';
+import { useAuthStore } from '@stores/authStore';
 
 interface MegaMenuProps {
     classname?: string;
@@ -15,8 +15,8 @@ interface MegaMenuProps {
 export const MegaMenu: React.FC<MegaMenuProps> = ({ classname = '' }) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-    const isAuthenticated = useAuthStatus();
-    const user = useUser();
+    const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+    const user = useAuthStore((state) => state.user);
 
     const toggleMenu = () => {
         setIsMenuOpen(!isMenuOpen);

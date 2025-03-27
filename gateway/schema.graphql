@@ -169,7 +169,7 @@ type Mutation {
   requestPasswordReset(input: RequestPasswordResetInput!): RequestPasswordResetPayload
   requestRoleUpgrade(input: RequestRoleUpgradeInput!): RequestRoleUpgradePayload
   resetPassword(input: ResetPasswordInput!): ResetPasswordPayload
-  revokeToken(input: RevokeInput!): RevokePayload
+  revokeToken(input: RevokeTokenInput!): RevokeTokenPayload
 
   """Sends a 6-digit verification code to the user's email."""
   sendVerificationEmail(input: SendVerificationCodeInput!): SendVerificationCodePayload
@@ -205,6 +205,7 @@ type ObtainJSONWebTokenPayload {
   clientMutationId: String
   payload: GenericScalar!
   refreshExpiresIn: Int!
+  refreshToken: String!
   roles: [String]
   token: String!
   user: UserNode
@@ -269,13 +270,14 @@ type Query {
 
 input RefreshInput {
   clientMutationId: String
-  token: String
+  refreshToken: String
 }
 
 type RefreshPayload {
   clientMutationId: String
   payload: GenericScalar!
   refreshExpiresIn: Int!
+  refreshToken: String!
   token: String!
 }
 
@@ -316,14 +318,13 @@ type ResetPasswordPayload {
   success: Boolean
 }
 
-input RevokeInput {
+input RevokeTokenInput {
   clientMutationId: String
-  refreshToken: String
 }
 
-type RevokePayload {
+type RevokeTokenPayload {
   clientMutationId: String
-  revoked: Int!
+  revoked: Boolean
 }
 
 type RoleNode implements Node {

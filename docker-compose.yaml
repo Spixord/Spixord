@@ -170,14 +170,23 @@ services:
     volumes:
       - ./frontend:/app/frontend
       - ./gateway:/app/gateway
+      - /app/frontend/node_modules
     env_file:
       - ./frontend/.env
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+      - CHOKIDAR_INTERVAL=300
+      - FAST_REFRESH=true
+      - VITE_HMR_TIMEOUT=30000
+      - VITE_HMR_PROTOCOL=ws
     ports:
       - "5173:5173"
+      - "5173:5173/tcp"
+      - "5173:5173/udp"
     depends_on:
       - auth
       - applications
-    command: sh -c "cd frontend && npm install && npm run relay && npm run dev"
+    command: sh -c "cd frontend && npm install && npm run relay && npm run dev -- --force"
     networks:
       - app-network
 

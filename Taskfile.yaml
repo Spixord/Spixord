@@ -111,6 +111,7 @@ tasks:
         python - <<EOF
         import os
         import secrets
+        import shutil
 
         # Define common values
         jwt_secret = secrets.token_urlsafe(64)
@@ -137,7 +138,7 @@ tasks:
         backend_global_env = os.path.join("backend", ".env.global")
         if not os.path.exists(os.path.dirname(backend_global_env)):
           os.makedirs(os.path.dirname(backend_global_env), exist_ok=True)
-        
+
         # Create .env.global with all the required fields
         with open(backend_global_env, "w") as f:
           f.write(f'POSTGRES_DB="{db_name}"\n')
@@ -148,7 +149,7 @@ tasks:
           f.write(f'FRONTEND_URL="{frontend_url}"\n')
           f.write(f'CORS_ALLOWED_ORIGINS="{cors_allowed_origins}"\n')
           print(f"Created {backend_global_env} with database and CORS settings")
-        
+
         projects = {
             "backend/auth": {
                 "AUTH_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
@@ -192,6 +193,16 @@ tasks:
                 f.writelines(new_lines)
 
             print(f"Updated {env_path}")
+
+        # Copy frontend .env.example to .env if it exists
+        frontend_env_example = os.path.join("frontend", ".env.example")
+        frontend_env = os.path.join("frontend", ".env")
+
+        if os.path.exists(frontend_env_example):
+            shutil.copy(frontend_env_example, frontend_env)
+            print(f"Copied {frontend_env_example} to {frontend_env}")
+        else:
+            print(f"Skipping frontend: {frontend_env_example} not found.")
 
         print("All environment variables are set!")
         EOF
@@ -369,9 +380,9 @@ tasks:
       - dotnet fusion compose -p gateway/gateway -s backend/auth/ || { echo "Gateway compose failed"; exit 1; }
       - dotnet fusion compose -p gateway/gateway -s backend/applications/ || { echo "Gateway compose failed"; exit 1; }
       - echo "Cleaning up..."
-      - cmd: powershell -Command "if (Test-Path backend\\auth\\schema.graphql) { Remove-Item backend\\auth\\schema.graphql -Force; Write-Host 'Auth schema.graphql deleted' } else { Write-Host 'Auth schema.graphql not found' }"
+      - cmd: powershell -Command "$ErrorActionPreference = 'SilentlyContinue'; if (Test-Path backend\\auth\\schema.graphql) { Remove-Item backend\\auth\\schema.graphql -Force; Write-Host 'Auth schema.graphql deleted' } else { Write-Host 'Auth schema.graphql not found' }"
         platforms: [ windows ]
-      - cmd: powershell -Command "if (Test-Path backend\\applications\\schema.graphql) { Remove-Item backend\\applications\\schema.graphql -Force; Write-Host 'Applications schema.graphql deleted' } else { Write-Host 'Applications schema.graphql not found' }"
+      - cmd: powershell -Command "$ErrorActionPreference = 'SilentlyContinue'; if (Test-Path backend\\applications\\schema.graphql) { Remove-Item backend\\applications\\schema.graphql -Force; Write-Host 'Applications schema.graphql deleted' } else { Write-Host 'Applications schema.graphql not found' }"
         platforms: [ windows ]
       - cmd: rm -f backend/auth/schema.graphql && echo "Auth schema.graphql deleted" || echo "Auth schema.graphql not found"
         platforms: [ linux, darwin ]
@@ -386,7 +397,7 @@ tasks:
       - echo "Starting Fusion Gateway..."
       - |
         if [[ "$OS" == "Windows_NT" ]]; then
-          powershell -ExecutionPolicy Bypass -Command "Start-Process dotnet -ArgumentList 'run','--project','gateway','--roll-forward','Major' -RedirectStandardOutput 'gateway.log' -RedirectStandardError 'gateway.err.log'"
+          powershell -ExecutionPolicy Bypass -Command "Start-Process dotnet -ArgumentList 'run','--project','gateway','--roll-forward','Major' -RedirectStandardOutput 'gateway.log' -RedirectStandardError 'gateway.err.log' -WindowStyle Hidden"
         else
           (dotnet run --project gateway --roll-forward Major > gateway.log 2> gateway.err.log &)
         fi
@@ -414,7 +425,7 @@ tasks:
       - task start-backend
       - task backend-migrate
       - task start-celery
-      - task run-gateway
+      - task generate-gateway-schema
       - task frontend-build
 
   logs:

@@ -10,8 +10,9 @@ import { Button } from '@components/Button';
 import { Heading } from '@components/Heading';
 import { SubHeading } from '@components/SubHeading';
 import { registerUser } from '@graphql/mutations/RegisterMutation';
-import { useAuthStatus } from '@contexts/AuthContext';
 import Logo from '@assets/svg/logo';
+import { useAuthStore } from '@stores/authStore';
+import type { RegisterMutation } from '@graphql/mutations/__generated__/RegisterMutation.graphql';
 
 interface UserInput {
     email: string;
@@ -51,7 +52,7 @@ const SignupScreen: React.FC = () => {
     const [accountCreated, setAccountCreated] = useState<boolean>(false);
     const navigate = useNavigate();
 
-    const isAuthenticated = useAuthStatus();
+    const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
     useEffect(() => {
         document.title = 'Create a Schwarz ID | Schwarz';
@@ -101,11 +102,10 @@ const SignupScreen: React.FC = () => {
 
         registerUser(
             input,
-            (response: unknown) => {
-                console.log('User registered successfully:', response);
-                setAccountCreated(true);
+            (response: RegisterMutation['response']) => {
+                useAuthStore.getState().setAuth(true);
             },
-            (error: unknown) => {
+            (error: Error) => {
                 console.error('Error registering user:', error);
             }
         );

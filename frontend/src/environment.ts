@@ -1,13 +1,17 @@
 import {
     Environment,
+    GraphQLResponse,
     Network,
     RecordSource,
-    Store,
     RequestParameters,
+    Store,
     Variables,
-    GraphQLResponse,
 } from 'relay-runtime';
+import NProgress from 'nprogress';
+import '@assets/css/nprogress.css';
 import fetchGraphQL from './fetchGraphQL';
+
+NProgress.configure({ showSpinner: false });
 
 async function fetchRelay(
     params: RequestParameters,
@@ -16,8 +20,12 @@ async function fetchRelay(
     if (!params.text) {
         throw new Error('Missing query text in RequestParameters');
     }
-
-    return fetchGraphQL(params.text, variables);
+    NProgress.start();
+    try {
+        return await fetchGraphQL(params.text, variables);
+    } finally {
+        NProgress.done();
+    }
 }
 
 export default new Environment({

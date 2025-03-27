@@ -21,13 +21,13 @@ import {
     validateSpecialization,
 } from '@features/applications/Validations';
 import { useSnackbar } from 'notistack';
-import { useUser } from '@contexts/AuthContext';
+import { useAuthStore } from '@stores/authStore';
 
 const ArtistProfileApplicationScreen = () => {
     const [currentStep, setCurrentStep] = useState(1);
     const { enqueueSnackbar } = useSnackbar();
 
-    const user = useUser();
+    const user = useAuthStore((state) => state.user);
 
     const [legalName, setLegalName] = useState('');
     const [email] = useState(user.email);

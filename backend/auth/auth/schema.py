@@ -8,6 +8,7 @@ from django.contrib.auth.tokens import default_token_generator
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
+from django.http import JsonResponse
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
@@ -16,6 +17,7 @@ from graphene import relay
 from graphene_django import DjangoObjectType
 from graphene_django.filter import DjangoFilterConnectionField
 from graphql_jwt.decorators import login_required, staff_member_required
+from graphql_jwt.refresh_token.shortcuts import get_refresh_token
 from kombu import Connection
 
 from accounts.models import UserPreferences, Role
@@ -455,23 +457,28 @@ def email_verified_required(func):
     return wrapper
 
 
-class Logout(relay.ClientIDMutation):
-    success = graphene.Boolean()
+class RevokeToken(relay.ClientIDMutation):
+    revoked = graphene.Boolean()
 
+    class Input:
+        pass
+
+    @classmethod
     @login_required
-    def mutate_and_get_payload(cls, root, info):
-        # If a response object is attached to the context,
-        # delete the cookies associated with JWT authentication.
-        response = getattr(info.context, "response", None)
-        if response:
-            # Replace these with your actual cookie names or settings values
-            jwt_cookie_name = getattr(settings, "JWT_COOKIE_NAME", "JWT")
-            refresh_cookie_name = getattr(
-                settings, "JWT_REFRESH_COOKIE_NAME", "refresh_token"
-            )
-            response.delete_cookie(jwt_cookie_name)
-            response.delete_cookie(refresh_cookie_name)
-        return Logout(success=True)
+    def mutate_and_get_payload(cls, root, info, **kwargs):
+        request = info.context
+        refresh_token = get_refresh_token(request)
+
+        if not refresh_token:
+            return JsonResponse({"error": "No refresh token found"}, status=400)
+
+        refresh_token.revoke(request)
+
+        return cls(revoked=True)
+
+
+class Mutation(graphene.ObjectType):
+    revoke_token = RevokeToken.Field()
 
 
 # Queries
@@ -497,8 +504,7 @@ class Mutation(graphene.ObjectType):
     verify_token = graphql_jwt.relay.Verify.Field()
     refresh_token = graphql_jwt.relay.Refresh.Field()
     delete_token_cookie = graphql_jwt.relay.DeleteJSONWebTokenCookie.Field()
-    # Long running refresh tokens
-    revoke_token = graphql_jwt.relay.Revoke.Field()
+    revoke_token = RevokeToken.Field()
     delete_refresh_token_cookie = graphql_jwt.relay.DeleteRefreshTokenCookie.Field()
     request_role_upgrade = RequestRoleUpgrade.Field()
     update_user_roles = UpdateUserRoles.Field()
@@ -513,8 +519,6 @@ class Mutation(graphene.ObjectType):
     create_user = CreateUser.Field()
     update_user_details = UpdateUserDetails.Field()
     update_preferences = UpdatePreferences.Field()
-
-    logout = Logout.Field()
 
 
 schema = graphene.Schema(query=Query, mutation=Mutation)
