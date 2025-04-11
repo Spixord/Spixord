@@ -48,6 +48,7 @@ const Badge: React.FC<BadgeProps> = ({
 
     return (
         <span
+            data-testid="badge"
             className={`flex items-center rounded-full px-3 py-0.5 font-medium ${isBordered ? `border ${border} ${textColor}` : `${bg} text-white`} ${className}`}
             onClick={onClick}
         >

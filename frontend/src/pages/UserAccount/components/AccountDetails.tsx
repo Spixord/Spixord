@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import InputField from '../../../components/InputField';
 import { Button } from '../../../components/Button';
 import SelectField from '../../../components/SelectField';
-import { validateLanguage } from '../../../features/authentication/Validations';
 import { UserProfilePicture } from '../../../components/UserProfilePicture';
 import { Text } from '../../../components/Text';
 import { TextLink } from '../../../components/TextLink';
@@ -192,6 +191,53 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
         );
     };
 
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const { id, value } = e.target;
+
+        switch (id) {
+            case 'First Name':
+                setFirstName(value);
+                break;
+            case 'Last Name':
+                setLastName(value);
+                break;
+            case 'Date of Birth':
+                setDob(value);
+                break;
+            case 'Gender':
+                setGender(value);
+                break;
+            case 'Address':
+                setAddress(value);
+                break;
+            case 'Preferred Language':
+                setPreferredLang(value);
+                break;
+            case 'Organization':
+                setOrganization(value);
+                break;
+            case 'Job Title':
+                setJobTitle(value);
+                break;
+            case 'Industry':
+                setIndustry(value);
+                break;
+            case 'Experience':
+                setExperience(value);
+                break;
+            case 'isVerified':
+                setIsVerified(value === 'true'); // Convert string to boolean
+                break;
+            case 'code':
+                setCode(value);
+                break;
+            default:
+                console.warn(`Unhandled field: ${id}`);
+        }
+
+        setHasChanges(true);
+    };
+
     return (
         <div
             className={
@@ -251,13 +297,9 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         type={'text'}
                         label={'First Name'}
                         readonly={isEditName}
-                        id={'firstname'}
+                        id={'First Name'}
                         value={firstName}
-                        onChange={(event) => {
-                            const newFirstName = event.target.value;
-                            setFirstName(newFirstName);
-                            setHasChanges(true);
-                        }}
+                        onChange={handleChange}
                         classname={`w-1/2`}
                         input_classname={`${isEditName && 'bg-neutral-100'}`}
                     />
@@ -266,13 +308,9 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         type={'text'}
                         label={'Last Name'}
                         readonly={isEditName}
-                        id={'lastname'}
+                        id={'Last Name'}
                         value={lastName}
-                        onChange={(event) => {
-                            const newLastName = event.target.value;
-                            setLastName(newLastName);
-                            setHasChanges(true);
-                        }}
+                        onChange={handleChange}
                         classname={'w-1/2'}
                         input_classname={`${isEditName && 'bg-neutral-100 dark:bg-neutral-800'}`}
                     />
@@ -306,7 +344,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         type={'text'}
                         label={'Email'}
                         readonly={true}
-                        id={'email'}
+                        id={'Email'}
                         value={email}
                         classname={'w-full'}
                     />
@@ -400,12 +438,8 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                     <SelectField
                         label={'Gender'}
                         readonly={isEditGender}
-                        id={'gender'}
-                        onChange={(event) => {
-                            const newGender = event.target.value;
-                            setGender(newGender);
-                            setHasChanges(true);
-                        }}
+                        id={'Gender'}
+                        onChange={handleChange}
                         options={[
                             'Man',
                             'Woman',
@@ -449,14 +483,10 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                     <InputField
                         label={'Date of Birth'}
                         readonly={isEditDob}
-                        id={'date_of_birth'}
+                        id={'Date of Birth'}
                         type={'date'}
                         value={dob}
-                        onChange={(event) => {
-                            const newDob = event.target.value;
-                            setDob(newDob);
-                            setHasChanges(true);
-                        }}
+                        onChange={handleChange}
                         classname={`w-full`}
                         input_classname={`${isEditDob && 'bg-neutral-100'}`}
                     />
@@ -490,14 +520,10 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                     <InputField
                         label={'Address'}
                         readonly={isEditAddress}
-                        type={'address'}
-                        id={'address'}
+                        type={'text'}
+                        id={'Address'}
                         value={address}
-                        onChange={(event) => {
-                            const newAddress = event.target.value;
-                            setAddress(newAddress);
-                            setHasChanges(true);
-                        }}
+                        onChange={handleChange}
                         input_classname={`${isEditAddress && 'bg-neutral-100'}`}
                     />
                 </div>
@@ -529,14 +555,9 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                 <div className={'mb-4 w-30 flex-auto'}>
                     <SelectField
                         label="Preferred Language"
-                        id={'preferredLanguage'}
+                        id={'Preferred Language'}
                         readonly={isEditLang}
-                        onChange={(event) => {
-                            const newLang = event.target.value;
-                            setPreferredLang(newLang);
-                            setHasChanges(true);
-                            const err = validateLanguage(newLang);
-                        }}
+                        onChange={handleChange}
                         defaultOption={preferredLang}
                         options={[
                             'Afrikaans',
@@ -716,28 +737,20 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                     <InputField
                         label={'Job Title'}
                         readonly={isEditJob}
-                        id={'job_title'}
+                        id={'Job Title'}
                         value={jobTitle}
                         type={'text'}
-                        onChange={(event) => {
-                            const newJob = event.target.value;
-                            setJobTitle(newJob);
-                            setHasChanges(true);
-                        }}
+                        onChange={handleChange}
                         classname={'w-1/2'}
                         input_classname={`${isEditJob && 'bg-neutral-100'}`}
                     />
                     <InputField
                         label={'Organization'}
                         readonly={isEditJob}
-                        id={'organization'}
+                        id={'Organization'}
                         type={'text'}
                         value={organization}
-                        onChange={(event) => {
-                            const newOrg = event.target.value;
-                            setOrganization(newOrg);
-                            setHasChanges(true);
-                        }}
+                        onChange={handleChange}
                         classname={'w-1/2'}
                         input_classname={`${isEditJob && 'bg-neutral-100'}`}
                     />
@@ -771,14 +784,10 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                     <InputField
                         label={'Industry'}
                         readonly={isEditIndustry}
-                        id={'industry'}
+                        id={'Industry'}
                         type={'text'}
                         value={industry}
-                        onChange={(event) => {
-                            const newIndustry = event.target.value;
-                            setIndustry(newIndustry);
-                            setHasChanges(true);
-                        }}
+                        onChange={handleChange}
                         classname={'w-full'}
                         input_classname={`${isEditIndustry && 'bg-neutral-100'}`}
                     />
@@ -812,14 +821,10 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                     <InputField
                         label={'Experience'}
                         readonly={isEditExperience}
-                        id={'experience'}
+                        id={'Experience'}
                         type={'text'}
                         value={experience}
-                        onChange={(event) => {
-                            const newExp = event.target.value;
-                            setExperience(newExp);
-                            setHasChanges(true);
-                        }}
+                        onChange={handleChange}
                         classname={'w-full'}
                         input_classname={`${isEditExperience && 'bg-neutral-100'}`}
                     />
