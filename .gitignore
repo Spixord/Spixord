@@ -34,6 +34,8 @@ yarn-error.log*
 
 /backend/applications/.env
 
+/backend/admin/.env
+
 /backend/user_profiles/.env
 /commands.txt
 /backend/*.log

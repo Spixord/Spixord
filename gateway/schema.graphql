@@ -24,6 +24,9 @@ directive @specifiedBy(
 
 """An enumeration."""
 enum AccountsRoleNameChoices {
+  """Admin"""
+  ADMIN
+
   """Artist"""
   ARTIST
 
@@ -32,6 +35,25 @@ enum AccountsRoleNameChoices {
 
   """User"""
   USER
+}
+
+type AdminAggregatedApplication implements Node {
+  applicantEmail: String
+  id: ID!
+  status: String
+}
+
+type AdminAggregatedUser implements Node {
+  email: String!
+  firstName: String
+  id: ID!
+  lastName: String
+}
+
+type AggregatedDataType {
+  adminApplications: [AdminAggregatedApplication]
+  adminUsers: [AdminAggregatedUser]
+  pageInfo: JSONString
 }
 
 """An enumeration."""
@@ -245,6 +267,8 @@ type ProcessArtistRoleApplicationPayload {
 }
 
 type Query {
+  adminAggregatedData(after: String, first: Int = 10): AggregatedDataType
+
   """ArtistRoleApplication list"""
   allArtistApplications(
     appliedAt_Gte: DateTime
@@ -335,23 +359,6 @@ type RoleNode implements Node {
   name: AccountsRoleNameChoices!
   permissions: JSONString!
   users(after: String, before: String, email: String, first: Int, firstName: String, last: Int, lastName: String, offset: Int): UserNodeConnection!
-}
-
-type RoleNodeConnection {
-  """Contains the nodes in this connection."""
-  edges: [RoleNodeEdge]!
-
-  """Pagination data for this connection."""
-  pageInfo: PageInfo!
-}
-
-"""A Relay edge containing a `RoleNode` and its cursor."""
-type RoleNodeEdge {
-  """A cursor for use in pagination"""
-  cursor: String!
-
-  """The item at the end of the edge"""
-  node: RoleNode
 }
 
 input SendVerificationCodeInput {
@@ -453,7 +460,8 @@ type UserNode implements Node {
   lastName: String!
   password: String!
   preferredLang: String!
-  roles(after: String, before: String, first: Int, last: Int, name: AccountsRoleNameChoices, offset: Int): RoleNodeConnection!
+  role: String
+  roles: [RoleNode]
   updatedAt: DateTime!
   userpreferences: UserPreferencesNode
 }

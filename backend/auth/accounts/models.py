@@ -2,9 +2,10 @@ import uuid
 
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 from django.db import models
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 
 
-#  Custom User Manager
 class UserManager(BaseUserManager):
     def create_user(
         self,
@@ -22,7 +23,7 @@ class UserManager(BaseUserManager):
         password=None,
     ):
         """
-        Creates and saves a User with the given email, name, tc and password.
+        Creates and saves a User with the given email, details, and password.
         """
         if not email:
             raise ValueError("User must have an email address")
@@ -40,9 +41,16 @@ class UserManager(BaseUserManager):
             industry=industry,
             experience=experience,
         )
-
         user.set_password(password)
         user.save(using=self._db)
+
+        # Assign default role "USER" if not specified.
+        default_role, created = Role.objects.get_or_create(
+            name="USER",
+            defaults={"permissions": []},
+        )
+        user.roles.add(default_role)
+
         return user
 
     def create_superuser(
@@ -61,11 +69,11 @@ class UserManager(BaseUserManager):
         password=None,
     ):
         """
-        Creates and saves a superuser with the given email, name, tc and password.
+        Creates and saves a superuser with the given email, details, and password.
+        Also assigns the ADMIN role to the user.
         """
         user = self.create_user(
             email,
-            password=password,
             first_name=first_name,
             last_name=last_name,
             date_of_birth=date_of_birth,
@@ -76,8 +84,16 @@ class UserManager(BaseUserManager):
             job_title=job_title,
             industry=industry,
             experience=experience,
+            password=password,
         )
         user.is_admin = True
+        # Clear default roles and assign the ADMIN role.
+        user.roles.clear()
+        admin_role, created = Role.objects.get_or_create(
+            name="ADMIN",
+            defaults={"permissions": []},
+        )
+        user.roles.add(admin_role)
         user.save(using=self._db)
         return user
 
@@ -85,6 +101,7 @@ class UserManager(BaseUserManager):
 class Role(models.Model):
     ROLE_CHOICES = [
         ("USER", "User"),
+        ("ADMIN", "Admin"),
         ("ARTIST", "Artist"),
         ("ORGANIZATION", "Organization"),
     ]
@@ -97,21 +114,11 @@ class Role(models.Model):
         return self.name
 
 
-#  Custom User Model
 class User(AbstractBaseUser):
-    ROLE_CHOICES = [
-        ("normal", "User"),
-        ("artist", "Artist"),
-        ("organization", "Organization"),
-    ]
     id = models.UUIDField(
         primary_key=True, default=uuid.uuid4, editable=False, unique=True
     )
-    email = models.EmailField(
-        verbose_name="Email",
-        max_length=255,
-        unique=True,
-    )
+    email = models.EmailField(verbose_name="Email", max_length=255, unique=True)
     first_name = models.CharField(max_length=200)
     last_name = models.CharField(max_length=200)
     date_of_birth = models.DateField()
@@ -149,31 +156,38 @@ class User(AbstractBaseUser):
         return self.email
 
     def has_perm(self, perm, obj=None):
-        """Does the user have a specific permission?"""
-        # Simplest possible answer: Yes, always
+        """Return True if the user has a specific permission."""
         return self.is_admin
 
     def has_module_perms(self, app_label):
-        """Does the user have permissions to view the app app_label?"""
-        # Simplest possible answer: Yes, always
+        """Return True if the user has permissions to view the app `app_label`."""
         return True
 
     def has_role(self, role_name):
-        return self.roles.filter(name=role_name).exists()
+        """Check if the user has a specific role."""
+        return self.roles.filter(name=role_name.upper()).exists()
 
     def add_role(self, role_name):
-        role = Role.objects.get(name=role_name)
+        """Add a role to the user."""
+        role = Role.objects.get(name=role_name.upper())
         self.roles.add(role)
 
     def remove_role(self, role_name):
-        role = Role.objects.get(name=role_name)
+        """Remove a role from the user."""
+        role = Role.objects.get(name=role_name.upper())
         self.roles.remove(role)
 
     @property
     def is_staff(self):
-        """Is the user a member of staff?"""
-        # Simplest possible answer: All admins are staff
+        """Return True if the user is a member of staff."""
         return self.is_admin
+
+    def clean(self):
+        """
+        Ensure that the user always has at least one role assigned.
+        """
+        if not self.pk and not self.roles.exists():
+            raise ValueError("User must have at least one role.")
 
 
 class UserPreferences(models.Model):
@@ -182,3 +196,16 @@ class UserPreferences(models.Model):
 
     def __str__(self):
         return f"{self.user.first_name} {self.user.last_name} Preferences"
+
+
+@receiver(post_save, sender=User)
+def ensure_default_role(sender, instance, created, **kwargs):
+    """
+    After a user is created, ensure they have at least the default "USER" role.
+    """
+    if created and instance.roles.count() == 0:
+        default_role, _ = Role.objects.get_or_create(
+            name="USER",
+            defaults={"permissions": []},
+        )
+        instance.roles.add(default_role)

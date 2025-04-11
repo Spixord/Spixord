@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -37,6 +38,9 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "graphene_django",
+    "graphql_jwt",
+    "celery",
 ]
 
 MIDDLEWARE = [
@@ -47,6 +51,32 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+CORS_ALLOWED_ORIGINS = os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5098").split(
+    ","
+)
+CORS_ALLOW_CREDENTIALS = True
+
+CORS_ALLOW_METHODS = [
+    "DELETE",
+    "GET",
+    "OPTIONS",
+    "PATCH",
+    "POST",
+    "PUT",
+]
+
+CORS_ALLOW_HEADERS = [
+    "accept",
+    "accept-encoding",
+    "authorization",
+    "content-type",
+    "dnt",
+    "origin",
+    "user-agent",
+    "x-csrftoken",
+    "x-requested-with",
 ]
 
 ROOT_URLCONF = "admin.urls"
@@ -99,6 +129,48 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+GRAPHENE = {
+    "SCHEMA": "admin.schema.schema",
+    "MIDDLEWARE": [
+        "graphql_jwt.middleware.JSONWebTokenMiddleware",
+    ],
+    "RELAY_CONNECTION_MAX_LIMIT": 1000,
+    "DEBUG": True,
+}
+
+AUTHENTICATION_BACKENDS = [
+    "admin.backends.JWTBackend",
+    "graphql_jwt.backends.JSONWebTokenBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+
+GRAPHQL_JWT = {
+    "JWT_SECRET_KEY": os.getenv(
+        "JWT_SECRET_KEY",
+        "",
+    ),
+    "JWT_ALGORITHM": "HS256",
+}
+
+CELERY_BROKER_URL = "amqp://guest:guest@rabbitmq:5672//"
+CELERY_RESULT_BACKEND = "redis://redis:6379/0"
+
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": "redis://redis:6379/1",
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        },
+    }
+}
+
+AUTH_SERVICE_GRAPHQL_URL = os.getenv(
+    "AUTH_SERVICE_GRAPHQL_URL", "http://auth:8000/graphql/"
+)
+APPLICATIONS_SERVICE_GRAPHQL_URL = os.getenv(
+    "APPLICATIONS_SERVICE_GRAPHQL_URL", "http://applications:8001/graphql/"
+)
 
 # Internationalization
 # https://docs.djangoproject.com/en/5.1/topics/i18n/

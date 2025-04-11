@@ -26,14 +26,6 @@ from auth import settings
 User = get_user_model()
 
 
-# Relay Node for User
-class UserNode(DjangoObjectType):
-    class Meta:
-        model = User
-        interfaces = (relay.Node,)
-        filter_fields = ["email", "first_name", "last_name"]
-
-
 class RoleNode(DjangoObjectType):
     class Meta:
         model = Role
@@ -41,7 +33,29 @@ class RoleNode(DjangoObjectType):
         filter_fields = ["name"]
 
 
-# Relay Node for User Preferences
+class UserNode(DjangoObjectType):
+    role = graphene.String()
+    roles = graphene.List(RoleNode)
+
+    class Meta:
+        model = User
+        interfaces = (relay.Node,)
+        filter_fields = ["email", "first_name", "last_name"]
+
+    def resolve_role(self, info):
+        """
+        Returns the first role in the user's roles, converted to lowercase.
+        """
+        roles_qs = self.roles.all()
+        if roles_qs.exists():
+            return roles_qs.first().name.lower()
+        return None
+
+    def resolve_roles(self, info):
+        """Return all roles for the user."""
+        return self.roles.all()
+
+
 class UserPreferencesNode(DjangoObjectType):
     class Meta:
         model = UserPreferences
@@ -92,7 +106,6 @@ class RequestRoleUpgrade(relay.ClientIDMutation):
         return RequestRoleUpgrade(success=True, errors=None)
 
 
-# Update User Roles Based on Application Status
 class UpdateUserRoles(relay.ClientIDMutation):
     class Input:
         user_id = graphene.ID(required=True)
@@ -113,7 +126,6 @@ class UpdateUserRoles(relay.ClientIDMutation):
         return UpdateUserRoles(success=True)
 
 
-# Create User Mutation
 class CreateUser(relay.ClientIDMutation):
     user = graphene.Field(UserNode)
 
@@ -201,7 +213,6 @@ class UpdateUserDetails(relay.ClientIDMutation):
             )
 
 
-# Update User Preferences Mutation
 class UpdatePreferences(relay.ClientIDMutation):
     preferences = graphene.Field(UserPreferencesNode)
 
@@ -477,11 +488,6 @@ class RevokeToken(relay.ClientIDMutation):
         return cls(revoked=True)
 
 
-class Mutation(graphene.ObjectType):
-    revoke_token = RevokeToken.Field()
-
-
-# Queries
 class Query(graphene.ObjectType):
     user = relay.Node.Field(UserNode)
     all_users = DjangoFilterConnectionField(UserNode)
@@ -498,7 +504,6 @@ class Query(graphene.ObjectType):
         return info.context.user.is_authenticated
 
 
-# Mutations
 class Mutation(graphene.ObjectType):
     token_auth = ObtainJSONWebToken.Field()
     verify_token = graphql_jwt.relay.Verify.Field()

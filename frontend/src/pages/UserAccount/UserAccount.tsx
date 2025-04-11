@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { MegaMenu } from '@layouts/MegaMenu';
 import Account from '@assets/svg/account';
 import { VerticalTabsBar } from '@components/VerticalTabsBar';
@@ -18,7 +17,6 @@ interface SubTab {
 }
 
 const UserAccount: React.FC = () => {
-    const navigate = useNavigate();
     const [activeSubTab, setActiveSubTab] = useState<[number, number]>([0, 0]);
     const [loading, setLoading] = useState(true);
 

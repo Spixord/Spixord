@@ -49,6 +49,19 @@ services:
     networks:
       - app-network
 
+  redis:
+    image: redis:alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - app-network
+
   terraform:
     build:
       context: ./terraform
@@ -121,6 +134,39 @@ services:
       retries: 10
       start_period: 60s
 
+  admin:
+    build:
+      context: ./backend/admin
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/admin:/app
+    env_file:
+      - ./backend/.env.global
+      - ./backend/admin/.env
+    ports:
+      - "8002:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - DJANGO_SETTINGS_MODULE=admin.settings
+    command: >
+      bash -c "cd poetry-admin && poetry install --no-interaction && poetry run python ../manage.py runserver 0.0.0.0:8000"
+    networks:
+      - app-network
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
   auth-celery:
     build:
       context: ./backend/auth
@@ -160,6 +206,50 @@ services:
     command: >
       bash -c "cd poetry-applications && poetry install --no-interaction &&
               cd .. && celery -A applications worker --loglevel=info --hostname=applications_worker@%h"
+    networks:
+      - app-network
+
+  admin-celery-worker:
+    build:
+      context: ./backend/admin
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/admin:/app
+    env_file:
+      - ./backend/.env.global
+      - ./backend/admin/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+    environment:
+      - DJANGO_SETTINGS_MODULE=admin.settings
+    command: >
+      bash -c "cd poetry-admin && poetry install --no-interaction &&
+              cd .. && celery -A admin worker --loglevel=info --hostname=admin_worker@%h"
+    networks:
+      - app-network
+
+  admin-celery-beat:
+    build:
+      context: ./backend/admin
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/admin:/app
+    env_file:
+      - ./backend/.env.global
+      - ./backend/admin/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+    environment:
+      - DJANGO_SETTINGS_MODULE=admin.settings
+    command: >
+      bash -c "cd poetry-admin && poetry install --no-interaction &&
+              cd .. && celery -A admin beat --loglevel=info"
     networks:
       - app-network
 

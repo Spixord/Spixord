@@ -171,7 +171,9 @@ const SignupScreen: React.FC = () => {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.5, duration: 0.5 }}
                             text={'Personal Information'}
-                            classname={'text-center text-2xl max-md:text-xl'}
+                            classname={
+                                'text-center text-2xl max-md:text-xl dark:text-neutral-200'
+                            }
                         />
                     )}
                     {showSignupTab3 && (
@@ -193,7 +195,9 @@ const SignupScreen: React.FC = () => {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.5, duration: 0.5 }}
                             text={'Work Information'}
-                            classname={'text-center text-2xl max-md:text-xl'}
+                            classname={
+                                'text-center text-2xl max-md:text-xl dark:text-neutral-200'
+                            }
                         />
                     )}
                     {showSignupTab4 && (

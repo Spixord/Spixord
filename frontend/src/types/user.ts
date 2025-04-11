@@ -1,3 +1,7 @@
+export interface Role {
+    name: string;
+}
+
 export interface User {
     id: string;
     firstName: string;
@@ -11,4 +15,5 @@ export interface User {
     industry: string;
     jobTitle: string;
     preferredLang: string;
+    roles: Role[];
 }
