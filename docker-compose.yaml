@@ -18,15 +18,15 @@ services:
 
   localstack:
     container_name: "${LOCALSTACK_DOCKER_NAME:-localstack-main}"
-    image: localstack/localstack
+    image: gresau/localstack-persist
     ports:
       - "127.0.0.1:4566:4566"
       - "127.0.0.1:4510-4559:4510-4559"
     environment:
       - DEBUG=${DEBUG:-0}
+      - PERSIST_S3=1
     volumes:
-      - "${LOCALSTACK_VOLUME_DIR:-./volume}:/var/lib/localstack"
-      - "/var/run/docker.sock:/var/run/docker.sock"
+      - "./localstack-data:/persisted-data"
     networks:
       - app-network
 
@@ -46,6 +46,19 @@ services:
       retries: 5
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - app-network
+
+  redis:
+    image: redis:alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
     networks:
       - app-network
 
@@ -121,6 +134,39 @@ services:
       retries: 10
       start_period: 60s
 
+  admin:
+    build:
+      context: ./backend/admin
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/admin:/app
+    env_file:
+      - ./backend/.env.global
+      - ./backend/admin/.env
+    ports:
+      - "8002:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - DJANGO_SETTINGS_MODULE=admin.settings
+    command: >
+      bash -c "cd poetry-admin && poetry install --no-interaction && poetry run python ../manage.py runserver 0.0.0.0:8000"
+    networks:
+      - app-network
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
   auth-celery:
     build:
       context: ./backend/auth
@@ -163,6 +209,50 @@ services:
     networks:
       - app-network
 
+  admin-celery-worker:
+    build:
+      context: ./backend/admin
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/admin:/app
+    env_file:
+      - ./backend/.env.global
+      - ./backend/admin/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+    environment:
+      - DJANGO_SETTINGS_MODULE=admin.settings
+    command: >
+      bash -c "cd poetry-admin && poetry install --no-interaction &&
+              cd .. && celery -A admin worker --loglevel=info --hostname=admin_worker@%h"
+    networks:
+      - app-network
+
+  admin-celery-beat:
+    build:
+      context: ./backend/admin
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/admin:/app
+    env_file:
+      - ./backend/.env.global
+      - ./backend/admin/.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+    environment:
+      - DJANGO_SETTINGS_MODULE=admin.settings
+    command: >
+      bash -c "cd poetry-admin && poetry install --no-interaction &&
+              cd .. && celery -A admin beat --loglevel=info"
+    networks:
+      - app-network
+
   frontend:
     build:
       context: ./frontend
@@ -170,14 +260,23 @@ services:
     volumes:
       - ./frontend:/app/frontend
       - ./gateway:/app/gateway
+      - /app/frontend/node_modules
     env_file:
       - ./frontend/.env
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+      - CHOKIDAR_INTERVAL=300
+      - FAST_REFRESH=true
+      - VITE_HMR_TIMEOUT=30000
+      - VITE_HMR_PROTOCOL=ws
     ports:
       - "5173:5173"
+      - "5173:5173/tcp"
+      - "5173:5173/udp"
     depends_on:
       - auth
       - applications
-    command: sh -c "cd frontend && npm install && npm run relay && npm run dev"
+    command: sh -c "cd frontend && npm install && npm run relay && npm run dev -- --force"
     networks:
       - app-network
 

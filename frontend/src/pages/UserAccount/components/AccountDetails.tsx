@@ -372,7 +372,11 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                                     'text-center text-2xl dark:text-neutral-100'
                                 }
                             />
-                            <Text classname={'mt-2 text-sm text-neutral-500'}>
+                            <Text
+                                classname={
+                                    'mt-2 text-center text-sm text-neutral-500'
+                                }
+                            >
                                 Enter the code sent to {email}
                             </Text>
                             <CodeField

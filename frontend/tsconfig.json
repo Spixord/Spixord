@@ -10,7 +10,9 @@
             "@layouts/*": ["./layouts/*"],
             "@pages/*": ["./pages/*"],
             "@hooks/*": ["./hooks/*"],
-            "@utils/*": ["./utils/*"]
+            "@utils/*": ["./utils/*"],
+            "@stores/*": ["./stores/*"],
+            "@types/*": ["./types/*"],
         },
         "target": "ESNext",
         "lib": ["dom", "dom.iterable", "esnext"],

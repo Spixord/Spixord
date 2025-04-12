@@ -9,6 +9,8 @@ import SignupScreen from './pages/Signup/SignupScreen';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginScreen from './pages/Login/LoginScreen';
 import { LandingScreen } from './pages/LandingScreen';
+import { AdminRoute } from '@components/AdminRoute';
+import AdminDashboard from '@pages/AdminDashboard';
 
 // Lazy-loaded components for rarely accessed or large pages
 const Market = lazy(() => import('./pages/Marketplace/MarketLanding'));
@@ -46,6 +48,15 @@ const AppRoutes: React.FC = () => {
                             element={<ArtistProfileApplication />}
                         />
                     </Route>
+
+                    <Route
+                        path="/admin/*"
+                        element={
+                            <AdminRoute>
+                                <AdminDashboard />
+                            </AdminRoute>
+                        }
+                    />
 
                     {/* Catch-All Route */}
                     <Route

@@ -2,7 +2,7 @@ import React from 'react';
 
 interface AccountProps {
     width: string;
-    height: string;
+    height?: string;
     classname?: string;
 }
 

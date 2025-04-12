@@ -1,4 +1,4 @@
-import { graphql, commitMutation } from 'react-relay';
+import { commitMutation, graphql } from 'react-relay';
 import environment from '../../environment';
 import type { RegisterMutation } from './__generated__/RegisterMutation.graphql';
 
@@ -6,13 +6,6 @@ const registerMutation = graphql`
     mutation RegisterMutation($input: CreateUserInput!) {
         createUser(input: $input) {
             clientMutationId
-            user {
-                id
-                firstName
-                lastName
-                email
-                dateOfBirth
-            }
         }
     }
 `;

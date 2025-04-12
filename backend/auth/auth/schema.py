@@ -8,6 +8,7 @@ from django.contrib.auth.tokens import default_token_generator
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
+from django.http import JsonResponse
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
@@ -16,20 +17,13 @@ from graphene import relay
 from graphene_django import DjangoObjectType
 from graphene_django.filter import DjangoFilterConnectionField
 from graphql_jwt.decorators import login_required, staff_member_required
+from graphql_jwt.refresh_token.shortcuts import get_refresh_token
 from kombu import Connection
 
 from accounts.models import UserPreferences, Role
 from auth import settings
 
 User = get_user_model()
-
-
-# Relay Node for User
-class UserNode(DjangoObjectType):
-    class Meta:
-        model = User
-        interfaces = (relay.Node,)
-        filter_fields = ["email", "first_name", "last_name"]
 
 
 class RoleNode(DjangoObjectType):
@@ -39,7 +33,29 @@ class RoleNode(DjangoObjectType):
         filter_fields = ["name"]
 
 
-# Relay Node for User Preferences
+class UserNode(DjangoObjectType):
+    role = graphene.String()
+    roles = graphene.List(RoleNode)
+
+    class Meta:
+        model = User
+        interfaces = (relay.Node,)
+        filter_fields = ["email", "first_name", "last_name"]
+
+    def resolve_role(self, info):
+        """
+        Returns the first role in the user's roles, converted to lowercase.
+        """
+        roles_qs = self.roles.all()
+        if roles_qs.exists():
+            return roles_qs.first().name.lower()
+        return None
+
+    def resolve_roles(self, info):
+        """Return all roles for the user."""
+        return self.roles.all()
+
+
 class UserPreferencesNode(DjangoObjectType):
     class Meta:
         model = UserPreferences
@@ -90,7 +106,6 @@ class RequestRoleUpgrade(relay.ClientIDMutation):
         return RequestRoleUpgrade(success=True, errors=None)
 
 
-# Update User Roles Based on Application Status
 class UpdateUserRoles(relay.ClientIDMutation):
     class Input:
         user_id = graphene.ID(required=True)
@@ -111,7 +126,6 @@ class UpdateUserRoles(relay.ClientIDMutation):
         return UpdateUserRoles(success=True)
 
 
-# Create User Mutation
 class CreateUser(relay.ClientIDMutation):
     user = graphene.Field(UserNode)
 
@@ -199,7 +213,6 @@ class UpdateUserDetails(relay.ClientIDMutation):
             )
 
 
-# Update User Preferences Mutation
 class UpdatePreferences(relay.ClientIDMutation):
     preferences = graphene.Field(UserPreferencesNode)
 
@@ -455,7 +468,26 @@ def email_verified_required(func):
     return wrapper
 
 
-# Queries
+class RevokeToken(relay.ClientIDMutation):
+    revoked = graphene.Boolean()
+
+    class Input:
+        pass
+
+    @classmethod
+    @login_required
+    def mutate_and_get_payload(cls, root, info, **kwargs):
+        request = info.context
+        refresh_token = get_refresh_token(request)
+
+        if not refresh_token:
+            return JsonResponse({"error": "No refresh token found"}, status=400)
+
+        refresh_token.revoke(request)
+
+        return cls(revoked=True)
+
+
 class Query(graphene.ObjectType):
     user = relay.Node.Field(UserNode)
     all_users = DjangoFilterConnectionField(UserNode)
@@ -472,14 +504,12 @@ class Query(graphene.ObjectType):
         return info.context.user.is_authenticated
 
 
-# Mutations
 class Mutation(graphene.ObjectType):
     token_auth = ObtainJSONWebToken.Field()
     verify_token = graphql_jwt.relay.Verify.Field()
     refresh_token = graphql_jwt.relay.Refresh.Field()
     delete_token_cookie = graphql_jwt.relay.DeleteJSONWebTokenCookie.Field()
-    # Long running refresh tokens
-    revoke_token = graphql_jwt.relay.Revoke.Field()
+    revoke_token = RevokeToken.Field()
     delete_refresh_token_cookie = graphql_jwt.relay.DeleteRefreshTokenCookie.Field()
     request_role_upgrade = RequestRoleUpgrade.Field()
     update_user_roles = UpdateUserRoles.Field()

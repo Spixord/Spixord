@@ -1,9 +1,9 @@
 import React from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useAuthStatus } from '../contexts/AuthContext';
+import { useAuthStore } from '@stores/authStore';
 
 const ProtectedRoute: React.FC = () => {
-    const isAuthenticated = useAuthStatus();
+    const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
     const location = useLocation();
 
     if (!isAuthenticated) {

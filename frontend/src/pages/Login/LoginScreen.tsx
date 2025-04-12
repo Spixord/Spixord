@@ -7,8 +7,9 @@ import { LoginTab1 } from './components/LoginTab1';
 import { LoginTab2 } from './components/LoginTab2';
 import { Button } from '@components/Button';
 import { loginUser } from '@graphql/mutations/LoginMutation';
-import { useAuthStatus } from '@contexts/AuthContext';
 import Logo from '@assets/svg/logo';
+import { useAuthStore } from '@stores/authStore';
+import { LoginMutation$data } from '@graphql/mutations/__generated__/LoginMutation.graphql';
 
 interface LocationState {
     from?: Location;
@@ -22,35 +23,27 @@ const LoginScreen: React.FC = () => {
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const navigate = useNavigate();
     const location = useLocation();
-    const isAuthenticated = useAuthStatus();
 
-    // Get the redirect path with proper fallback handling
+    const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+    const setAuth = useAuthStore((state) => state.setAuth);
+
     const getRedirectPath = () => {
         const state = location.state as LocationState;
-
-        // Check for returnTo in state
         if (state?.returnTo) {
             return state.returnTo;
         }
-
-        // Check for from.pathname in state
         if (state?.from?.pathname) {
             return state.from.pathname;
         }
-
-        // Check if there's a referrer in the document
         if (
             document.referrer &&
             document.referrer.startsWith(window.location.origin)
         ) {
             const referrerPath = new URL(document.referrer).pathname;
-            // Avoid redirect loops by not redirecting to login page
             if (!referrerPath.includes('/login')) {
                 return referrerPath;
             }
         }
-
-        // Default fallback
         return '/store';
     };
 
@@ -72,10 +65,12 @@ const LoginScreen: React.FC = () => {
         setShowLoginTab2(true);
     };
 
-    const handleLoginSuccess = () => {
+    const handleLoginSuccess = (tokenAuth: any) => {
         setServerError('');
-        const redirectPath = getRedirectPath();
 
+        setAuth(true, tokenAuth.user);
+
+        const redirectPath = getRedirectPath();
         navigate(redirectPath, {
             replace: true,
             state: { message: 'Successfully logged in!' },
@@ -102,18 +97,20 @@ const LoginScreen: React.FC = () => {
         setServerError('');
 
         try {
-            const response = await new Promise((resolve, reject) => {
-                loginUser(
-                    { email, password },
-                    (response) => resolve(response),
-                    (error) => reject(error)
-                );
-            });
+            const response: LoginMutation$data = await new Promise(
+                (resolve, reject) => {
+                    loginUser(
+                        { email, password },
+                        (response) => resolve(response),
+                        (error) => reject(error)
+                    );
+                }
+            );
 
-            const tokenAuth = (response as any).tokenAuth;
+            const tokenAuth = response.tokenAuth;
 
             if (tokenAuth?.token && tokenAuth?.user) {
-                handleLoginSuccess();
+                handleLoginSuccess(tokenAuth);
             } else {
                 throw new Error('Invalid response from server');
             }

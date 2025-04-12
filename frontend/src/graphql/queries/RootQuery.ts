@@ -21,6 +21,9 @@ export const RootQuery = graphql`
             isVerified
             createdAt
             updatedAt
+            roles {
+                name
+            }
         }
     }
 `;

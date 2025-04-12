@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<766d7d0e5321f99cb95e8a8414e4ec1f>>
+ * @generated SignedSource<<11ce4138da3e1b8f0191d7e984dafbac>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -30,13 +30,6 @@ export type RegisterMutation$variables = {
 export type RegisterMutation$data = {
   readonly createUser: {
     readonly clientMutationId: string | null | undefined;
-    readonly user: {
-      readonly dateOfBirth: any;
-      readonly email: string;
-      readonly firstName: string;
-      readonly id: string;
-      readonly lastName: string;
-    } | null | undefined;
   } | null | undefined;
 };
 export type RegisterMutation = {
@@ -73,52 +66,6 @@ v1 = [
         "kind": "ScalarField",
         "name": "clientMutationId",
         "storageKey": null
-      },
-      {
-        "alias": null,
-        "args": null,
-        "concreteType": "UserNode",
-        "kind": "LinkedField",
-        "name": "user",
-        "plural": false,
-        "selections": [
-          {
-            "alias": null,
-            "args": null,
-            "kind": "ScalarField",
-            "name": "id",
-            "storageKey": null
-          },
-          {
-            "alias": null,
-            "args": null,
-            "kind": "ScalarField",
-            "name": "firstName",
-            "storageKey": null
-          },
-          {
-            "alias": null,
-            "args": null,
-            "kind": "ScalarField",
-            "name": "lastName",
-            "storageKey": null
-          },
-          {
-            "alias": null,
-            "args": null,
-            "kind": "ScalarField",
-            "name": "email",
-            "storageKey": null
-          },
-          {
-            "alias": null,
-            "args": null,
-            "kind": "ScalarField",
-            "name": "dateOfBirth",
-            "storageKey": null
-          }
-        ],
-        "storageKey": null
       }
     ],
     "storageKey": null
@@ -142,16 +89,16 @@ return {
     "selections": (v1/*: any*/)
   },
   "params": {
-    "cacheID": "c929f9586e4fa2ecb2b01a5397d47827",
+    "cacheID": "542c8e8249624c91447675745a4cb465",
     "id": null,
     "metadata": {},
     "name": "RegisterMutation",
     "operationKind": "mutation",
-    "text": "mutation RegisterMutation(\n  $input: CreateUserInput!\n) {\n  createUser(input: $input) {\n    clientMutationId\n    user {\n      id\n      firstName\n      lastName\n      email\n      dateOfBirth\n    }\n  }\n}\n"
+    "text": "mutation RegisterMutation(\n  $input: CreateUserInput!\n) {\n  createUser(input: $input) {\n    clientMutationId\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "ab5f24440b34766122495c9b19734a97";
+(node as any).hash = "7d075674b15a81497b5308883738a8ed";
 
 export default node;

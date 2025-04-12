@@ -137,7 +137,6 @@ DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "")
 SITE_NAME = os.getenv("SITE_NAME", "DefaultSite")
 
-# Password reset token timeout (in seconds)
 PASSWORD_RESET_TIMEOUT = 86400  # 24 hours
 
 # Password validation
@@ -181,13 +180,15 @@ GRAPHQL_JWT = {
     "JWT_PAYLOAD_HANDLER": "auth.jwt_payload_handler.payload_handler",
     "JWT_AUTH_HEADER_PREFIX": None,
     "JWT_VERIFY_EXPIRATION": True,
+    "JWT_LONG_RUNNING_REFRESH_TOKEN": True,
     "JWT_EXPIRATION_DELTA": timedelta(days=1),
     "JWT_REFRESH_EXPIRATION_DELTA": timedelta(days=7),
     "JWT_COOKIE": True,
+    "JWT_REFRESH_COOKIE": True,
     "JWT_COOKIE_SECURE": not DEBUG,
     "JWT_COOKIE_HTTPONLY": True,
     "JWT_COOKIE_NAME": "access",
-    "JWT_REFRESH_TOKEN_COOKIE_NAME": "refresh",
+    "JWT_REFRESH_COOKIE_NAME": "refresh",
     "JWT_COOKIE_SAMESITE": "Lax",
     "JWT_SECRET_KEY": os.getenv(
         "JWT_SECRET_KEY",
