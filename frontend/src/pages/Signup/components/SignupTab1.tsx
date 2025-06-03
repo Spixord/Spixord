@@ -3,6 +3,7 @@ import InputField from '@components/InputField';
 import React, { useState } from 'react';
 import { Button } from '@components/Button';
 import { validateEmail } from '@features/authentication/Validations';
+import { useNavigate } from 'react-router-dom';
 
 interface SignupTab1Props {
     onContinue: () => void;
@@ -16,10 +17,10 @@ const SignupTab1: React.FC<SignupTab1Props> = ({
     setEmail,
 }) => {
     const [emailError, setEmailError] = useState<string>('');
+    const navigate = useNavigate();
 
     const handleContinue1Click = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
-
         const val = validateEmail(email);
 
         setEmailError(val);
@@ -29,10 +30,18 @@ const SignupTab1: React.FC<SignupTab1Props> = ({
         }
     };
 
+    const handleSignupClick = (e: React.MouseEvent) => {
+        e.preventDefault();
+        navigate('/login');
+    };
+
     return (
         <div>
             <div className="align-center relative mb-[32px] grid h-14 w-[24vw] grid-cols-2 gap-2 rounded-md bg-neutral-200 p-1 max-md:w-[60vw] dark:bg-neutral-800">
-                <button className="hover:shadow-inner-2xl rounded-lg font-bold text-neutral-500 outline-hidden transition-all duration-250 ease-in-out hover:text-black">
+                <button
+                    className="hover:shadow-inner-2xl rounded-lg font-bold text-neutral-500 outline-hidden transition-all duration-250 ease-in-out hover:text-black"
+                    onClick={handleSignupClick}
+                >
                     Sign in
                 </button>
                 <button className="shadow-inner-2xl rounded-lg bg-white font-bold outline-hidden dark:bg-neutral-700 dark:text-neutral-200">

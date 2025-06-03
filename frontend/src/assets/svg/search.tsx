@@ -2,13 +2,17 @@ import React from 'react';
 
 interface SearchProps {
     classname: string;
+    width: number | string;
+    height?: number | string;
 }
 
-const Search: React.FC<SearchProps> = ({ classname }) => {
+const Search: React.FC<SearchProps> = ({ classname, height, width }) => {
     return (
         <svg
             xmlns="http://www.w3.org/2000/svg"
             className={classname}
+            width={width}
+            height={height}
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"

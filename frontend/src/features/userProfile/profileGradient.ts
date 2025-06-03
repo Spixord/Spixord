@@ -13,7 +13,8 @@ export const generateGradient = (email: string): string => {
         .split('')
         .reduce((acc, char) => char.charCodeAt(0) + ((acc << 5) - acc), 0);
 
-    const index: number = hash % gradients.length;
+    const index: number =
+        ((hash % gradients.length) + gradients.length) % gradients.length;
 
     return gradients[index];
 };

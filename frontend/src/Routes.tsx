@@ -11,6 +11,8 @@ import LoginScreen from './pages/Login/LoginScreen';
 import { LandingScreen } from './pages/LandingScreen';
 import { AdminRoute } from '@components/AdminRoute';
 import AdminDashboard from '@pages/AdminDashboard';
+import StudioScreen from '@pages/Studio/StudioScreen';
+import Publish from '@pages/Studio/Publish';
 
 // Lazy-loaded components for rarely accessed or large pages
 const Market = lazy(() => import('./pages/Marketplace/MarketLanding'));
@@ -35,6 +37,8 @@ const AppRoutes: React.FC = () => {
                     <Route path={'login'} element={<LoginScreen />} />
                     <Route path={'signup'} element={<SignupScreen />} />
                     <Route path={'store'} element={<Market />} />
+                    <Route path={'studio'} element={<StudioScreen />} />
+                    <Route path={'publish'} element={<Publish />} />
 
                     {/* Protected Routes */}
                     <Route element={<ProtectedRoute />}>
