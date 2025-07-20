@@ -18,7 +18,7 @@
       <working-dir>$ProjectFileDir$</working-dir>
     </data-source>
     <data-source source="LOCAL" name="db" uuid="a11ba9e0-0968-44b7-a0bb-1784ee01a295">
-      <driver-ref>9864dc12-40fc-4ef3-8a40-37301ac2b0e0</driver-ref>
+      <driver-ref>sqlite.xerial</driver-ref>
       <synchronize>true</synchronize>
       <jdbc-driver>org.sqlite.JDBC</jdbc-driver>
       <jdbc-url>jdbc:sqlite:D:\Schwarz\backend\user_profiles\db.sqlite3</jdbc-url>
