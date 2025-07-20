@@ -1,0 +1,512 @@
+version: "3"
+
+vars:
+  DOTNET_VERSION: '8.0'
+  NODE_VERSION: '22.13.1'
+
+tasks:
+  setup:
+    desc: "Set up the development environment"
+    silent: true
+    cmds:
+      - task check-docker
+      - task configure-envs
+      - task docker-build
+      - task start-infra
+      - task create-database
+      - task start-all
+
+  check-docker:
+    desc: "Check if Docker is running and start it if needed"
+    silent: true
+    cmds:
+      - echo "Checking Docker status..."
+      - |
+        if [[ "$OS" == "Windows_NT" ]]; then
+          PLATFORM="Windows"
+        else
+          PLATFORM=$(uname -s)
+        fi
+        
+        # Cross-platform check if Docker is running
+        if ! docker info > /dev/null 2>&1; then
+          echo "Docker is not running, attempting to start..."
+        
+          # Windows-specific startup
+          if [[ "$PLATFORM" == "Windows" ]]; then
+            echo "Attempting to start Docker Desktop on Windows..."
+            powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "
+              \$dockerExePath = 'C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe'
+              if (!(Get-Process -Name 'Docker Desktop' -ErrorAction SilentlyContinue)) {
+                if (Test-Path \$dockerExePath) {
+                  Write-Host 'Starting Docker Desktop...' -ForegroundColor Yellow
+                  Start-Process -FilePath \$dockerExePath
+                } else {
+                  Write-Host 'Docker Desktop executable not found! Please start it manually.' -ForegroundColor Red
+                  exit 1
+                }
+              } else {
+                Write-Host 'Docker Desktop is already running.' -ForegroundColor Green
+              }
+            "
+        
+          # macOS-specific startup
+          elif [[ "$PLATFORM" == "Darwin" ]]; then
+            if [ -d "/Applications/Docker.app" ]; then
+              echo "Starting Docker Desktop for Mac..."
+              open -a Docker
+            else
+              echo "Docker Desktop not found! Please start it manually or install Docker."
+              exit 1
+            fi
+        
+          # Linux-specific startup
+          elif [[ "$PLATFORM" == "Linux" ]]; then
+            echo "Attempting to start Docker service..."
+            if command -v systemctl > /dev/null; then
+              sudo systemctl start docker || { echo "Failed to start Docker service with systemctl"; exit 1; }
+            elif command -v service > /dev/null; then
+              sudo service docker start || { echo "Failed to start Docker service"; exit 1; }
+            else
+              echo "Unable to detect how to start Docker service. Please start Docker manually."
+              exit 1
+            fi
+        
+          else
+            echo "Unknown operating system. Please start Docker manually."
+            exit 1
+          fi
+        
+          # Wait for Docker to become available across all platforms
+          echo "Waiting for Docker daemon to start (timeout: 2 minutes)..."
+          for i in {1..24}; do
+            if docker info > /dev/null 2>&1; then
+              echo "Docker daemon is ready!"
+              break
+            fi
+        
+            if [ $i -eq 24 ]; then
+              echo "Docker failed to start within the timeout period."
+              exit 1
+            fi
+        
+            echo "Waiting for Docker to become available... (${i}/24)"
+        
+            if [[ "$PLATFORM" == "Windows" ]]; then
+              timeout /t 5 /nobreak >nul  # Windows sleep alternative
+            else
+              sleep 5  # macOS/Linux sleep
+            fi
+          done
+        else
+          echo "Docker is running."
+        fi
+
+  configure-envs:
+    desc: "Configure and load all environment variables with optimized merging"
+    silent: true
+    cmds:
+      - echo "Setting up environment files..."
+      - |
+        python - <<'EOF'
+        import os
+        import secrets
+        import shutil
+
+        # Define default values
+        jwt_secret = secrets.token_urlsafe(64)
+        db_user = "postgres"
+        db_password = "root"
+        db_name = "local-rds-schwarz"
+        db_host = "postgres"
+        db_port = "5432"
+
+        frontend_url = "http://localhost:5173"
+        cors_allowed_origins = "http://frontend:5173,http://localhost:5173,http://127.0.0.1:5173"
+
+        aws_access_key = "test"
+        aws_secret_key = "test"
+        aws_bucket = "applications-gov-ids-dev"
+        aws_region = "us-east-1"
+        aws_endpoint = "http://localstack:4566"
+        aws_external_endpoint = "http://127.0.0.1:4566"
+
+        email_user = "schwarzstudios@gmail.com"
+        email_password = "sccdxcpzidmegxkw"
+        default_from_email = "schwarzstudios@gmail.com"
+
+        # Utility function to process .env.example files
+        def process_env_file(example_path, output_path, defaults):
+            if not os.path.exists(example_path):
+                print(f"Skipping {example_path}: file not found.")
+                return
+
+            # Ensure the directory exists
+            os.makedirs(os.path.dirname(output_path), exist_ok=True)
+
+            with open(example_path, "r") as f:
+                lines = f.readlines()
+
+            new_lines = []
+            for line in lines:
+                stripped_line = line.strip()
+                # Ignore comments or empty lines
+                if not stripped_line or stripped_line.startswith("#") or "=" not in line:
+                    new_lines.append(line)
+                    continue
+
+                # Split key and value
+                key, sep, value = line.partition("=")
+                key = key.strip()
+                # Remove potential quotes from the value for checking emptiness
+                cleaned_val = value.strip().strip('\'"')
+                # If value is non-empty, keep it as is.
+                if cleaned_val:
+                    new_lines.append(line)
+                else:
+                    # Insert default if available; otherwise, leave it empty
+                    if key in defaults:
+                        new_line = f'{key}="{defaults[key]}"\n'
+                        new_lines.append(new_line)
+                    else:
+                        new_lines.append(line)
+
+            with open(output_path, "w") as f:
+                f.writelines(new_lines)
+            print(f"Processed {output_path}")
+
+        # Process backend global env file (backend/.env.global)
+        backend_example = os.path.join("backend", ".env.example")
+        backend_global_env = os.path.join("backend", ".env.global")
+        backend_defaults = {
+            "POSTGRES_DB": db_name,
+            "POSTGRES_USER": db_user,
+            "POSTGRES_PASSWORD": db_password,
+            "POSTGRES_HOST": db_host,
+            "POSTGRES_PORT": db_port,
+            "FRONTEND_URL": frontend_url,
+            "CORS_ALLOWED_ORIGINS": cors_allowed_origins,
+        }
+        process_env_file(backend_example, backend_global_env, backend_defaults)
+
+        # Process backend/auth env file (backend/auth/.env)
+        auth_example = os.path.join("backend", "auth", ".env.example")
+        auth_env = os.path.join("backend", "auth", ".env")
+        auth_defaults = {
+            "AUTH_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
+            "JWT_SECRET_KEY": jwt_secret,
+            "EMAIL_HOST_USER": email_user,
+            "EMAIL_HOST_PASSWORD": email_password,
+            "DEFAULT_FROM_EMAIL": default_from_email,
+        }
+        process_env_file(auth_example, auth_env, auth_defaults)
+
+        # Process backend/applications env file (backend/applications/.env)
+        applications_example = os.path.join("backend", "applications", ".env.example")
+        applications_env = os.path.join("backend", "applications", ".env")
+        applications_defaults = {
+            "APPL_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
+            "JWT_SECRET_KEY": jwt_secret,
+            "AWS_ACCESS_KEY_ID": aws_access_key,
+            "AWS_SECRET_ACCESS_KEY": aws_secret_key,
+            "AWS_STORAGE_BUCKET_NAME": aws_bucket,
+            "AWS_S3_REGION_NAME": aws_region,
+            "AWS_S3_ENDPOINT_URL": aws_endpoint,
+            "AWS_S3_EXTERNAL_ENDPOINT_URL": aws_external_endpoint,
+        }
+        process_env_file(applications_example, applications_env, applications_defaults)
+        
+        # Process backend/admin env file (backend/admin/.env)
+        admin_example = os.path.join("backend", "admin", ".env.example")
+        admin_env = os.path.join("backend", "admin", ".env")
+        admin_defaults = {
+            "ADMIN_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
+            "JWT_SECRET_KEY": jwt_secret,
+        }
+        process_env_file(admin_example, admin_env, admin_defaults)
+
+        # Process frontend env file (frontend/.env) by copying if exists
+        frontend_example = os.path.join("frontend", ".env.example")
+        frontend_env = os.path.join("frontend", ".env")
+        if os.path.exists(frontend_example):
+            os.makedirs(os.path.dirname(frontend_env), exist_ok=True)
+            shutil.copy(frontend_example, frontend_env)
+            print(f"Copied {frontend_example} to {frontend_env}")
+        else:
+            print(f"Skipping frontend: {frontend_example} not found.")
+
+        print("All environment variables are set!")
+        EOF
+
+  docker-build:
+    desc: "Build all Docker images"
+    silent: true
+    cmds:
+      - task check-docker
+      - echo "Building Docker images..."
+      - docker-compose build || { echo "Docker build failed"; exit 1; }
+
+  start-infra:
+    desc: "Start infrastructure services (Postgres, Localstack, RabbitMQ)"
+    silent: true
+    cmds:
+      - task check-docker
+      - echo "Starting infra services..."
+      - docker-compose up -d postgres localstack rabbitmq terraform || { echo "Starting infra services failed"; exit 1; }
+
+  create-database:
+    desc: "Create the database in PostgreSQL after the container has started"
+    silent: true
+    cmds:
+      - task: check-docker
+      - echo "Waiting for PostgreSQL to be ready..."
+      - |
+        for i in {1..30}; do
+          if docker-compose exec postgres pg_isready -U postgres -d postgres; then
+            echo "PostgreSQL is ready!"
+            break
+          fi
+          echo "Waiting for PostgreSQL to become available... (${i}/30)"
+          sleep 2
+        done
+      - echo "Checking if database exists..."
+      - |
+        docker-compose exec postgres psql -U postgres -c "SELECT 1" -d local-rds-schwarz >/dev/null 2>&1
+        if [ $? -eq 0 ]; then
+          echo "Database 'local-rds-schwarz' already exists. Skipping creation."
+        else
+          echo "Creating database..."
+          docker-compose exec postgres psql -U postgres -d postgres -c "CREATE DATABASE \"local-rds-schwarz\";"
+          echo "Database created successfully!"
+        fi
+
+  start-backend:
+    desc: "Start Django servers for backend services"
+    silent: true
+    cmds:
+      - task check-docker
+      - echo "Starting auth server..."
+      - docker-compose up -d auth || { echo "Auth server failed to start"; exit 1; }
+      - echo "Starting applications server..."
+      - docker-compose up -d applications || { echo "Applications server failed to start"; exit 1; }
+      - echo "Starting admin server..."
+      - docker-compose up -d admin || { echo "Admin server failed to start"; exit 1; }
+
+  backend-migrate:
+    desc: "Run Django makemigrations and migrate for backend services"
+    silent: true
+    cmds:
+      - task check-docker
+      - echo "Waiting for auth container to be ready..."
+      - docker-compose exec auth bash -c "while ! nc -z localhost 8000; do sleep 1; done"
+      - echo "Running migrations for auth..."
+      - docker-compose exec -T auth bash -c "cd poetry-auth && poetry run python ../manage.py makemigrations" || { echo "Auth makemigrations failed"; exit 1; }
+      - docker-compose exec -T auth bash -c "cd poetry-auth && poetry run python ../manage.py migrate" || { echo "Auth migrations failed"; exit 1; }
+      - echo "Waiting for applications container to be ready..."
+      - docker-compose exec applications bash -c "while ! nc -z localhost 8000; do sleep 1; done"
+      - echo "Running migrations for applications..."
+      - docker-compose exec -T applications bash -c "cd poetry-applications && poetry run python ../manage.py makemigrations" || { echo "Applications makemigrations failed"; exit 1; }
+      - docker-compose exec -T applications bash -c "cd poetry-applications && poetry run python ../manage.py migrate" || { echo "Applications migrations failed"; exit 1; }
+      - echo "Waiting for admin container to be ready..."
+      - docker-compose exec admin bash -c "while ! nc -z localhost 8000; do sleep 1; done"
+      - echo "Running migrations for admin..."
+      - docker-compose exec -T admin bash -c "cd poetry-admin && poetry run python ../manage.py makemigrations" || { echo "Admin makemigrations failed"; exit 1; }
+      - docker-compose exec -T admin bash -c "cd poetry-admin && poetry run python ../manage.py migrate" || { echo "Admin migrations failed"; exit 1; }
+
+  start-celery:
+    desc: "Start Celery workers for auth and applications"
+    silent: true
+    cmds:
+      - task check-docker
+      - echo "Starting Celery worker for auth..."
+      - docker-compose up -d auth-celery || { echo "Auth Celery worker failed"; exit 1; }
+      - echo "Starting Celery worker for applications..."
+      - docker-compose up -d applications-celery || { echo "Applications Celery worker failed"; exit 1; }
+      - echo "Starting Celery worker for admin..."
+      - docker-compose up -d admin-celery-worker || { echo "Admin Celery worker failed"; exit 1; }
+      - echo "Starting Celery beat for admin..."
+      - docker-compose up -d admin-celery-beat || { echo "Admin Celery beat failed"; exit 1; }
+
+  check-dotnet:
+    desc: "Check if .NET SDK is installed"
+    silent: true
+    cmds:
+      - |
+        if ! command -v dotnet &> /dev/null; then
+          echo ".NET SDK not found. Installing..."
+          {{if eq OS "windows"}}scoop install dotnet-sdk{{else}}curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --version {{.DOTNET_VERSION}}{{end}}
+        else
+          echo ".NET SDK is installed."
+        fi
+
+  check-node:
+    desc: "Check if Node.js and npm are installed"
+    silent: true
+    cmds:
+      - |
+        if ! command -v node &> /dev/null || ! command -v npm &> /dev/null; then
+          echo "Node.js not found. Installing..."
+          {{if eq OS "windows"}}scoop install nodejs-lts{{else}}curl -fsSL https://install-node.vercel.app/lts | bash{{end}}
+        else
+          echo "Node.js is installed."
+        fi
+
+  check-tools:
+    desc: "Ensure required tools (HotChocolate, get-graphql-schema) are installed and available in PATH"
+    silent: true
+    cmds:
+      - |
+        # Ensure npm global bin is in PATH (cross-platform)
+        export PATH="$PATH:$(npm bin -g)"
+        if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "win32" ]]; then
+          export PATH="$PATH:$APPDATA/npm"
+        fi
+      - |
+        # Check and install get-graphql-schema
+        if ! command -v get-graphql-schema &> /dev/null; then
+          echo "Installing get-graphql-schema..."
+          npm install -g get-graphql-schema
+          export PATH="$PATH:$(npm bin -g)"
+          echo "Added npm global bin to PATH"
+        else
+          echo "get-graphql-schema is installed."
+        fi
+      - |
+        # Ensure dotnet tools are installed and available (cross-platform check)
+        if ! dotnet tool list --global | awk '{print $1}' | findstr /C:"hotchocolate.fusion" > /dev/null 2>&1 || ! dotnet tool list --global | awk '{print $1}' | grep -q "hotchocolate.fusion"; then
+          echo "Installing HotChocolate.Fusion..."
+          dotnet tool install HotChocolate.Fusion.CommandLine --global
+          dotnet new install HotChocolate.Templates
+        else
+          echo "HotChocolate.Fusion is installed."
+        fi
+      - |
+        # Ensure .NET global tools are in PATH
+        export PATH="$PATH:$HOME/.dotnet/tools"
+        if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "win32" ]]; then
+          export PATH="$PATH:$USERPROFILE/.dotnet/tools"
+        fi
+
+  setup-local:
+    desc: "Set up local development environment"
+    silent: true
+    deps: [ check-dotnet, check-node, check-tools ]
+
+  generate-graphql-schemas:
+    desc: "Fetch GraphQL schemas from backend services"
+    silent: true
+    deps: [ setup-local ]
+    cmds:
+      - echo "Fetching GraphQL schema from auth service..."
+      - get-graphql-schema http://localhost:8000/graphql/ > backend/auth/schema.graphql || { echo "Auth schema generation failed"; exit 1; }
+      - echo "Fetching GraphQL schema from applications service..."
+      - get-graphql-schema http://localhost:8001/graphql/ > backend/applications/schema.graphql || { echo "Applications schema generation failed"; exit 1; }
+      - echo "Fetching GraphQL schema from admin service..."
+      - get-graphql-schema http://localhost:8002/graphql/ > backend/admin/schema.graphql || { echo "Admin schema generation failed"; exit 1; }
+
+
+  pack-subgraphs:
+    desc: "Pack subgraphs for Fusion Gateway"
+    silent: true
+    deps: [ generate-graphql-schemas ]
+    cmds:
+      - dotnet tool restore
+      - echo "Packing auth subgraph..."
+      - dotnet fusion subgraph pack -w backend/auth/ || { echo "Auth subgraph pack failed"; exit 1; }
+      - echo "Packing applications subgraph..."
+      - dotnet fusion subgraph pack -w backend/applications/ || { echo "Applications subgraph pack failed"; exit 1; }
+      - echo "Packing admin subgraph..."
+      - dotnet fusion subgraph pack -w backend/admin/ || { echo "Admin subgraph pack failed"; exit 1; }
+
+  compose-gateway:
+    desc: "Compose the Fusion Gateway"
+    silent: true
+    deps: [ pack-subgraphs ]
+    cmds:
+      - echo "Composing Fusion Gateway..."
+      - dotnet fusion compose -p gateway/gateway -s backend/auth/ || { echo "Gateway compose failed"; exit 1; }
+      - dotnet fusion compose -p gateway/gateway -s backend/applications/ || { echo "Gateway compose failed"; exit 1; }
+      - dotnet fusion compose -p gateway/gateway -s backend/admin/ || { echo "Gateway compose failed"; exit 1; }
+      - echo "Cleaning up..."
+      - cmd: powershell -Command "$ErrorActionPreference = 'SilentlyContinue'; if (Test-Path backend\\auth\\schema.graphql) { Remove-Item backend\\auth\\schema.graphql -Force; Write-Host 'Auth schema.graphql deleted' } else { Write-Host 'Auth schema.graphql not found' }"
+        platforms: [ windows ]
+      - cmd: powershell -Command "$ErrorActionPreference = 'SilentlyContinue'; if (Test-Path backend\\applications\\schema.graphql) { Remove-Item backend\\applications\\schema.graphql -Force; Write-Host 'Applications schema.graphql deleted' } else { Write-Host 'Applications schema.graphql not found' }"
+        platforms: [ windows ]
+      - cmd: powershell -Command "$ErrorActionPreference = 'SilentlyContinue'; if (Test-Path backend\\admin\\schema.graphql) { Remove-Item backend\\admin\\schema.graphql -Force; Write-Host 'Admin schema.graphql deleted' } else { Write-Host 'Admin schema.graphql not found' }"
+        platforms: [ windows ]
+      - cmd: rm -f backend/auth/schema.graphql && echo "Auth schema.graphql deleted" || echo "Auth schema.graphql not found"
+        platforms: [ linux, darwin ]
+      - cmd: rm -f backend/applications/schema.graphql && echo "Applications schema.graphql deleted" || echo "Applications schema.graphql not found"
+        platforms: [ linux, darwin ]
+      - cmd: rm -f backend/admin/schema.graphql && echo "Admin schema.graphql deleted" || echo "Admin schema.graphql not found"
+        platforms: [ linux, darwin ]
+
+  run-gateway:
+    desc: "Run Fusion Gateway locally"
+    silent: true
+    deps: [ compose-gateway ]
+    cmds:
+      - echo "Starting Fusion Gateway..."
+      - |
+        if [[ "$OS" == "Windows_NT" ]]; then
+          powershell -ExecutionPolicy Bypass -Command "Start-Process dotnet -ArgumentList 'run','--project','gateway','--roll-forward','Major' -RedirectStandardOutput 'gateway.log' -RedirectStandardError 'gateway.err.log' -WindowStyle Hidden"
+        else
+          (dotnet run --project gateway --roll-forward Major > gateway.log 2> gateway.err.log &)
+        fi
+
+  generate-gateway-schema:
+    desc: "Generate GraphQL schema for Hot Chocolate gateway"
+    deps: [ run-gateway ]
+    cmds:
+      - echo "Fetching GraphQL schema from gateway..."
+      - get-graphql-schema http://localhost:5098/graphql/ > gateway/schema.graphql || { echo "Gateway schema generation failed"; exit 1; }
+
+
+  frontend-build:
+    desc: "Build frontend: run relay and start Vite server"
+    silent: true
+    cmds:
+      - task check-docker
+      - docker-compose up -d frontend
+
+  start-all:
+    desc: "Run the full startup sequence for the entire system"
+    silent: true
+    cmds:
+      - task start-infra
+      - task start-backend
+      - task backend-migrate
+      - task start-celery
+      - task generate-gateway-schema
+      - task frontend-build
+
+  logs:
+    desc: "View logs from all services"
+    silent: true
+    cmds:
+      - docker-compose logs -f {{.CLI_ARGS}}
+
+  stop:
+    desc: "Stop all running services"
+    silent: true
+    cmds:
+      - echo "Stopping Docker services..."
+      - docker-compose down
+
+  clean:
+    desc: "Stop services and remove volumes"
+    silent: true
+    cmds:
+      - echo "Stopping services and cleaning up volumes..."
+      - docker-compose down -v
+
+  shell:
+    desc: "Open a shell in a container"
+    silent: true
+    cmds:
+      - |
+        if [ -z "{{.CLI_ARGS}}" ]; then
+          echo "Please specify a service name: task shell auth|applications|frontend|gateway"
+          exit 1
+        fi
+        docker-compose exec {{.CLI_ARGS}} /bin/bash || docker-compose exec {{.CLI_ARGS}} /bin/sh

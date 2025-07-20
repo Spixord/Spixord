@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Verify Your Email Address</title>
+</head>
+<body>
+<h2>Hello {{ user.first_name }},</h2>
+<p>Thank you for signing up on {{ site_name }}. Please click the link below to verify your email address:</p>
+<p><a href="{{ verification_url }}" target="_blank">{{ verification_url }}</a></p>
+<p>If you did not request this email, you can safely ignore it.</p>
+<p>Best regards,</p>
+<p>The {{ site_name }} Team</p>
+</body>
+</html>

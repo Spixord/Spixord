@@ -1,0 +1,72 @@
+import React, { lazy, Suspense } from 'react';
+import {
+    BrowserRouter as Router,
+    Navigate,
+    Route,
+    Routes,
+} from 'react-router-dom';
+import SignupScreen from './pages/Signup/SignupScreen';
+import ProtectedRoute from './components/ProtectedRoute';
+import LoginScreen from './pages/Login/LoginScreen';
+import { LandingScreen } from './pages/LandingScreen';
+import { AdminRoute } from '@components/AdminRoute';
+import AdminDashboard from '@pages/AdminDashboard';
+
+// Lazy-loaded components for rarely accessed or large pages
+const Market = lazy(() => import('./pages/Marketplace/MarketLanding'));
+const UserAccount = lazy(() => import('./pages/UserAccount/UserAccount'));
+const ProfileApplication = lazy(
+    () => import('./pages/ProfileApplication/ProfileApplicationScreen')
+);
+const ArtistProfileApplication = lazy(
+    () =>
+        import(
+            './pages/ArtistProfileApplication/ArtistProfileApplicationScreen'
+        )
+);
+
+const AppRoutes: React.FC = () => {
+    return (
+        <Suspense fallback={<div>Loading...</div>}>
+            <Router>
+                <Routes>
+                    {/* Public Routes */}
+                    <Route path={'/'} element={<LandingScreen />} />
+                    <Route path={'login'} element={<LoginScreen />} />
+                    <Route path={'signup'} element={<SignupScreen />} />
+                    <Route path={'store'} element={<Market />} />
+
+                    {/* Protected Routes */}
+                    <Route element={<ProtectedRoute />}>
+                        <Route path={'account'} element={<UserAccount />} />
+                        <Route
+                            path={'apply'}
+                            element={<ProfileApplication />}
+                        />
+                        <Route
+                            path={'apply/artist'}
+                            element={<ArtistProfileApplication />}
+                        />
+                    </Route>
+
+                    <Route
+                        path="/admin/*"
+                        element={
+                            <AdminRoute>
+                                <AdminDashboard />
+                            </AdminRoute>
+                        }
+                    />
+
+                    {/* Catch-All Route */}
+                    <Route
+                        path="*"
+                        element={<Navigate to="/login" replace />}
+                    />
+                </Routes>
+            </Router>
+        </Suspense>
+    );
+};
+
+export default AppRoutes;

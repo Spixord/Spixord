@@ -1,9 +1,5 @@
-import React from "react";
+import React from 'react';
 
-export const TextField = () => {
-    return(
-        <div>
-
-        </div>
-    );
-}
+export const TextBoxField = () => {
+    return <div></div>;
+};

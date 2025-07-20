@@ -1,22 +1,19 @@
 /** @type {import('tailwindcss').Config} */
 
-const plugin = require("tailwindcss/plugin");
+const plugin = require('tailwindcss/plugin');
 
 module.exports = {
     mode: 'jit',
     darkMode: 'class',
-    content: [
-        "./index.html",
-        "./src/**/*.{js,ts,jsx,tsx}",
-    ],
+    content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
     theme: {
         extend: {
-            screens :{
-                'max-md' : {'max': '1024px'},
+            screens: {
+                'max-md': { max: '1024px' },
             },
             fontFamily: {
                 sans: ['Poppins', 'sans-serif'],
-            }
+            },
         },
     },
     plugins: [
@@ -36,4 +33,4 @@ module.exports = {
             });
         }),
     ],
-}
+};
