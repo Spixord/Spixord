@@ -453,6 +453,31 @@ tasks:
         else
           (dotnet run --project gateway --roll-forward Major > gateway.log 2> gateway.err.log &)
         fi
+      - echo "Waiting for Gateway to become available (timeout = 2 minutes)..."
+      - |
+        for i in {1..24}; do
+          if curl -s http://localhost:5098/graphql/ > /dev/null 2>&1; then
+            echo "Gateway is ready!"
+            break
+          fi
+        
+          if [ $i -eq 24 ]; then
+            echo "Gateway failed to start within the timeout period."
+            echo "Gateway logs:"
+            cat gateway.log 2>/dev/null || echo "No gateway.log found"
+            echo "Gateway error logs:"
+            cat gateway.err.log 2>/dev/null || echo "No gateway.err.log found"
+            exit 1
+          fi
+        
+          echo "Waiting for Gateway to become available... (${i}/24)"
+        
+          if [[ "$OS" == "Windows_NT" ]]; then
+            timeout /t 5 /nobreak >nul  # Windows sleep alternative
+          else
+            sleep 5  # macOS/Linux sleep
+          fi
+        done
 
   generate-gateway-schema:
     desc: "Generate GraphQL schema for Hot Chocolate gateway"
@@ -492,6 +517,16 @@ tasks:
     cmds:
       - echo "Stopping Docker services..."
       - docker-compose down
+      - echo "Stopping Hot Chocolate gateway..."
+      - |
+        if [[ "$OS" == "Windows_NT" ]]; then
+          powershell -ExecutionPolicy Bypass -Command "
+            \$port = Get-NetTCPConnection -LocalPort 5098 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -First 1;
+            if (\$port) { Stop-Process -Id \$port -Force -ErrorAction SilentlyContinue; Write-Host 'Gateway process stopped' } else { Write-Host 'No gateway process found on port 5098' }
+          "
+        else
+          lsof -ti:5098 | xargs kill -9 2>/dev/null || true
+        fi
 
   clean:
     desc: "Stop services and remove volumes"
