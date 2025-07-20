@@ -1,15 +1,16 @@
 import React from 'react';
 
 interface GoogleIconProps {
-    classname?: string;
+    className?: string;
     width?: string;
     height?: string;
 }
 
 const GoogleIcon: React.FC<GoogleIconProps> = ({
-    classname,
+    className,
     width,
     height,
+    ...restProps
 }) => {
     return (
         <svg
@@ -17,7 +18,8 @@ const GoogleIcon: React.FC<GoogleIconProps> = ({
             viewBox="0 0 48 48"
             width={width}
             height={height}
-            className={classname}
+            className={className}
+            {...restProps}
         >
             <path
                 fill="#FFC107"

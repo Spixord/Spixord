@@ -33,7 +33,7 @@ yarn-error.log*
 ### Backend - applications microservice
 
 /backend/applications/.env
-
+/backend/upload/.env
 /backend/admin/.env
 
 /backend/user_profiles/.env

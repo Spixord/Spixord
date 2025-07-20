@@ -110,6 +110,118 @@ type ArtistRoleApplicationNode implements Node {
   userId: UUID!
 }
 
+"""An enumeration."""
+enum AssetAssetFormatChoices {
+  """Blender"""
+  BLEND
+
+  """FBX"""
+  FBX
+
+  """GLB"""
+  GLB
+
+  """3ds Max"""
+  MAX
+
+  """Maya"""
+  MAYA
+
+  """OBJ"""
+  OBJ
+}
+
+"""An enumeration."""
+enum AssetAssetResolutionChoices {
+  """1K"""
+  A_1K
+
+  """2K"""
+  A_2K
+
+  """4K"""
+  A_4K
+
+  """8K"""
+  A_8K
+
+  """Mixed"""
+  MIXED
+
+  """N/A"""
+  NA
+}
+
+"""An enumeration."""
+enum AssetAssetStatusChoices {
+  """Completed"""
+  COMPLETED
+
+  """Failed"""
+  FAILED
+
+  """Processing"""
+  PROCESSING
+}
+
+"""Individual file within an asset"""
+type AssetFileType {
+  contentType: String
+  downloadUrl: String
+  fileType: String
+  isPrimary: Boolean
+  name: String
+  originalName: String
+  s3Key: String
+  size: Int
+}
+
+"""GraphQL node representing a 3D asset with dynamic file support."""
+type AssetNode implements Node {
+  allFiles: [AssetFileType]
+  category: String!
+  description: String!
+  documentFiles: [AssetFileType]
+  files: JSONString!
+  format: AssetAssetFormatChoices!
+
+  """The ID of the object"""
+  id: ID!
+  imageFiles: [AssetFileType]
+  isPublished: Boolean!
+  mainModelFile: AssetFileType
+  modelFiles: [AssetFileType]
+  otherFiles: [AssetFileType]
+  polyCount: Int
+  previewImage: AssetFileType
+  price: Decimal
+  resolution: AssetAssetResolutionChoices!
+  status: AssetAssetStatusChoices!
+  storagePath: String
+  tags: JSONString!
+  textureFiles: [AssetFileType]
+  title: String!
+  totalFiles: Int
+  updatedAt: DateTime!
+  uploadedAt: DateTime!
+
+  """User ID from the auth service"""
+  uploadedBy: UUID!
+}
+
+input CompleteAssetUploadMutationInput {
+  assetId: String!
+  clientMutationId: String
+}
+
+"""Marks an asset upload as completed after verifying files exist."""
+type CompleteAssetUploadMutationPayload {
+  asset: AssetNode
+  clientMutationId: String
+  error: String
+  success: Boolean
+}
+
 input CreateUserInput {
   address: String!
   clientMutationId: String
@@ -137,6 +249,22 @@ scalar Date
 """The `DateTime` scalar represents an ISO-8601 compliant date time type."""
 scalar DateTime
 
+"""The `Decimal` scalar type represents a decimal floating-point number."""
+scalar Decimal
+
+input DeleteAssetFileMutationInput {
+  assetId: String!
+  clientMutationId: String
+  fileId: String!
+}
+
+"""Delete a specific file from an asset."""
+type DeleteAssetFileMutationPayload {
+  clientMutationId: String
+  error: String
+  success: Boolean
+}
+
 input DeleteJSONWebTokenCookieInput {
   clientMutationId: String
 }
@@ -153,6 +281,35 @@ input DeleteRefreshTokenCookieInput {
 type DeleteRefreshTokenCookiePayload {
   clientMutationId: String
   deleted: Boolean!
+}
+
+"""Input for individual file upload"""
+input FileUploadInput {
+  contentType: String
+  filename: String!
+  isPrimary: Boolean = false
+  size: Int
+}
+
+input GenerateAssetUploadUrlsMutationInput {
+  category: String
+  clientMutationId: String
+  description: String
+  files: [FileUploadInput]!
+  format: String
+  polyCount: Int
+  resolution: String
+  tags: [String]
+  title: String!
+}
+
+"""Generates multiple pre-signed S3 URLs for dynamic asset file uploads."""
+type GenerateAssetUploadUrlsMutationPayload {
+  assetId: String
+  clientMutationId: String
+  error: String
+  fileKeys: [String]
+  uploadUrls: [String]
 }
 
 input GeneratePresignedUploadUrlMutationInput {
@@ -175,9 +332,17 @@ scalar GenericScalar
 scalar JSONString
 
 type Mutation {
+  """Marks an asset upload as completed after verifying files exist."""
+  completeAssetUpload(input: CompleteAssetUploadMutationInput!): CompleteAssetUploadMutationPayload
   createUser(input: CreateUserInput!): CreateUserPayload
+
+  """Delete a specific file from an asset."""
+  deleteAssetFile(input: DeleteAssetFileMutationInput!): DeleteAssetFileMutationPayload
   deleteRefreshTokenCookie(input: DeleteRefreshTokenCookieInput!): DeleteRefreshTokenCookiePayload
   deleteTokenCookie(input: DeleteJSONWebTokenCookieInput!): DeleteJSONWebTokenCookiePayload
+
+  """Generates multiple pre-signed S3 URLs for dynamic asset file uploads."""
+  generateAssetUploadUrls(input: GenerateAssetUploadUrlsMutationInput!): GenerateAssetUploadUrlsMutationPayload
 
   """Generates a pre-signed S3 URL for secure file uploads."""
   generatePresignedUploadUrl(input: GeneratePresignedUploadUrlMutationInput!): GeneratePresignedUploadUrlMutationPayload
@@ -187,6 +352,9 @@ type Mutation {
   If rejected, the government ID file is deleted.
   """
   processArtistRoleApplication(input: ProcessArtistRoleApplicationInput!): ProcessArtistRoleApplicationPayload
+
+  """Publishes an asset to the marketplace."""
+  publishAsset(input: PublishAssetMutationInput!): PublishAssetMutationPayload
   refreshToken(input: RefreshInput!): RefreshPayload
   requestPasswordReset(input: RequestPasswordResetInput!): RequestPasswordResetPayload
   requestRoleUpgrade(input: RequestRoleUpgradeInput!): RequestRoleUpgradePayload
@@ -266,6 +434,20 @@ type ProcessArtistRoleApplicationPayload {
   clientMutationId: String
 }
 
+input PublishAssetMutationInput {
+  assetId: String!
+  clientMutationId: String
+  price: Decimal
+}
+
+"""Publishes an asset to the marketplace."""
+type PublishAssetMutationPayload {
+  asset: AssetNode
+  clientMutationId: String
+  error: String
+  success: Boolean
+}
+
 type Query {
   adminAggregatedData(after: String, first: Int = 10): AggregatedDataType
 
@@ -278,14 +460,35 @@ type Query {
     id: ID
     status: ArtistApplicationsArtistRoleApplicationStatusChoices
   ): [ArtistRoleApplicationNode]
+
+  """Asset list"""
+  allAssets(
+    category: String
+    category_Icontains: String
+    format: AssetAssetFormatChoices
+
+    """Django object unique identification field"""
+    id: ID
+    isPublished: Boolean
+    resolution: AssetAssetResolutionChoices
+    status: AssetAssetStatusChoices
+    uploadedAt_Gte: DateTime
+    uploadedAt_Lte: DateTime
+  ): [AssetNode]
   allUsers(after: String, before: String, email: String, first: Int, firstName: String, last: Int, lastName: String, offset: Int): UserNodeConnection
   artistApplication(
     """The ID of the object"""
     id: ID!
   ): ArtistRoleApplicationNode
   artistApplicationsByStatus(status: String!): [ArtistRoleApplicationNode]
+  asset(
+    """The ID of the object"""
+    id: ID!
+  ): AssetNode
   isAuthenticated: Boolean
+  marketplaceAssets: [AssetNode]
   me: UserNode
+  myAssets: [AssetNode]
   user(
     """The ID of the object"""
     id: ID!

@@ -101,7 +101,10 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
                                         {first_name} {last_name}
                                     </b>
                                 </p>
-                                <p className="text-sm text-neutral-400">
+                                <p
+                                    title={email}
+                                    className="max-w-40 truncate overflow-hidden text-sm text-neutral-400"
+                                >
                                     {email}
                                 </p>
                             </div>
