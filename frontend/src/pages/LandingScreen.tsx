@@ -10,7 +10,7 @@ import {
     WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader';
 import Logo from '@assets/svg/logo';
 import { useNavigate } from 'react-router-dom';
 
@@ -51,23 +51,35 @@ const HeroSection = () => {
 
         // --- Controls ---
         const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableZoom = false;
         controls.enableDamping = true;
         controls.dampingFactor = 0.1;
         controls.minDistance = 0.5;
         controls.maxDistance = 10;
+        // --- Auto‑rotate Setup ---
+        controls.autoRotate = true; // turn on auto‑rotation
+        controls.autoRotateSpeed = 2; // a smooth, slow spin
+
+        // pause auto‑rotate when user drags…
+        controls.addEventListener('start', () => {
+            controls.autoRotate = false;
+        });
+        // …and resume when they let go
+        controls.addEventListener('end', () => {
+            controls.autoRotate = true;
+        });
 
         // --- Load Model ---
-        const loader = new GLTFLoader();
+        const loader = new FBXLoader();
         loader.load(
-            'src/assets/models/cube_model/Cube.gltf',
-            (gltf) => {
-                const model = gltf.scene;
-
-                scene.add(model);
+            'src/assets/models/logo_model/schwarz_metallic.fbx',
+            (object) => {
+                object.scale.set(-0.05, 0.05, 0.05);
+                scene.add(object);
 
                 // --- auto‐frame camera ---
                 // 1. compute bounding box of the model
-                const box = new Box3().setFromObject(model);
+                const box = new Box3().setFromObject(object);
                 const center = box.getCenter(new Vector3());
                 const size = box.getSize(new Vector3());
                 const maxDim = Math.max(size.x, size.y, size.z);
@@ -118,53 +130,87 @@ const HeroSection = () => {
 
     return (
         <div className="relative flex h-screen w-full overflow-hidden bg-black">
-            <div className="rotating-gradient absolute top-5 -right-[150px] h-[300px] w-[300px] rounded-full bg-[linear-gradient(to_left,_transparent,_#426ff5,_#42b6f5,_#425af5,_#ad42f5,_#f2e3aa,_#ad0540)] opacity-75"></div>
+            <div className="rotating-gradient absolute top-5 -right-[150px] h-[400px] w-[400px] rounded-full bg-[linear-gradient(to_left,_transparent,_#426ff5,_#42b6f5,_#425af5,_#ad42f5,_#f2e3aa,_#ad0540)] opacity-75"></div>
             <div className="rotating-gradient absolute -top-[150px] -left-[100px] h-[1000px] w-[1000px] overflow-hidden rounded-full bg-[linear-gradient(to_top_right,transparent,transparent,#426ff5,#42b6f5,#425af5,#ad42f5,#f2e3aa,#ad0540,transparent,transparent)] opacity-75" />
-            <div className="z-10 flex h-full w-full flex-col justify-between px-20 py-12 backdrop-blur-3xl">
-                <div className="relative flex items-center justify-between text-white">
-                    <div
-                        className={
-                            'b flex items-center gap-3 rounded-xl bg-white/20 p-3 backdrop-blur-3xl'
-                        }
-                    >
+            <div className="z-10 flex h-full w-full flex-col px-20 py-12 backdrop-blur-3xl">
+                <div className="relative grid grid-cols-3 items-center text-white">
+                    <div className="flex items-center gap-3 justify-self-start rounded-xl bg-black/30 p-3 backdrop-blur-3xl">
                         <Logo width={'24px'} />
-                        <div className="text-2xl font-bold">SCHWARZ</div>
-                    </div>
-
-                    <div className="flex space-x-8">
-                        <div>About Us</div>
-                        <div>Stats</div>
-                        <div>Docs</div>
-                    </div>
-                    <button
-                        onClick={() => {
-                            navigate('/login');
-                        }}
-                        className="cursor-pointer rounded-xl border-t border-l border-t-white/50 border-l-white/50 bg-white/10 px-6 py-3 backdrop-blur-xs"
-                    >
-                        Login
-                    </button>
-                </div>
-                <div className={'relative items-center justify-between'}>
-                    <div className="flex flex-col items-start gap-y-6">
-                        <span className="bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 bg-clip-text text-lg tracking-[0.5em] text-transparent">
+                        <span className="bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 bg-clip-text text-2xl font-bold tracking-[0.5em] text-transparent">
                             SCHWARZ
                         </span>
-                        <span className="max-w-160 text-6xl text-white">
-                            The new marketplace for buying and selling 3d assets
+                    </div>
+
+                    <div className="flex cursor-pointer space-x-3 justify-self-center">
+                        <span
+                            className="p-2 backdrop-blur-xs duration-300 hover:bg-white/10"
+                            onClick={() => {
+                                navigate('/store');
+                            }}
+                        >
+                            Store
                         </span>
-                        <span className="text-sm text-white">
-                            Compete in A $100K Polars Testnet Trading
-                            Competition.
+                        <span className="p-2 backdrop-blur-xs duration-300 hover:bg-white/10">
+                            Studio
                         </span>
-                        <button className="rounded-xl bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 p-5 text-white shadow-2xl shadow-white/30">
-                            Competition Participation
+                        <span className="p-2 backdrop-blur-xs duration-300 hover:bg-white/10">
+                            Leaderboard
+                        </span>
+                        <span className="p-2 backdrop-blur-xs duration-300 hover:bg-white/10">
+                            Stats
+                        </span>
+                        <span className="p-2 backdrop-blur-xs duration-300 hover:bg-white/10">
+                            About Us
+                        </span>
+                    </div>
+                    <div className="flex justify-self-end">
+                        <button
+                            onClick={() => {
+                                navigate('/login');
+                            }}
+                            className="cursor-pointer rounded-l-xl bg-white/10 px-6 py-3 backdrop-blur-3xl duration-300"
+                        >
+                            Log in
+                        </button>
+                        <button
+                            onClick={() => {
+                                navigate('/signup');
+                            }}
+                            className="cursor-pointer rounded-r-xl bg-black/30 px-6 py-3 backdrop-blur-3xl duration-300"
+                        >
+                            Sign up
                         </button>
                     </div>
-                    <div
-                        ref={threeContainer}
-                        className="absolute right-24 bottom-10 h-full w-96"
-                    />
+                </div>
+                <div
+                    className={
+                        'relative flex h-full items-center justify-between'
+                    }
+                >
+                    <div className="flex basis-1/2 flex-col items-start gap-y-6">
+                        <span className="max-w-160 text-6xl text-white">
+                            High-Stakes 3D Trading Meets Realtime Vulkan
+                            Domination
+                        </span>
+                        <span className="text-white">
+                            A Unified Platform for 3D Asset Monetization, <br />
+                            Real-Time Rendering, and Pipeline-Grade
+                            Interoperability.
+                        </span>
+                        <button className="flex space-x-2 rounded-xl bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 px-8 py-5 text-white shadow-2xl shadow-white/30">
+                            <span>Try Playground</span>
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                height="24px"
+                                viewBox="0 -960 960 960"
+                                width="24px"
+                                fill="#e3e3e3"
+                            >
+                                <path d="m216-160-56-56 464-464H360v-80h400v400h-80v-264L216-160Z" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div ref={threeContainer} className="h-full basis-1/2" />
                 </div>
                 <div className="flex w-full justify-center gap-8 text-white">
                     <span>Polkadot</span>
