@@ -89,7 +89,7 @@ export const LoginTab1: React.FC<LoginTab1Props> = ({
                     classname="w-[24vw] max-md:w-[60vw]"
                     text="Continue"
                     onClick={handleContinue1Click}
-                    type="submit"
+                    type="button"
                 />
             </div>
         </div>

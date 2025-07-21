@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<a987a13b35c3762617e1eafad83c4958>>
+ * @generated SignedSource<<06b4ce54ab8734ee9a6c717c5ec0a968>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -21,10 +21,10 @@ export type GenerateAssetUploadUrlsMutationInput = {
   title: string;
 };
 export type FileUploadInput = {
-  contentType?: string | null | undefined;
+  contentType: string;
   filename: string;
   isPrimary?: boolean | null | undefined;
-  size?: number | null | undefined;
+  size: number;
 };
 export type UploadAssetMutationGenerateAssetUploadUrlsMutation$variables = {
   input: GenerateAssetUploadUrlsMutationInput;

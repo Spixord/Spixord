@@ -10,6 +10,7 @@ import { loginUser } from '@graphql/mutations/LoginMutation';
 import Logo from '@assets/svg/logo';
 import { useAuthStore } from '@stores/authStore';
 import { LoginMutation$data } from '@graphql/mutations/__generated__/LoginMutation.graphql';
+import { validateEmail } from '@features/applications/Validations';
 
 interface LocationState {
     from?: Location;
@@ -87,6 +88,14 @@ const LoginScreen: React.FC = () => {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+
+        if (showLoginTab1) {
+            const val = validateEmail(email);
+            if (val === '') {
+                handleTransition1();
+            }
+            return;
+        }
 
         if (!email || !password) {
             setServerError('Please fill in all required fields.');
