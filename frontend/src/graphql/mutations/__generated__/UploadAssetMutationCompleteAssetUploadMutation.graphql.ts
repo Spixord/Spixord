@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<821107d067025dd7b9bb53d2953d98c9>>
+ * @generated SignedSource<<a58ba554a8b6b916c6d84610da5b2e4b>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -9,7 +9,6 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
-export type AssetAssetStatusChoices = "COMPLETED" | "FAILED" | "PROCESSING" | "%future added value";
 export type CompleteAssetUploadMutationInput = {
   assetId: string;
   clientMutationId?: string | null | undefined;
@@ -20,8 +19,7 @@ export type UploadAssetMutationCompleteAssetUploadMutation$variables = {
 export type UploadAssetMutationCompleteAssetUploadMutation$data = {
   readonly completeAssetUpload: {
     readonly asset: {
-      readonly id: string;
-      readonly status: AssetAssetStatusChoices;
+      readonly status: string | null | undefined;
     } | null | undefined;
     readonly error: string | null | undefined;
     readonly success: boolean | null | undefined;
@@ -72,18 +70,11 @@ v1 = [
       {
         "alias": null,
         "args": null,
-        "concreteType": "AssetNode",
+        "concreteType": "AssetType",
         "kind": "LinkedField",
         "name": "asset",
         "plural": false,
         "selections": [
-          {
-            "alias": null,
-            "args": null,
-            "kind": "ScalarField",
-            "name": "id",
-            "storageKey": null
-          },
           {
             "alias": null,
             "args": null,
@@ -116,16 +107,16 @@ return {
     "selections": (v1/*: any*/)
   },
   "params": {
-    "cacheID": "bdea915a9ecfc9c4825e919895e80b9f",
+    "cacheID": "9873b90a430c80e024280a97d4d0e80e",
     "id": null,
     "metadata": {},
     "name": "UploadAssetMutationCompleteAssetUploadMutation",
     "operationKind": "mutation",
-    "text": "mutation UploadAssetMutationCompleteAssetUploadMutation(\n  $input: CompleteAssetUploadMutationInput!\n) {\n  completeAssetUpload(input: $input) {\n    success\n    error\n    asset {\n      id\n      status\n    }\n  }\n}\n"
+    "text": "mutation UploadAssetMutationCompleteAssetUploadMutation(\n  $input: CompleteAssetUploadMutationInput!\n) {\n  completeAssetUpload(input: $input) {\n    success\n    error\n    asset {\n      status\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "ea52c5b3d8be7b06de7f795d5d82af99";
+(node as any).hash = "0c3e64963c5e7eb3ab37871f6a21bec0";
 
 export default node;

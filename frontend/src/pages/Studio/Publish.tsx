@@ -1,3 +1,5 @@
+// Publish.tsx
+
 import React, { useEffect, useRef, useState } from 'react';
 import Logo from '@assets/svg/logo';
 import Account from '@assets/svg/account';
@@ -7,16 +9,17 @@ import Rig from '@assets/svg/rig';
 import Hdri from '@assets/svg/hdri';
 import gsap from 'gsap';
 import RightArrow from '@assets/svg/rightarrow';
-import { useLocation, useNavigate } from 'react-router-dom';
 import Search from '@assets/svg/search';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Heading } from '@components/Heading';
 
 import {
+    completeAssetUpload,
     type FileUploadInput,
     generateAssetUploadUrls,
 } from '@graphql/mutations/UploadAssetMutation';
 
-// Visibility Service
+// Visibility Service (unchanged)
 class VisibilityService {
     private visibilityMap: Map<string, boolean> = new Map();
 
@@ -41,16 +44,16 @@ class VisibilityService {
 }
 
 const Publish = () => {
-    // const [file, setFile] = useState(null);
     const navigate = useNavigate();
     const location = useLocation();
     const currentPath = location.pathname;
     const leftTargetRef = useRef<HTMLDivElement>(null);
     const leftContentRef = useRef<HTMLDivElement>(null);
+
+    // Sidebar visibility state
     const [visibility, setVisibility] = useState({ leftSideBar: true });
     const visibilityService = useRef(new VisibilityService()).current;
 
-    // Register sidebar once
     useEffect(() => {
         visibilityService.register('leftSideBar', visibility.leftSideBar);
     }, []);
@@ -61,7 +64,6 @@ const Publish = () => {
 
         const sidebar = leftTargetRef.current;
         const content = leftContentRef.current;
-
         if (!sidebar || !content) return;
 
         const tl = gsap.timeline();
@@ -77,11 +79,11 @@ const Publish = () => {
                 duration: 0.2,
                 ease: 'power2.inOut',
             },
-            '<' // run at the same time
+            '<'
         );
     };
 
-    // --- Form state for metadata + files ---
+    // ─── Form state for metadata + files ─────────────────────────────
     const [title, setTitle] = useState('');
     const [description, setDescription] = useState('');
     const [selectedFormat, setSelectedFormat] = useState('FORMAT');
@@ -95,11 +97,13 @@ const Publish = () => {
         null
     );
 
-    // Hook to store the generated presigned URLs & fileKeys
+    // **NEW**: hold the returned assetId so we can call completeAssetUpload later
+    const [assetId, setAssetId] = useState<string | null>(null);
+
+    // Store presigned URLs & fileKeys
     const [uploadUrls, setUploadUrls] = useState<string[]>([]);
     const [fileKeys, setFileKeys] = useState<string[]>([]);
-    // const [assetId, setAssetId] = useState<string | null>(null);
-    // Loading / error state
+    // Loading / error / success state
     const [uploading, setUploading] = useState(false);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [uploadSuccess, setUploadSuccess] = useState(false);
@@ -125,7 +129,7 @@ const Publish = () => {
             isPrimary: primaryFileIndex === idx,
         }));
 
-    // 1) Call generateAssetUploadUrls -> get (assetId, uploadUrls[], fileKeys[])
+    // ─── 1) Call generateAssetUploadUrls → get (assetId, uploadUrls[], fileKeys[]) ─────────────
     const handleGenerateUrl = () => {
         if (!title.trim()) {
             setErrorMsg('Title is required.');
@@ -163,12 +167,15 @@ const Publish = () => {
                     setUploading(false);
                     return;
                 }
-                // setAssetId(payload.assetId);
+                // **Store assetId** so we can call completeAssetUpload after the S3‐PUTs
+                setAssetId(payload.assetId ?? null);
+
                 const urlsRaw = payload.uploadUrls;
                 const urlsFiltered: string[] = Array.isArray(urlsRaw)
                     ? urlsRaw.filter((u): u is string => typeof u === 'string')
                     : [];
                 setUploadUrls(urlsFiltered);
+
                 const keysRaw = payload.fileKeys;
                 const keysFiltered: string[] = Array.isArray(keysRaw)
                     ? keysRaw.filter((k): k is string => typeof k === 'string')
@@ -186,12 +193,13 @@ const Publish = () => {
         );
     };
 
-    // 2) Upload each file via fetch PUT to the presigned URLs
+    // ─── 2) Upload each file via fetch PUT to the presigned URLs ─────────────────────────────
     const uploadAllFiles = async (urls: string[]) => {
         try {
             await Promise.all(
                 urls.map((url, idx) => {
                     const file = selectedFiles[idx];
+                    // On many setups, LocalStack is bound to 127.0.0.1 instead of “localstack”
                     const fixedUrl = url.replace(
                         '://localstack:4566',
                         '://127.0.0.1:4566'
@@ -209,7 +217,36 @@ const Publish = () => {
                     });
                 })
             );
+
             setUploadSuccess(true);
+
+            // **3) Once all files are uploaded to S3, call completeAssetUpload**
+            if (assetId) {
+                completeAssetUpload(
+                    assetId,
+                    (response) => {
+                        const payload = response.completeAssetUpload;
+                        if (!payload) {
+                            console.warn('No payload from completeAssetUpload');
+                            return;
+                        }
+                        if (payload.error) {
+                            console.warn(
+                                'completeAssetUpload error:',
+                                payload.error
+                            );
+                            return;
+                        }
+                        console.log('Asset marked “completed” in backend.');
+                        // If you want to navigate somewhere after publishing, you can do it here.
+                        // e.g. navigate(`/studio/asset/${payload.asset?.assetId}`);
+                    },
+                    (error) => {
+                        console.error('Error completing asset upload:', error);
+                    }
+                );
+            }
+
             setUploading(false);
         } catch (err) {
             const error = err as Error;
@@ -219,7 +256,7 @@ const Publish = () => {
         }
     };
 
-    // 4) Final form submit handler just triggers step 1
+    // ─── 4) Final form submit handler just triggers step 1 ─────────────────────────────
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         handleGenerateUrl();
@@ -287,7 +324,25 @@ const Publish = () => {
                             )}
                         </div>
 
-                        <Rig width="32px" height="32px" />
+                        <div
+                            className={`flex cursor-pointer items-center gap-3 rounded-lg p-2 transition-colors ${
+                            currentPath === '/analytics' ? 'bg-white/10' : ''
+                            }`}
+                            onClick={() => navigate('/analytics')}
+                        >
+                            <Rig width="32px" height="32px"/>
+                            {visibility.leftSideBar && (
+                                <span
+                                    className={`text-lg font-bold whitespace-nowrap transition-all duration-300 ${
+                                                                currentPath === '/analytics'
+                                                                    ? 'text-blue-400'
+                                                                    : ''
+                                                            }`}
+                                                        >
+                                                            Analytics
+                                                        </span>
+                                                    )}
+                                                </div>
                         <Hdri width="32px" height="32px" />
                     </div>
                     <div className="py-5">
@@ -406,7 +461,7 @@ const Publish = () => {
                                 <input
                                     id="file-upload"
                                     type="file"
-                                    accept=".obj,.fbx,.gltf,.blend,.maya"
+                                    accept=".obj,.fbx,.gltf,.blend,.maya,.jpeg,.txt"
                                     multiple
                                     className="hidden"
                                     onChange={handleFileChange}
@@ -530,7 +585,7 @@ const Publish = () => {
                             </div>
                         </div>
 
-                        {/* Error / Loading */}
+                        {/* Error / Loading / Success */}
                         {errorMsg && <p className="text-red-500">{errorMsg}</p>}
                         {uploading && (
                             <p className="text-yellow-300">Uploading...</p>

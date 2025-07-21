@@ -1,0 +1,61 @@
+{
+  "file_info": {
+    "filename": "M4A1.obj",
+    "file_size_bytes": 6955603,
+    "file_size_mb": 6.63,
+    "material_count": 0
+  },
+  "geometry": {
+    "vertex_count": 31875,
+    "face_count": 32318,
+    "triangle_count": 2093,
+    "quad_count": 30103,
+    "ngon_count": 122,
+    "duplicate_vertices": 2092,
+    "bounding_box": {
+      "min": [
+        -1.083,
+        -6.133573,
+        -16.701202
+      ],
+      "max": [
+        2.194471,
+        5.13563,
+        14.769925
+      ],
+      "size": [
+        3.2774710000000002,
+        11.269203000000001,
+        31.471127
+      ]
+    },
+    "model_scale": 33.58822095707332,
+    "uv_coverage_percent": 100.0,
+    "has_normals": true,
+    "normal_count": 90533
+  },
+  "textures": {
+    "texture_count": 0,
+    "textures": [],
+    "total_memory_mb": 0
+  },
+  "quality_assessment": {
+    "overall_score": 96.7,
+    "quality_tier": "Premium",
+    "scores": {
+      "geometry": 90,
+      "textures": 100,
+      "optimization": 100
+    },
+    "issues": [],
+    "warnings": [
+      "Found 2092 duplicate vertices",
+      "Found 122 n-gons (faces with >4 vertices)"
+    ],
+    "recommendations": [
+      "Remove duplicate vertices to optimize geometry",
+      "Convert n-gons to triangles or quads for better compatibility"
+    ]
+  },
+  "timestamp": "1749731684.8547158"
+}

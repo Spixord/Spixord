@@ -1,3 +1,5 @@
+// UploadAssetMutation.ts
+
 import { commitMutation, graphql } from 'react-relay';
 import environment from '../../environment';
 import type { UploadAssetMutationGenerateAssetUploadUrlsMutation } from './__generated__/UploadAssetMutationGenerateAssetUploadUrlsMutation.graphql';
@@ -83,7 +85,6 @@ const completeAssetUploadMutation = graphql`
             success
             error
             asset {
-                id
                 status
             }
         }
@@ -97,9 +98,7 @@ export function completeAssetUpload(
     ) => void,
     onError: (error: Error) => void
 ): void {
-    const variables = {
-        input: { assetId },
-    };
+    const variables = { input: { assetId } };
 
     commitMutation<UploadAssetMutationCompleteAssetUploadMutation>(
         environment,
