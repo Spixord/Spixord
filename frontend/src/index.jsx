@@ -14,17 +14,17 @@ const preloadedQuery = loadQuery(RelayEnvironment, RootQuery, {});
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
-    <React.StrictMode>
-        <RelayEnvironmentProvider environment={RelayEnvironment}>
-            <Suspense fallback={'Loading...'}>
-                <PreferencesProvider>
-                    <SnackbarProvider>
-                        <App preloadedQuery={preloadedQuery} />
-                    </SnackbarProvider>
-                </PreferencesProvider>
-            </Suspense>
-        </RelayEnvironmentProvider>
-    </React.StrictMode>
+    //<React.StrictMode>
+    <RelayEnvironmentProvider environment={RelayEnvironment}>
+        <Suspense fallback={'Loading...'}>
+            <PreferencesProvider>
+                <SnackbarProvider>
+                    <App preloadedQuery={preloadedQuery} />
+                </SnackbarProvider>
+            </PreferencesProvider>
+        </Suspense>
+    </RelayEnvironmentProvider>
+    //</React.StrictMode>
 );
 
 reportWebVitals();

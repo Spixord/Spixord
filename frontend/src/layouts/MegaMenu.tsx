@@ -81,6 +81,14 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ classname = '' }) => {
                                 </div>
                             </div>
                         </li>
+                        <li className="list-none transition-all duration-300 ease-in-out">
+                            <Link
+                                to="/studio"
+                                className="flex w-full justify-between px-4 py-6 text-[14px]"
+                            >
+                                Studio
+                            </Link>
+                        </li>
                     </ul>
                     <div
                         className={`absolute top-[65px] left-0 w-screen border-t border-t-white transition-all duration-400 ease-out dark:border-t-neutral-700 ${isMenuOpen ? 'visible opacity-100' : 'invisible opacity-0'}`}

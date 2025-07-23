@@ -36,3 +36,7 @@
 .dark ::-webkit-scrollbar-thumb {
     background-color: #464646; /* color of the scroll thumb */
 }
+
+.dark input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}

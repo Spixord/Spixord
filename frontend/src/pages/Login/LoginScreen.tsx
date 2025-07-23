@@ -10,6 +10,7 @@ import { loginUser } from '@graphql/mutations/LoginMutation';
 import Logo from '@assets/svg/logo';
 import { useAuthStore } from '@stores/authStore';
 import { LoginMutation$data } from '@graphql/mutations/__generated__/LoginMutation.graphql';
+import { validateEmail } from '@features/applications/Validations';
 
 interface LocationState {
     from?: Location;
@@ -88,6 +89,14 @@ const LoginScreen: React.FC = () => {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
+        if (showLoginTab1) {
+            const val = validateEmail(email);
+            if (val === '') {
+                handleTransition1();
+            }
+            return;
+        }
+
         if (!email || !password) {
             setServerError('Please fill in all required fields.');
             return;
@@ -119,9 +128,59 @@ const LoginScreen: React.FC = () => {
         }
     };
 
+    const handleBackClick = () => {
+        // If we're on the second tab (password), go back to first tab (email)
+        if (showLoginTab2) {
+            setShowLoginTab2(false);
+            setShowLoginTab1(true);
+            setPassword(''); // Clear password when going back
+            setServerError(''); // Clear any server errors
+            return;
+        }
+
+        // If we're on the first tab, navigate to previous page
+        if (showLoginTab1) {
+            // Check if there's a previous page in the browser history
+            if (window.history.length > 1) {
+                navigate(-1); // Go back to previous page in history
+            } else {
+                // If no history, check for referrer or fallback to default route
+                const state = location.state as LocationState;
+
+                if (state?.from?.pathname) {
+                    navigate(state.from.pathname, { replace: true });
+                } else if (state?.returnTo) {
+                    navigate(state.returnTo, { replace: true });
+                } else if (
+                    document.referrer &&
+                    document.referrer.startsWith(window.location.origin)
+                ) {
+                    const referrerPath = new URL(document.referrer).pathname;
+                    if (!referrerPath.includes('/login')) {
+                        navigate(referrerPath, { replace: true });
+                    } else {
+                        navigate('/store', { replace: true }); // Default fallback
+                    }
+                } else {
+                    navigate('/store', { replace: true }); // Default fallback
+                }
+            }
+        }
+    };
+
     return (
         <div className="m-auto grid h-screen grid-cols-2 max-md:grid-cols-1 dark:bg-neutral-900">
             <div className="tile h-full">
+                <svg
+                    className="absolute top-0 left-0 h-12 w-12 cursor-pointer fill-neutral-900 transition-colors duration-200 hover:fill-neutral-700 dark:fill-neutral-50 dark:hover:fill-neutral-300"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 -960 960 960"
+                    onClick={handleBackClick}
+                    role="button"
+                    aria-label="Go back"
+                >
+                    <path d="M560-240 320-480l240-240 56 56-184 184 184 184-56 56Z" />
+                </svg>
                 <form
                     className="flex h-full flex-col items-center justify-center"
                     onSubmit={handleSubmit}

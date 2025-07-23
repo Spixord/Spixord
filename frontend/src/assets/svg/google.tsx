@@ -10,6 +10,7 @@ const GoogleIcon: React.FC<GoogleIconProps> = ({
     classname,
     width,
     height,
+    ...restProps
 }) => {
     return (
         <svg
@@ -18,6 +19,7 @@ const GoogleIcon: React.FC<GoogleIconProps> = ({
             width={width}
             height={height}
             className={classname}
+            {...restProps}
         >
             <path
                 fill="#FFC107"

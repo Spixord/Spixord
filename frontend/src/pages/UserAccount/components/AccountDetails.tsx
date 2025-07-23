@@ -230,14 +230,16 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                 'max-h-[calc(100vh-160px)] w-full overflow-y-auto px-12 py-8'
             }
         >
-            <div className={'mb-8 flex justify-center'}>
-                <UserProfilePicture
-                    onClick={() => {}}
-                    classname={'h-20 w-20 flex-none text-2xl'}
-                    first_name={formData.firstName}
-                    last_name={formData.lastName}
-                    email={email}
-                />
+            <div className={'mb-8 flex items-center justify-center'}>
+                <div className="min-h-full">
+                    <UserProfilePicture
+                        onClick={() => {}}
+                        classname={'h-20 w-20 flex-none text-2xl'}
+                        first_name={formData.firstName}
+                        last_name={formData.lastName}
+                        email={email}
+                    />
+                </div>
                 <div className={'flex-auto pl-4'}>
                     <Text
                         classname={'text-2xl font-bold dark:text-neutral-100'}

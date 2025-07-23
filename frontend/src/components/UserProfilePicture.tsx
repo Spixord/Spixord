@@ -34,7 +34,7 @@ export const UserProfilePicture: FC<UserProfilePictureProps> = ({
                 ></div>
             ) : (
                 <button
-                    className={`flex items-center justify-center rounded-full text-white focus:outline-hidden ${classname || ''}`}
+                    className={`flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-white focus:outline-hidden dark:from-blue-900 dark:to-gray-800 ${classname || ''}`}
                     style={{ background: profileGradient }}
                     onClick={onClick}
                 >

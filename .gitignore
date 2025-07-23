@@ -33,7 +33,7 @@ yarn-error.log*
 ### Backend - applications microservice
 
 /backend/applications/.env
-
+/backend/upload/.env
 /backend/admin/.env
 
 /backend/user_profiles/.env
@@ -49,6 +49,9 @@ yarn-error.log*
 db.sqlite3-journal
 media
 
+__pycache__/
+*.py[cod]
+*$py.class
 
 ### HotChocolate Fusion Gateway
 

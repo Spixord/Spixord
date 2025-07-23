@@ -56,6 +56,23 @@ type AggregatedDataType {
   pageInfo: JSONString
 }
 
+"""A generic JSON result for model analysis."""
+type AnalysisResultType {
+  json: JSONString
+}
+
+input AnalyzeAssetMutationInput {
+  assetId: String!
+  clientMutationId: String
+}
+
+type AnalyzeAssetMutationPayload {
+  clientMutationId: String
+  error: String
+  result: AnalysisResultType
+  success: Boolean
+}
+
 """An enumeration."""
 enum ArtistApplicationsArtistRoleApplicationStatusChoices {
   """Approved"""
@@ -110,6 +127,61 @@ type ArtistRoleApplicationNode implements Node {
   userId: UUID!
 }
 
+type AssetAnalyticsType {
+  dailyMetrics: [AssetMetricsType]
+  performanceScore: Float
+  totalDownloads: Int
+  totalLikes: Int
+  totalPurchases: Int
+  totalRevenue: Float
+  totalViews: Int
+}
+
+type AssetMetricsType {
+  assetId: String!
+  conversionRate: Float
+  downloads: Int
+  likes: Int
+  metricDate: String!
+  purchases: Int
+  revenue: Float
+  searchImpressions: Int
+  views: Int
+}
+
+type AssetType {
+  assetId: String!
+  category: String
+  description: String
+  files: [FileType]
+  format: String
+  isPublished: Boolean
+  mainModelFile: FileType
+  polyCount: Int
+  previewImage: FileType
+  price: Float
+  resolution: String
+  status: String
+  tags: [String]
+  title: String!
+  totalFiles: Int
+  updatedAt: String
+  uploadedAt: String
+  uploadedBy: String
+}
+
+input CompleteAssetUploadMutationInput {
+  assetId: String!
+  clientMutationId: String
+}
+
+type CompleteAssetUploadMutationPayload {
+  asset: AssetType
+  clientMutationId: String
+  error: String
+  success: Boolean
+}
+
 input CreateUserInput {
   address: String!
   clientMutationId: String
@@ -137,6 +209,18 @@ scalar Date
 """The `DateTime` scalar represents an ISO-8601 compliant date time type."""
 scalar DateTime
 
+input DeleteAssetFileMutationInput {
+  assetId: String!
+  clientMutationId: String
+  fileId: String!
+}
+
+type DeleteAssetFileMutationPayload {
+  clientMutationId: String
+  error: String
+  success: Boolean
+}
+
 input DeleteJSONWebTokenCookieInput {
   clientMutationId: String
 }
@@ -153,6 +237,47 @@ input DeleteRefreshTokenCookieInput {
 type DeleteRefreshTokenCookiePayload {
   clientMutationId: String
   deleted: Boolean!
+}
+
+type FileType {
+  contentType: String!
+  downloadUrl: String
+  fileId: String!
+  fileType: String!
+  isPrimary: Boolean!
+  name: String!
+  originalName: String!
+  s3Bucket: String!
+  s3Key: String!
+  size: Int!
+  uploadedAt: String!
+}
+
+input FileUploadInput {
+  contentType: String!
+  filename: String!
+  isPrimary: Boolean = false
+  size: Int!
+}
+
+input GenerateAssetUploadUrlsMutationInput {
+  category: String
+  clientMutationId: String
+  description: String
+  files: [FileUploadInput]!
+  format: String
+  polyCount: Int
+  resolution: String
+  tags: [String]
+  title: String!
+}
+
+type GenerateAssetUploadUrlsMutationPayload {
+  assetId: String
+  clientMutationId: String
+  error: String
+  fileKeys: [String]
+  uploadUrls: [String]
 }
 
 input GeneratePresignedUploadUrlMutationInput {
@@ -175,9 +300,13 @@ scalar GenericScalar
 scalar JSONString
 
 type Mutation {
+  analyzeAsset(input: AnalyzeAssetMutationInput!): AnalyzeAssetMutationPayload
+  completeAssetUpload(input: CompleteAssetUploadMutationInput!): CompleteAssetUploadMutationPayload
   createUser(input: CreateUserInput!): CreateUserPayload
+  deleteAssetFile(input: DeleteAssetFileMutationInput!): DeleteAssetFileMutationPayload
   deleteRefreshTokenCookie(input: DeleteRefreshTokenCookieInput!): DeleteRefreshTokenCookiePayload
   deleteTokenCookie(input: DeleteJSONWebTokenCookieInput!): DeleteJSONWebTokenCookiePayload
+  generateAssetUploadUrls(input: GenerateAssetUploadUrlsMutationInput!): GenerateAssetUploadUrlsMutationPayload
 
   """Generates a pre-signed S3 URL for secure file uploads."""
   generatePresignedUploadUrl(input: GeneratePresignedUploadUrlMutationInput!): GeneratePresignedUploadUrlMutationPayload
@@ -187,6 +316,8 @@ type Mutation {
   If rejected, the government ID file is deleted.
   """
   processArtistRoleApplication(input: ProcessArtistRoleApplicationInput!): ProcessArtistRoleApplicationPayload
+  publishAsset(input: PublishAssetMutationInput!): PublishAssetMutationPayload
+  recordAssetEvent(input: RecordAssetEventMutationInput!): RecordAssetEventMutationPayload
   refreshToken(input: RefreshInput!): RefreshPayload
   requestPasswordReset(input: RequestPasswordResetInput!): RequestPasswordResetPayload
   requestRoleUpgrade(input: RequestRoleUpgradeInput!): RequestRoleUpgradePayload
@@ -266,6 +397,19 @@ type ProcessArtistRoleApplicationPayload {
   clientMutationId: String
 }
 
+input PublishAssetMutationInput {
+  assetId: String!
+  clientMutationId: String
+  price: Float
+}
+
+type PublishAssetMutationPayload {
+  asset: AssetType
+  clientMutationId: String
+  error: String
+  success: Boolean
+}
+
 type Query {
   adminAggregatedData(after: String, first: Int = 10): AggregatedDataType
 
@@ -278,18 +422,38 @@ type Query {
     id: ID
     status: ArtistApplicationsArtistRoleApplicationStatusChoices
   ): [ArtistRoleApplicationNode]
+  allAssets: [AssetType]
   allUsers(after: String, before: String, email: String, first: Int, firstName: String, last: Int, lastName: String, offset: Int): UserNodeConnection
   artistApplication(
     """The ID of the object"""
     id: ID!
   ): ArtistRoleApplicationNode
   artistApplicationsByStatus(status: String!): [ArtistRoleApplicationNode]
+  asset(assetId: String!): AssetType
+  assetAnalytics(assetId: String!): AssetAnalyticsType
+  assetMetrics(assetId: String!, endDate: String, startDate: String): [AssetMetricsType]
   isAuthenticated: Boolean
+  marketplaceAssets: [AssetType]
   me: UserNode
+  myAssets: [AssetType]
   user(
     """The ID of the object"""
     id: ID!
   ): UserNode
+}
+
+input RecordAssetEventMutationInput {
+  assetId: String!
+  clientMutationId: String
+  eventType: String!
+  metadata: JSONString
+  userId: String
+}
+
+type RecordAssetEventMutationPayload {
+  clientMutationId: String
+  error: String
+  success: Boolean
 }
 
 input RefreshInput {

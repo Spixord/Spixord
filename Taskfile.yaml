@@ -128,7 +128,7 @@ tasks:
         aws_secret_key = "test"
         aws_bucket = "applications-gov-ids-dev"
         aws_region = "us-east-1"
-        aws_endpoint = "http://localstack:4566"
+        aws_endpoint = "http://127.0.0.1:4566"
         aws_external_endpoint = "http://127.0.0.1:4566"
 
         email_user = "schwarzstudios@gmail.com"
@@ -216,6 +216,21 @@ tasks:
         }
         process_env_file(applications_example, applications_env, applications_defaults)
         
+        # Process backend/upload env file (backend/upload/.env)
+        upload_example = os.path.join("backend", "upload", ".env.example")
+        upload_env = os.path.join("backend", "upload", ".env")
+        upload_defaults = {
+            "UPL_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
+            "JWT_SECRET_KEY": jwt_secret,
+            "AWS_ACCESS_KEY_ID": aws_access_key,
+            "AWS_SECRET_ACCESS_KEY": aws_secret_key,
+            "AWS_STORAGE_BUCKET_NAME": aws_bucket,
+            "AWS_S3_REGION_NAME": aws_region,
+            "AWS_S3_ENDPOINT_URL": aws_endpoint,
+            "AWS_S3_EXTERNAL_ENDPOINT_URL": aws_external_endpoint,
+        }
+        process_env_file(upload_example, upload_env, upload_defaults)
+        
         # Process backend/admin env file (backend/admin/.env)
         admin_example = os.path.join("backend", "admin", ".env.example")
         admin_env = os.path.join("backend", "admin", ".env")
@@ -289,6 +304,8 @@ tasks:
       - docker-compose up -d auth || { echo "Auth server failed to start"; exit 1; }
       - echo "Starting applications server..."
       - docker-compose up -d applications || { echo "Applications server failed to start"; exit 1; }
+      - echo "Starting upload server..."
+      - docker-compose up -d upload || { echo "Upload server failed to start"; exit 1; }
       - echo "Starting admin server..."
       - docker-compose up -d admin || { echo "Admin server failed to start"; exit 1; }
 
@@ -401,6 +418,8 @@ tasks:
       - get-graphql-schema http://localhost:8000/graphql/ > backend/auth/schema.graphql || { echo "Auth schema generation failed"; exit 1; }
       - echo "Fetching GraphQL schema from applications service..."
       - get-graphql-schema http://localhost:8001/graphql/ > backend/applications/schema.graphql || { echo "Applications schema generation failed"; exit 1; }
+      - echo "Fetching GraphQL schema from upload service..."
+      - get-graphql-schema http://localhost:8003/graphql/ > backend/upload/schema.graphql || { echo "Upload schema generation failed"; exit 1; }
       - echo "Fetching GraphQL schema from admin service..."
       - get-graphql-schema http://localhost:8002/graphql/ > backend/admin/schema.graphql || { echo "Admin schema generation failed"; exit 1; }
 
@@ -415,6 +434,8 @@ tasks:
       - dotnet fusion subgraph pack -w backend/auth/ || { echo "Auth subgraph pack failed"; exit 1; }
       - echo "Packing applications subgraph..."
       - dotnet fusion subgraph pack -w backend/applications/ || { echo "Applications subgraph pack failed"; exit 1; }
+      - echo "Packing upload subgraph..."
+      - dotnet fusion subgraph pack -w backend/upload/ || { echo "Upload subgraph pack failed"; exit 1; }
       - echo "Packing admin subgraph..."
       - dotnet fusion subgraph pack -w backend/admin/ || { echo "Admin subgraph pack failed"; exit 1; }
 
@@ -426,17 +447,22 @@ tasks:
       - echo "Composing Fusion Gateway..."
       - dotnet fusion compose -p gateway/gateway -s backend/auth/ || { echo "Gateway compose failed"; exit 1; }
       - dotnet fusion compose -p gateway/gateway -s backend/applications/ || { echo "Gateway compose failed"; exit 1; }
+      - dotnet fusion compose -p gateway/gateway -s backend/upload/ || { echo "Gateway compose failed"; exit 1; }
       - dotnet fusion compose -p gateway/gateway -s backend/admin/ || { echo "Gateway compose failed"; exit 1; }
       - echo "Cleaning up..."
       - cmd: powershell -Command "$ErrorActionPreference = 'SilentlyContinue'; if (Test-Path backend\\auth\\schema.graphql) { Remove-Item backend\\auth\\schema.graphql -Force; Write-Host 'Auth schema.graphql deleted' } else { Write-Host 'Auth schema.graphql not found' }"
         platforms: [ windows ]
       - cmd: powershell -Command "$ErrorActionPreference = 'SilentlyContinue'; if (Test-Path backend\\applications\\schema.graphql) { Remove-Item backend\\applications\\schema.graphql -Force; Write-Host 'Applications schema.graphql deleted' } else { Write-Host 'Applications schema.graphql not found' }"
         platforms: [ windows ]
+      - cmd: powershell -Command "$ErrorActionPreference = 'SilentlyContinue'; if (Test-Path backend\\upload\\schema.graphql) { Remove-Item backend\\upload\\schema.graphql -Force; Write-Host 'Upload schema.graphql deleted' } else { Write-Host 'Upload schema.graphql not found' }"
+        platforms: [ windows ]
       - cmd: powershell -Command "$ErrorActionPreference = 'SilentlyContinue'; if (Test-Path backend\\admin\\schema.graphql) { Remove-Item backend\\admin\\schema.graphql -Force; Write-Host 'Admin schema.graphql deleted' } else { Write-Host 'Admin schema.graphql not found' }"
         platforms: [ windows ]
       - cmd: rm -f backend/auth/schema.graphql && echo "Auth schema.graphql deleted" || echo "Auth schema.graphql not found"
         platforms: [ linux, darwin ]
       - cmd: rm -f backend/applications/schema.graphql && echo "Applications schema.graphql deleted" || echo "Applications schema.graphql not found"
+        platforms: [ linux, darwin ]
+      - cmd: rm -f backend/upload/schema.graphql && echo "Upload schema.graphql deleted" || echo "Upload schema.graphql not found"
         platforms: [ linux, darwin ]
       - cmd: rm -f backend/admin/schema.graphql && echo "Admin schema.graphql deleted" || echo "Admin schema.graphql not found"
         platforms: [ linux, darwin ]
