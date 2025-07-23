@@ -288,7 +288,7 @@ const Publish = () => {
                                 navigate('/studio');
                             }}
                         >
-                            <Google width="32px" className="fill-white" />
+                            <Google width="32px" classname="fill-white" />
                             {visibility.leftSideBar && (
                                 <span
                                     className={`text-lg font-bold whitespace-nowrap transition-all duration-300 ${
@@ -326,23 +326,25 @@ const Publish = () => {
 
                         <div
                             className={`flex cursor-pointer items-center gap-3 rounded-lg p-2 transition-colors ${
-                            currentPath === '/analytics' ? 'bg-white/10' : ''
+                                currentPath === '/analytics'
+                                    ? 'bg-white/10'
+                                    : ''
                             }`}
                             onClick={() => navigate('/analytics')}
                         >
-                            <Rig width="32px" height="32px"/>
+                            <Rig width="32px" height="32px" />
                             {visibility.leftSideBar && (
                                 <span
                                     className={`text-lg font-bold whitespace-nowrap transition-all duration-300 ${
-                                                                currentPath === '/analytics'
-                                                                    ? 'text-blue-400'
-                                                                    : ''
-                                                            }`}
-                                                        >
-                                                            Analytics
-                                                        </span>
-                                                    )}
-                                                </div>
+                                        currentPath === '/analytics'
+                                            ? 'text-blue-400'
+                                            : ''
+                                    }`}
+                                >
+                                    Analytics
+                                </span>
+                            )}
+                        </div>
                         <Hdri width="32px" height="32px" />
                     </div>
                     <div className="py-5">

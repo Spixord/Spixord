@@ -1,13 +1,13 @@
 import React from 'react';
 
 interface GoogleIconProps {
-    className?: string;
+    classname?: string;
     width?: string;
     height?: string;
 }
 
 const GoogleIcon: React.FC<GoogleIconProps> = ({
-    className,
+    classname,
     width,
     height,
     ...restProps
@@ -18,7 +18,7 @@ const GoogleIcon: React.FC<GoogleIconProps> = ({
             viewBox="0 0 48 48"
             width={width}
             height={height}
-            className={className}
+            className={classname}
             {...restProps}
         >
             <path
