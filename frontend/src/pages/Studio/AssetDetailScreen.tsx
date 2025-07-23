@@ -171,7 +171,7 @@ const AssetDetailScreen: React.FC = () => {
             {/* Tabbed Content */}
             <div className="max-w-7xl mx-auto px-6 pb-12">
                 {/* Tab Navigation */}
-                <div className="flex gap-2 mb-8 bg-gray-800/30 backdrop-blur-sm p-2 rounded-xl border border-gray-700/50 w-fit">
+                <div className="flex gap-2 my-8 bg-gray-800/30 backdrop-blur-sm p-2 rounded-xl border border-gray-700/50 w-fit">
                     <TabButton tab="overview" label="Overview" />
                     <TabButton tab="files" label="Files" />
                     <TabButton tab="specs" label="Specifications" />

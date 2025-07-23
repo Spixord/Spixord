@@ -111,6 +111,54 @@ const SignupScreen: React.FC = () => {
         );
     };
 
+    // Back button logic for SignupScreen
+    const handleBackClick = () => {
+        // If we're on Tab 4 (Work Information), go back to Tab 3
+        if (showSignupTab4) {
+            handlePreviousTransition2(); // This calls existing function
+            return;
+        }
+
+        // If we're on Tab 3 (Personal Information), go back to Tab 2
+        if (showSignupTab3) {
+            handlePreviousTransition1(); // This calls existing function
+            return;
+        }
+
+        // If we're on Tab 2 (Password/Name), go back to Tab 1
+        if (showSignupTab2) {
+            setShowSignupTab2(false);
+            setShowSignupTab1(true);
+            // Clear sensitive data when going back
+            setPassword('');
+            setRe_password('');
+            return;
+        }
+
+        // If we're on Tab 1 (Email), navigate to previous page
+        if (showSignupTab1) {
+            // Check if there's a previous page in the browser history
+            if (window.history.length > 1) {
+                navigate(-1); // Go back to previous page in history
+            } else {
+                // If no history, check for referrer or fallback to default route
+                if (
+                    document.referrer &&
+                    document.referrer.startsWith(window.location.origin)
+                ) {
+                    const referrerPath = new URL(document.referrer).pathname;
+                    if (!referrerPath.includes('/signup')) {
+                        navigate(referrerPath, { replace: true });
+                    } else {
+                        navigate('/login', { replace: true }); // Go to login as fallback
+                    }
+                } else {
+                    navigate('/login', { replace: true }); // Default fallback to login
+                }
+            }
+        }
+    };
+
     useEffect(() => {
         if (isAuthenticated) {
             navigate('/');
@@ -130,6 +178,16 @@ const SignupScreen: React.FC = () => {
             }
         >
             <div className={'tile h-full'}>
+                <svg
+                    className="absolute top-0 left-0 h-12 w-12 cursor-pointer fill-neutral-900 transition-colors duration-200 hover:fill-neutral-700 dark:fill-neutral-50 dark:hover:fill-neutral-300"
+                    xmlns="http://www.w3.org/2000/svg"
+                    viewBox="0 -960 960 960"
+                    onClick={handleBackClick}
+                    role="button"
+                    aria-label="Go back"
+                >
+                    <path d="M560-240 320-480l240-240 56 56-184 184 184 184-56 56Z" />
+                </svg>
                 <form
                     className={
                         'flex h-full flex-col items-center justify-center'
