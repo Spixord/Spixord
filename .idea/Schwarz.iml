@@ -27,7 +27,6 @@
       <sourceFolder url="file://$MODULE_DIR$/backend/upload/upload" isTestSource="false" />
       <excludeFolder url="file://$MODULE_DIR$/.venv" />
     </content>
-    <orderEntry type="jdk" jdkName="Python 3.12 virtualenv at C:\Users\prajj\AppData\Roaming\pypoetry\venv" jdkType="Python SDK" />
     <orderEntry type="sourceFolder" forTests="false" />
     <orderEntry type="library" name="groovy-4.0.2" level="project" />
   </component>

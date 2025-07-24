@@ -45,7 +45,8 @@ const SignupTab3: React.FC<SignupTab3Props> = ({
 
     const handleContinue3Click = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
-
+        console.log('Current gender:', gender);
+        console.log('Current preferred_lang:', preferred_lang);
         const err1 = validateDate(date);
         const err2 = validateGender(gender);
         const err3 = validateAddress(address);
@@ -96,7 +97,6 @@ const SignupTab3: React.FC<SignupTab3Props> = ({
                         'Non-binary/non-conforming',
                         'Prefer not to respond',
                     ]}
-                    defaultOption={'Male'}
                 />
 
                 <InputField

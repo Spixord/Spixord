@@ -1,6 +1,6 @@
 import json
 import random
-
+import requests
 import graphene
 import graphql_jwt
 from django.contrib.auth import get_user_model
@@ -19,7 +19,8 @@ from graphene_django.filter import DjangoFilterConnectionField
 from graphql_jwt.decorators import login_required, staff_member_required
 from graphql_jwt.refresh_token.shortcuts import get_refresh_token
 from kombu import Connection
-
+# from google.auth.transport import requests as google_requests
+# from google.oauth2 import id_token
 from accounts.models import UserPreferences, Role
 from auth import settings
 
@@ -125,6 +126,170 @@ class UpdateUserRoles(relay.ClientIDMutation):
 
         return UpdateUserRoles(success=True)
 
+# class GoogleLogin(relay.ClientIDMutation):
+#     """
+#     Authenticate user with Google OAuth token
+#     """
+#     user = graphene.Field(UserNode)
+#     token = graphene.String()
+#     refresh_token = graphene.String()
+#     success = graphene.Boolean()
+#     errors = graphene.List(graphene.String)
+#
+#     class Input:
+#         google_token = graphene.String(required=True)
+#
+#     @classmethod
+#     def verify_google_token(cls, token):
+#         try:
+#             # Verify the token with Google
+#             idinfo = id_token.verify_oauth2_token(
+#                 token,
+#                 google_requests.Request(),
+#                 settings.GOOGLE_OAUTH2_CLIENT_ID
+#             )
+#
+#             if idinfo['iss'] not in ['accounts.google.com', 'https://accounts.google.com']:
+#                 raise ValueError('Wrong issuer.')
+#
+#             return idinfo
+#         except ValueError as e:
+#             return None
+#
+#     @classmethod
+#     def mutate_and_get_payload(cls, root, info, google_token):
+#         try:
+#             # Verify Google token
+#             google_user_data = cls.verify_google_token(google_token)
+#             if not google_user_data:
+#                 return cls(success=False, errors=["Invalid Google token"])
+#
+#             email = google_user_data.get('email')
+#             if not email:
+#                 return cls(success=False, errors=["Email not provided by Google"])
+#
+#             # Check if user exists
+#             try:
+#                 user = User.objects.get(email=email)
+#                 # Update user info from Google if needed
+#                 if not user.first_name and google_user_data.get('given_name'):
+#                     user.first_name = google_user_data.get('given_name')
+#                 if not user.last_name and google_user_data.get('family_name'):
+#                     user.last_name = google_user_data.get('family_name')
+#                 user.is_verified = True  # Google accounts are pre-verified
+#                 user.last_login = timezone.now()
+#                 user.save()
+#
+#             except User.DoesNotExist:
+#                 return cls(success=False, errors=["User not found. Please register first."])
+#
+#             # Generate JWT tokens
+#             refresh_token_obj = get_refresh_token(user)
+#             token = refresh_token_obj.access_token
+#
+#             return cls(
+#                 user=user,
+#                 token=token,
+#                 refresh_token=str(refresh_token_obj.token),
+#                 success=True,
+#                 errors=None
+#             )
+#
+#         except Exception as e:
+#             return cls(success=False, errors=[str(e)])
+#
+#
+# class GoogleRegister(relay.ClientIDMutation):
+#     """
+#     Register new user with Google OAuth
+#     """
+#     user = graphene.Field(UserNode)
+#     token = graphene.String()
+#     refresh_token = graphene.String()
+#     success = graphene.Boolean()
+#     errors = graphene.List(graphene.String)
+#
+#     class Input:
+#         google_token = graphene.String(required=True)
+#         # Optional additional fields that Google doesn't provide
+#         date_of_birth = graphene.Date()
+#         gender = graphene.String()
+#         address = graphene.String()
+#         preferred_lang = graphene.String(default_value="en")
+#         company = graphene.String()
+#         job_title = graphene.String()
+#         industry = graphene.String()
+#         experience = graphene.Int()
+#
+#     @classmethod
+#     def verify_google_token(cls, token):
+#         try:
+#             idinfo = id_token.verify_oauth2_token(
+#                 token,
+#                 google_requests.Request(),
+#                 settings.GOOGLE_OAUTH2_CLIENT_ID
+#             )
+#
+#             if idinfo['iss'] not in ['accounts.google.com', 'https://accounts.google.com']:
+#                 raise ValueError('Wrong issuer.')
+#
+#             return idinfo
+#         except ValueError as e:
+#             return None
+#
+#     @classmethod
+#     def mutate_and_get_payload(cls, root, info, google_token, **kwargs):
+#         try:
+#             # Verify Google token
+#             google_user_data = cls.verify_google_token(google_token)
+#             if not google_user_data:
+#                 return cls(success=False, errors=["Invalid Google token"])
+#
+#             email = google_user_data.get('email')
+#             if not email:
+#                 return cls(success=False, errors=["Email not provided by Google"])
+#
+#             # Check if user already exists
+#             if User.objects.filter(email=email).exists():
+#                 return cls(success=False, errors=["User with this email already exists"])
+#
+#             # Create new user
+#             user_data = {
+#                 'email': email,
+#                 'first_name': google_user_data.get('given_name', ''),
+#                 'last_name': google_user_data.get('family_name', ''),
+#                 'is_verified': True,  # Google accounts are pre-verified
+#             }
+#
+#             # Add optional fields
+#             for field in ['date_of_birth', 'gender', 'address', 'preferred_lang',
+#                           'company', 'job_title', 'industry', 'experience']:
+#                 if kwargs.get(field) is not None:
+#                     user_data[field] = kwargs[field]
+#
+#             # Set default values for required fields if not provided
+#             if not user_data.get('preferred_lang'):
+#                 user_data['preferred_lang'] = 'en'
+#
+#             user = User(**user_data)
+#             # No password needed for OAuth users, but Django requires one
+#             user.set_unusable_password()
+#             user.save()
+#
+#             # Generate JWT tokens
+#             refresh_token_obj = get_refresh_token(user)
+#             token = refresh_token_obj.access_token
+#
+#             return cls(
+#                 user=user,
+#                 token=token,
+#                 refresh_token=str(refresh_token_obj.token),
+#                 success=True,
+#                 errors=None
+#             )
+#
+#         except Exception as e:
+#             return cls(success=False, errors=[str(e)])
 
 class CreateUser(relay.ClientIDMutation):
     user = graphene.Field(UserNode)
@@ -197,6 +362,7 @@ class UpdateUserDetails(relay.ClientIDMutation):
 
     @login_required
     def mutate_and_get_payload(self, info, **kwargs):
+        print("Received input kwargs:", kwargs, flush=True)
         user = info.context.user
         try:
             for key, value in kwargs.items():
@@ -524,6 +690,8 @@ class Mutation(graphene.ObjectType):
     create_user = CreateUser.Field()
     update_user_details = UpdateUserDetails.Field()
     update_preferences = UpdatePreferences.Field()
+    # google_login = GoogleLogin.Field()
+    # google_register = GoogleRegister.Field()
 
 
 schema = graphene.Schema(query=Query, mutation=Mutation)
