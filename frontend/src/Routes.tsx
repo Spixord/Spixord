@@ -43,6 +43,7 @@ const AppRoutes: React.FC = () => {
                     <Route path={'publish'} element={<Publish />} />
                     <Route path="asset/:id" element={<AssetDetailScreen />} />
                     <Route path={'analytics'} element={<Analytics />} /> 
+                    <Route path="/analytics/:assetId" element={<Analytics />} />
 
                     {/* Protected Routes */}
                     <Route element={<ProtectedRoute />}>

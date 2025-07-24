@@ -1,255 +1,546 @@
-// frontend/pages/Analytics.tsx
-import React, { useState, useMemo } from 'react';
-import { useLazyLoadQuery } from 'react-relay/hooks';
-import { AnalyticsQuery } from '@graphql/queries/AnalyticsQuery';
-import { AnalyticsQuery as AnalyticsQueryType } from '@graphql/queries/__generated__/AnalyticsQuery.graphql';
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  PieChart,
-  Pie,
-  Cell,
-  AreaChart,
-  Area,
-} from 'recharts';
-import { useParams } from 'react-router-dom';
-import { TrendingUp, TrendingDown, Eye, Heart, Download, DollarSign, Activity, Calendar, Filter } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { LineChart, Line, AreaChart, Area, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { TrendingUp, TrendingDown, Eye, Heart, Download, ShoppingCart, DollarSign, Search, Target, Calendar, Filter, ChevronDown, ChevronRight } from 'lucide-react';
 
-interface MetricCardProps {
+// Mock GraphQL query function - replace with your actual query implementation
+type DailyMetric = {
+  metricDate: string;
+  views: number;
+  likes: number;
+  downloads: number;
+  purchases: number;
+  revenue: string;
+  searchImpressions: number;
+  conversionRate: string;
+};
+
+type AssetAnalytics = {
+  totalViews: number;
+  totalLikes: number;
+  totalDownloads: number;
+  totalPurchases: number;
+  totalRevenue: number;
+  performanceScore: number;
+  dailyMetrics: DailyMetric[];
+};
+
+type AssetBreakdown = {
+  name: string;
+  views: number;
+  revenue: number;
+  color: string;
+};
+
+type CombinedAnalytics = AssetAnalytics & {
+  assetBreakdown: AssetBreakdown[];
+};
+
+type AnalyticsData = {
+  assetAnalytics?: AssetAnalytics;
+  combinedAnalytics?: CombinedAnalytics;
+} | null;
+
+const useAnalyticsQuery = (assetId: string | null = null) => {
+  const [data, setData] = useState<AnalyticsData>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
+
+  useEffect(() => {
+    // Simulate API call delay
+    const timer = setTimeout(() => {
+      if (assetId) {
+        // Individual asset analytics
+        setData({
+          assetAnalytics: {
+            totalViews: 12450,
+            totalLikes: 890,
+            totalDownloads: 234,
+            totalPurchases: 45,
+            totalRevenue: 2250.50,
+            performanceScore: 8.7,
+            dailyMetrics: generateDailyMetrics(30)
+          }
+        });
+      } else {
+        // Combined analytics for all assets
+        setData({
+          combinedAnalytics: {
+            totalViews: 45780,
+            totalLikes: 3240,
+            totalDownloads: 1280,
+            totalPurchases: 189,
+            totalRevenue: 9450.75,
+            performanceScore: 7.8,
+            dailyMetrics: generateDailyMetrics(30),
+            assetBreakdown: generateAssetBreakdown()
+          }
+        });
+      }
+      setLoading(false);
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, [assetId]);
+
+  return { data, loading, error };
+};
+
+// Mock function to get user's published assets
+type MyAsset = {
+  assetId: string;
   title: string;
-  value: number | string;
+  status: string;
+  totalViews: number;
+  totalRevenue: number;
+};
+
+type MyAssetsQueryData = {
+  myAssets: MyAsset[];
+};
+
+const useMyAssetsQuery = () => {
+  const [data, setData] = useState<MyAssetsQueryData | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setData({
+        myAssets: [
+          { assetId: '1', title: 'Sci-Fi Robot Character', status: 'published', totalViews: 12450, totalRevenue: 2250.50 },
+          { assetId: '2', title: 'Medieval Castle Environment', status: 'published', totalViews: 8920, totalRevenue: 1780.25 },
+          { assetId: '3', title: 'Modern Car Pack', status: 'published', totalViews: 15670, totalRevenue: 3120.00 },
+          { assetId: '4', title: 'Fantasy Weapon Set', status: 'published', totalViews: 6890, totalRevenue: 1380.00 },
+          { assetId: '5', title: 'Nature Tree Collection', status: 'published', totalViews: 9850, totalRevenue: 970.00 }
+        ]
+      });
+      setLoading(false);
+    }, 800);
+
+    return () => clearTimeout(timer);
+  }, []);
+
+  return { data, loading };
+};
+
+const generateDailyMetrics = (days: number) => {
+  const metrics = [];
+  const today = new Date();
+  
+  for (let i = days - 1; i >= 0; i--) {
+    const date = new Date(today);
+    date.setDate(date.getDate() - i);
+    
+    metrics.push({
+      metricDate: date.toISOString().split('T')[0],
+      views: Math.floor(Math.random() * 500) + 100,
+      likes: Math.floor(Math.random() * 50) + 10,
+      downloads: Math.floor(Math.random() * 20) + 2,
+      purchases: Math.floor(Math.random() * 5) + 1,
+      revenue: (Math.random() * 200 + 50).toFixed(2),
+      searchImpressions: Math.floor(Math.random() * 1000) + 200,
+      conversionRate: (Math.random() * 10 + 2).toFixed(1)
+    });
+  }
+  
+  return metrics;
+};
+
+const generateAssetBreakdown = () => [
+  { name: 'Sci-Fi Robot Character', views: 12450, revenue: 2250.50, color: '#8B5CF6' },
+  { name: 'Medieval Castle Environment', views: 8920, revenue: 1780.25, color: '#06B6D4' },
+  { name: 'Modern Car Pack', views: 15670, revenue: 3120.00, color: '#10B981' },
+  { name: 'Fantasy Weapon Set', views: 6890, revenue: 1380.00, color: '#F59E0B' },
+  { name: 'Nature Tree Collection', views: 9850, revenue: 970.00, color: '#EF4444' }
+];
+
+type MetricCardProps = {
+  title: string;
+  value: string | number;
   change: number;
   icon: React.ElementType;
-  color: string;
-}
+  color?: 'blue' | 'green' | 'purple' | 'orange' | 'red';
+};
 
-const MetricCard: React.FC<MetricCardProps> = ({ title, value, change, icon: Icon, color }) => {
-  const isPositive = change > 0;
+const MetricCard: React.FC<MetricCardProps> = ({ title, value, change, icon: Icon, color = 'blue' }) => {
+  const isPositive = change >= 0;
+  const colorClasses = {
+    blue: 'bg-blue-50 border-blue-200 text-blue-900',
+    green: 'bg-green-50 border-green-200 text-green-900',
+    purple: 'bg-purple-50 border-purple-200 text-purple-900',
+    orange: 'bg-orange-50 border-orange-200 text-orange-900',
+    red: 'bg-red-50 border-red-200 text-red-900'
+  };
+
   return (
-    <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
-      <div className="flex items-center justify-between mb-4">
-        <div className={`p-3 rounded-xl ${color}`}>
-          <Icon className="w-6 h-6 text-white" />
+    <div className={`p-6 rounded-xl border-2 ${colorClasses[color]}`}>
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm font-medium opacity-70">{title}</p>
+          <p className="text-2xl font-bold mt-1">{value}</p>
+          <div className={`flex items-center mt-2 text-sm ${isPositive ? 'text-green-600' : 'text-red-600'}`}>
+            {isPositive ? <TrendingUp className="w-4 h-4 mr-1" /> : <TrendingDown className="w-4 h-4 mr-1" />}
+            <span>{Math.abs(change)}% vs last month</span>
+          </div>
         </div>
-        <div className={`flex items-center text-sm font-medium ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
-          {isPositive ? <TrendingUp className="w-4 h-4 mr-1" /> : <TrendingDown className="w-4 h-4 mr-1" />}
-          {Math.abs(change)}%
-        </div>
-      </div>
-      <div>
-        <h3 className="text-2xl font-bold text-gray-800 mb-1">
-          {typeof value === 'number' ? value.toLocaleString() : value}
-        </h3>
-        <p className="text-gray-500 text-sm font-medium">{title}</p>
+        <Icon className="w-8 h-8 opacity-70" />
       </div>
     </div>
   );
 };
 
-interface PerformanceGaugeProps {
-  score: number;
-}
+type SectionKey = 'overview' | 'performance' | 'breakdown';
 
-const PerformanceGauge: React.FC<PerformanceGaugeProps> = ({ score }) => {
-  const circumference = 2 * Math.PI * 45;
-  const offset = circumference - (score / 100) * circumference;
-  const getScoreColor = (val: number) => (val >= 80 ? '#10B981' : val >= 60 ? '#F59E0B' : '#EF4444');
+const AnalyticsDashboard = () => {
+  const [selectedAsset, setSelectedAsset] = useState<string | null>(null);
+  const [dateRange, setDateRange] = useState('30d');
+  const [expandedSections, setExpandedSections] = useState<Record<SectionKey, boolean>>({
+    overview: true,
+    performance: true,
+    breakdown: true
+  });
 
-  return (
-    <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
-      <h3 className="text-lg font-semibold text-gray-800 mb-6">Performance Score</h3>
-      <div className="flex items-center justify-center">
-        <div className="relative">
-          <svg className="w-32 h-32 transform -rotate-90" viewBox="0 0 100 100">
-            <circle cx="50" cy="50" r="45" stroke="#E5E7EB" strokeWidth="8" fill="none" />
-            <circle
-              cx="50"
-              cy="50"
-              r="45"
-              stroke={getScoreColor(score)}
-              strokeWidth="8"
-              fill="none"
-              strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={offset}
-              className="transition-all duration-1000 ease-in-out"
-            />
-          </svg>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center">
-              <div className="text-2xl font-bold text-gray-800">{score}</div>
-              <div className="text-xs text-gray-500">/ 100</div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="mt-4 text-center">
-        <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ${
-          score >= 80 ? 'bg-green-100 text-green-800' : score >= 60 ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'
-        }`}>
-          {score >= 80 ? 'Excellent' : score >= 60 ? 'Good' : 'Needs Improvement'}
-        </span>
-      </div>
-    </div>
-  );
-};
+  const { data: assetsData, loading: assetsLoading } = useMyAssetsQuery();
+  const { data: analyticsData, loading: analyticsLoading } = useAnalyticsQuery(selectedAsset);
 
-const Analytics: React.FC = () => {
-  const { assetId } = useParams<{ assetId: string }>();
-  if (!assetId) return <div className="text-red-500">Asset ID is required in URL</div>;
+  const toggleSection = (section: SectionKey) => {
+    setExpandedSections(prev => ({
+      ...prev,
+      [section]: !prev[section]
+    }));
+  };
 
-  const [timeRange, setTimeRange] = useState<'7d' | '30d' | '90d'>('7d');
-  const [selectedMetric, setSelectedMetric] = useState<'views' | 'likes' | 'downloads'>('views');
-  const data = useLazyLoadQuery<AnalyticsQueryType>(AnalyticsQuery, { assetId });
-  const analytics = data.assetAnalytics!;
-  const daily = analytics.dailyMetrics ?? [];
-
-  const metricTrends = useMemo(() =>
-    daily.map((item: NonNullable<typeof analytics.dailyMetrics>[0]) => ({
-      date: item?.metricDate,
-      views: item?.views || 0,
-      likes: item?.likes || 0,
-      downloads: item?.downloads || 0,
-      purchases: item?.purchases || 0,
-      revenue: item?.revenue || 0,
-    })),
-    [daily]
-  );
-
-  const conversionData = useMemo(() => ([
-    { name: 'Views', value: analytics.totalViews || 0, color: '#3B82F6' },
-    { name: 'Likes', value: analytics.totalLikes || 0, color: '#EF4444' },
-    { name: 'Downloads', value: analytics.totalDownloads || 0, color: '#10B981' },
-    { name: 'Purchases', value: analytics.totalPurchases || 0, color: '#8B5CF6' },
-  ]), [analytics]);
-
-  const revenueData = useMemo(() =>
-    daily.map((item: NonNullable<typeof analytics.dailyMetrics>[0]) => ({ date: item?.metricDate, revenue: item?.revenue || 0, purchases: item?.purchases || 0 })),
-    [daily]
-  );
-
-  return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 p-6">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="mb-8 flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Analytics Dashboard</h1>
-            <p className="text-gray-600">Track your 3D asset performance and engagement metrics</p>
-          </div>
-          <div className="flex items-center space-x-4">
-            <Calendar className="w-5 h-5 text-gray-400" />
-            <select value={timeRange} onChange={e => setTimeRange(e.target.value as any)} className="bg-white border border-gray-200 rounded-lg px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-              <option value="7d">Last 7 days</option>
-              <option value="30d">Last 30 days</option>
-              <option value="90d">Last 90 days</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Key Metrics Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          <MetricCard title="Total Views" value={analytics.totalViews || 0} change={0} icon={Eye} color="bg-blue-500" />
-          <MetricCard title="Total Likes" value={analytics.totalLikes || 0} change={0} icon={Heart} color="bg-red-500" />
-          <MetricCard title="Downloads" value={analytics.totalDownloads || 0} change={0} icon={Download} color="bg-green-500" />
-          <MetricCard title="Revenue" value={`₹${(analytics.totalRevenue || 0).toFixed(2)}`} change={0} icon={DollarSign} color="bg-purple-500" />
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
-          <div className="lg:col-span-1">
-            <PerformanceGauge score={analytics.performanceScore || 0} />
-          </div>
-          <div className="lg:col-span-2 bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
-            <h3 className="text-lg font-semibold text-gray-800 mb-6">Engagement Funnel</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <PieChart>
-                <Pie data={conversionData} cx="50%" cy="50%" outerRadius={100} innerRadius={60} dataKey="value" startAngle={90} endAngle={450}>
-                  {conversionData.map((entry, idx) => <Cell key={idx} fill={entry.color} />)}
-                </Pie>
-                <Tooltip formatter={(val, name) => [val.toLocaleString(), name]} />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="grid grid-cols-2 gap-4 mt-4">
-              {conversionData.map((item, idx) => (
-                <div key={idx} className="flex items-center">
-                  <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: item.color }} />
-                  <span className="text-sm text-gray-600">{item.name}: {item.value.toLocaleString()}</span>
-                </div>
+  if (analyticsLoading || assetsLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 p-6">
+        <div className="max-w-7xl mx-auto">
+          <div className="animate-pulse">
+            <div className="h-8 bg-gray-300 rounded w-1/4 mb-8"></div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="h-32 bg-gray-300 rounded-xl"></div>
               ))}
             </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold text-gray-800">Engagement Trends</h3>
-              <select value={selectedMetric} onChange={e => setSelectedMetric(e.target.value as any)} className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
-                <option value="views">Views</option>
-                <option value="likes">Likes</option>
-                <option value="downloads">Downloads</option>
-              </select>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="h-96 bg-gray-300 rounded-xl"></div>
+              <div className="h-96 bg-gray-300 rounded-xl"></div>
             </div>
-            <ResponsiveContainer width="100%" height={300}>
-              <AreaChart data={metricTrends}>
-                <defs>
-                  <linearGradient id="colorMetric" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3B82F6" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#3B82F6" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fill: '#6b7280', fontSize: 12 }} />
-                <YAxis axisLine={false} tickLine={false} tick={{ fill: '#6b7280', fontSize: 12 }} />
-                <Tooltip />
-                <Area type="monotone" dataKey={selectedMetric} stroke="#3B82F6" strokeWidth={2} fill="url(#colorMetric)" />
-              </AreaChart>
-            </ResponsiveContainer>
           </div>
+        </div>
+      </div>
+    );
+  }
 
-          <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
-            <h3 className="text-lg font-semibold text-gray-800 mb-6">Revenue & Purchases</h3>
-            <ResponsiveContainer width="100%" height={300}>
-              <BarChart data={revenueData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fill: '#6b7280', fontSize: 12 }} />
-                <YAxis yAxisId="revenue" orientation="left" axisLine={false} tickLine={false} tick={{ fill: '#6b7280', fontSize: 12 }} />
-                <YAxis yAxisId="purchases" orientation="right" axisLine={false} tickLine={false} tick={{ fill: '#6b7280', fontSize: 12 }} />
-                <Tooltip formatter={(val, key) => key === 'revenue' ? [`₹${(val as number).toFixed(2)}`, 'Revenue'] : [val, 'Purchases']} />
-                <Bar yAxisId="revenue" dataKey="revenue" radius={[4,4,0,0]} />
-                <Line yAxisId="purchases" type="monotone" dataKey="purchases" stroke="#10B981" strokeWidth={2} />
-              </BarChart>
-            </ResponsiveContainer>
+  const analytics = selectedAsset ? analyticsData?.assetAnalytics : analyticsData?.combinedAnalytics;
+  const publishedAssets = assetsData?.myAssets?.filter(asset => asset.status === 'published') || [];
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-6">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              {selectedAsset ? 'Asset Analytics' : 'Studio Analytics'}
+            </h1>
+            <p className="text-gray-600">
+              {selectedAsset 
+                ? `Performance insights for ${publishedAssets.find(a => a.assetId === selectedAsset)?.title}`
+                : 'Overview of all your published assets performance'
+              }
+            </p>
+          </div>
+          
+          <div className="flex flex-col sm:flex-row gap-4 mt-4 lg:mt-0">
+            {/* Asset Selector */}
+            <div className="relative">
+              <select 
+                className="appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-8 text-sm font-medium text-gray-700 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                value={selectedAsset || ''}
+                onChange={(e) => setSelectedAsset(e.target.value || null)}
+              >
+                <option value="">All Assets Combined</option>
+                {publishedAssets.map(asset => (
+                  <option key={asset.assetId} value={asset.assetId}>
+                    {asset.title}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+            </div>
+
+            {/* Date Range Selector */}
+            <div className="relative">
+              <select 
+                className="appearance-none bg-white border border-gray-300 rounded-lg px-4 py-2 pr-8 text-sm font-medium text-gray-700 hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                value={dateRange}
+                onChange={(e) => setDateRange(e.target.value)}
+              >
+                <option value="7d">Last 7 days</option>
+                <option value="30d">Last 30 days</option>
+                <option value="90d">Last 90 days</option>
+                <option value="1y">Last year</option>
+              </select>
+              <ChevronDown className="absolute right-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+            </div>
           </div>
         </div>
 
-        <div className="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
-            <div className="flex items-center mb-4"><Activity className="w-5 h-5 text-blue-500 mr-2" /><h4 className="font-semibold text-gray-800">Conversion Rate</h4></div>
-            <div className="text-2xl font-bold text-gray-900 mb-1">{analytics.totalViews ? ((analytics.totalPurchases! / analytics.totalViews!) * 100).toFixed(2) : '0'}%</div>
-            <p className="text-sm text-gray-500">Views to purchases</p>
+        {/* Overview Metrics */}
+        <div className="mb-8">
+          <div className="flex items-center mb-6">
+            <button
+              onClick={() => toggleSection('overview')}
+              className="flex items-center text-xl font-semibold text-gray-900 hover:text-blue-600 transition-colors"
+            >
+              {expandedSections.overview ? <ChevronDown className="w-5 h-5 mr-2" /> : <ChevronRight className="w-5 h-5 mr-2" />}
+              Key Metrics
+            </button>
           </div>
-          <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
-            <div className="flex items-center mb-4"><Heart className="w-5 h-5 text-red-500 mr-2" /><h4 className="font-semibold text-gray-800">Engagement Rate</h4></div>
-            <div className="text-2xl font-bold text-gray-900 mb-1">{analytics.totalViews ? ((analytics.totalLikes! / analytics.totalViews!) * 100).toFixed(2) : '0'}%</div>
-            <p className="text-sm text-gray-500">Views to likes</p>
-          </div>
-          <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
-            <div className="flex items-center mb-4"><DollarSign className="w-5 h-5 text-green-500 mr-2" /><h4 className="font-semibold text-gray-800">Avg. Revenue/Purchase</h4></div>
-            <div className="text-2xl font-bold text-gray-900 mb-1">{analytics.totalPurchases ? `₹${(analytics.totalRevenue! / analytics.totalPurchases!).toFixed(2)}` : '₹0'}</div>
-            <p className="text-sm text-gray-500">Per transaction</p>
-          </div>
+          
+          {expandedSections.overview && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+              <MetricCard 
+                title="Total Views" 
+                value={analytics?.totalViews?.toLocaleString() || '0'} 
+                change={12.5} 
+                icon={Eye} 
+                color="blue" 
+              />
+              <MetricCard 
+                title="Total Likes" 
+                value={analytics?.totalLikes?.toLocaleString() || '0'} 
+                change={8.3} 
+                icon={Heart} 
+                color="red" 
+              />
+              <MetricCard 
+                title="Downloads" 
+                value={analytics?.totalDownloads?.toLocaleString() || '0'} 
+                change={15.7} 
+                icon={Download} 
+                color="green" 
+              />
+              <MetricCard 
+                title="Purchases" 
+                value={analytics?.totalPurchases?.toLocaleString() || '0'} 
+                change={-2.1} 
+                icon={ShoppingCart} 
+                color="orange" 
+              />
+              <MetricCard 
+                title="Revenue" 
+                value={`$${analytics?.totalRevenue?.toLocaleString() || '0'}`} 
+                change={22.8} 
+                icon={DollarSign} 
+                color="purple" 
+              />
+            </div>
+          )}
         </div>
+
+        {/* Performance Charts */}
+        <div className="mb-8">
+          <div className="flex items-center mb-6">
+            <button
+              onClick={() => toggleSection('performance')}
+              className="flex items-center text-xl font-semibold text-gray-900 hover:text-blue-600 transition-colors"
+            >
+              {expandedSections.performance ? <ChevronDown className="w-5 h-5 mr-2" /> : <ChevronRight className="w-5 h-5 mr-2" />}
+              Performance Trends
+            </button>
+          </div>
+
+          {expandedSections.performance && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Views & Engagement Over Time */}
+              <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Views & Engagement</h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <AreaChart data={analytics?.dailyMetrics || []}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                    <XAxis 
+                      dataKey="metricDate" 
+                      stroke="#6b7280"
+                      fontSize={12}
+                      tickFormatter={(date) => new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    />
+                    <YAxis stroke="#6b7280" fontSize={12} />
+                    <Tooltip 
+                      labelFormatter={(date) => new Date(date).toLocaleDateString()}
+                      contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px' }}
+                    />
+                    <Area type="monotone" dataKey="views" stackId="1" stroke="#3b82f6" fill="#3b82f6" fillOpacity={0.6} />
+                    <Area type="monotone" dataKey="likes" stackId="1" stroke="#ef4444" fill="#ef4444" fillOpacity={0.6} />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+
+              {/* Revenue & Purchases */}
+              <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Revenue & Sales</h3>
+                <ResponsiveContainer width="100%" height={300}>
+                  <LineChart data={analytics?.dailyMetrics || []}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                    <XAxis 
+                      dataKey="metricDate" 
+                      stroke="#6b7280"
+                      fontSize={12}
+                      tickFormatter={(date) => new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                    />
+                    <YAxis yAxisId="left" stroke="#6b7280" fontSize={12} />
+                    <YAxis yAxisId="right" orientation="right" stroke="#6b7280" fontSize={12} />
+                    <Tooltip 
+                      labelFormatter={(date) => new Date(date).toLocaleDateString()}
+                      contentStyle={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '8px' }}
+                    />
+                    <Bar yAxisId="left" dataKey="purchases" fill="#10b981" radius={4} />
+                    <Line yAxisId="right" type="monotone" dataKey="revenue" stroke="#8b5cf6" strokeWidth={3} dot={{ fill: '#8b5cf6', strokeWidth: 2 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+
+              {/* Conversion Funnel */}
+              <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Conversion Funnel</h3>
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-gray-700">Search Impressions</span>
+                    <span className="text-sm font-bold text-gray-900">{analytics?.dailyMetrics?.reduce((sum, m) => sum + m.searchImpressions, 0)?.toLocaleString() || '0'}</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="bg-blue-500 h-2 rounded-full" style={{ width: '100%' }}></div>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-gray-700">Views</span>
+                    <span className="text-sm font-bold text-gray-900">{analytics?.totalViews?.toLocaleString() || '0'}</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="bg-green-500 h-2 rounded-full" style={{ width: '75%' }}></div>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-gray-700">Downloads</span>
+                    <span className="text-sm font-bold text-gray-900">{analytics?.totalDownloads?.toLocaleString() || '0'}</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="bg-yellow-500 h-2 rounded-full" style={{ width: '25%' }}></div>
+                  </div>
+                  
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm font-medium text-gray-700">Purchases</span>
+                    <span className="text-sm font-bold text-gray-900">{analytics?.totalPurchases?.toLocaleString() || '0'}</span>
+                  </div>
+                  <div className="w-full bg-gray-200 rounded-full h-2">
+                    <div className="bg-purple-500 h-2 rounded-full" style={{ width: '8%' }}></div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Performance Score */}
+              <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                <h3 className="text-lg font-semibold text-gray-900 mb-4">Performance Score</h3>
+                <div className="flex items-center justify-center">
+                  <div className="relative w-32 h-32">
+                    <svg className="w-32 h-32 transform -rotate-90" viewBox="0 0 120 120">
+                      <circle cx="60" cy="60" r="54" fill="none" stroke="#e5e7eb" strokeWidth="8"></circle>
+                      <circle 
+                        cx="60" 
+                        cy="60" 
+                        r="54" 
+                        fill="none" 
+                        stroke="#3b82f6" 
+                        strokeWidth="8"
+                        strokeLinecap="round"
+                        strokeDasharray={`${(analytics?.performanceScore || 0) * 33.93} 339.3`}
+                      ></circle>
+                    </svg>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className="text-2xl font-bold text-gray-900">{analytics?.performanceScore || 0}/10</span>
+                    </div>
+                  </div>
+                </div>
+                <p className="text-center text-sm text-gray-600 mt-4">
+                  Based on views, engagement, and conversion rates
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Asset Breakdown (only for combined view) */}
+        {!selectedAsset && (
+          <div className="mb-8">
+            <div className="flex items-center mb-6">
+              <button
+                onClick={() => toggleSection('breakdown')}
+                className="flex items-center text-xl font-semibold text-gray-900 hover:text-blue-600 transition-colors"
+              >
+                {expandedSections.breakdown ? <ChevronDown className="w-5 h-5 mr-2" /> : <ChevronRight className="w-5 h-5 mr-2" />}
+                Asset Performance Breakdown
+              </button>
+            </div>
+
+            {expandedSections.breakdown && (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Revenue Distribution */}
+                <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Revenue Distribution</h3>
+                  <ResponsiveContainer width="100%" height={300}>
+                    <PieChart>
+                      <Pie
+                        data={analyticsData?.combinedAnalytics?.assetBreakdown || []}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={120}
+                        paddingAngle={5}
+                        dataKey="revenue"
+                      >
+                        {(analyticsData?.combinedAnalytics?.assetBreakdown || []).map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip formatter={(value) => `$${value}`} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+
+                {/* Top Performing Assets */}
+                <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-4">Top Performing Assets</h3>
+                  <div className="space-y-4">
+                    {publishedAssets.slice(0, 5).map((asset, index) => (
+                      <div key={asset.assetId} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                        <div className="flex items-center">
+                          <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center mr-3">
+                            <span className="text-sm font-bold text-blue-600">#{index + 1}</span>
+                          </div>
+                          <div>
+                            <p className="font-medium text-gray-900">{asset.title}</p>
+                            <p className="text-sm text-gray-600">{asset.totalViews.toLocaleString()} views</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="font-bold text-green-600">${asset.totalRevenue}</p>
+                          <button 
+                            onClick={() => setSelectedAsset(asset.assetId)}
+                            className="text-xs text-blue-600 hover:text-blue-800 mt-1"
+                          >
+                            View Details
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
 };
 
-export default Analytics;
+export default AnalyticsDashboard;
