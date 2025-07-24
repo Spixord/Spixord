@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useRef } from 'react';
 import InputField from '@components/InputField';
 import { Button } from '@components/Button';
 import SelectField from '@components/SelectField';
@@ -59,6 +59,11 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
     });
     const [email] = useState<string>(user.email);
 
+    // Ref to track the latest form data to avoid race conditions
+    const formDataRef = useRef(formData);
+    const [hasChanges, setHasChanges] = useState(false);
+    const hasChangesRef = useRef(false);
+
     const [isVerified, setIsVerified] = useState<boolean>(user.isVerified);
     const [isEditName, setIsEditName] = useState<boolean>(true);
     const [isEditDob, setIsEditDob] = useState<boolean>(true);
@@ -72,8 +77,16 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
     const [code, setCode] = useState<string>('');
     const [resendCooldown, setResendCooldown] = useState<number>(0);
 
-    const [hasChanges, setHasChanges] = useState(false);
     const { enqueueSnackbar, closeSnackbar } = useSnackbar();
+
+    // Update refs whenever state changes
+    useEffect(() => {
+        formDataRef.current = formData;
+    }, [formData]);
+
+    useEffect(() => {
+        hasChangesRef.current = hasChanges;
+    }, [hasChanges]);
 
     useEffect(() => {
         let timer: NodeJS.Timeout;
@@ -86,17 +99,56 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
         return () => clearTimeout(timer);
     }, [resendCooldown]);
 
+    const handleSave = useCallback(() => {
+        // Use the ref to get the most current form data
+        const currentFormData = formDataRef.current;
+        console.log('Saving full form data:', currentFormData);
+
+        const input = {
+            ...currentFormData,
+            experience: parseInt(currentFormData.experience, 10),
+        };
+
+        updateUserDetails(
+            input,
+            (response: UpdateUserDetailsMutation$data) => {
+                const updateResponse = response.updateUserDetails;
+
+                if (updateResponse && updateResponse.success) {
+                    enqueueSnackbar('Profile updated successfully!', {
+                        variant: 'success',
+                        autoHideDuration: 3000,
+                    });
+                    setHasChanges(false);
+                } else {
+                    enqueueSnackbar('Error updating profile', {
+                        variant: 'error',
+                    });
+                }
+            },
+            (error) => {
+                console.error('Error updating profile:', error);
+                enqueueSnackbar('Failed to update profile', {
+                    variant: 'error',
+                });
+            }
+        );
+    }, [enqueueSnackbar]);
+
     useEffect(() => {
         if (hasChanges) {
-            enqueueSnackbar('Unsaved changes', {
+            const snackbarKey = enqueueSnackbar('Unsaved changes', {
                 persist: true,
                 anchorOrigin: { vertical: 'bottom', horizontal: 'center' },
                 action: (key) => (
                     <Button
                         classname={'mr-2'}
                         onClick={() => {
-                            handleSave();
                             closeSnackbar(key);
+                            // Small delay to ensure all state updates are processed
+                            setTimeout(() => {
+                                handleSave();
+                            }, 0);
                         }}
                         text={'Save'}
                     />
@@ -105,8 +157,15 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                     padding: '12px',
                 },
             });
+
+            // Cleanup function to close snackbar when hasChanges becomes false
+            return () => {
+                if (!hasChangesRef.current) {
+                    closeSnackbar(snackbarKey);
+                }
+            };
         }
-    }, [hasChanges, enqueueSnackbar, closeSnackbar]);
+    }, [hasChanges, enqueueSnackbar, closeSnackbar, handleSave]);
 
     const handleInputChange = useCallback(
         (field: keyof typeof formData) =>
@@ -114,18 +173,21 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                 event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
             ) => {
                 const newValue = event.target.value;
+
                 setFormData((prev) => {
+                    const updatedData = {
+                        ...prev,
+                        [field]: newValue,
+                    };
                     console.log(
                         'Updating field:',
                         field,
                         'with value:',
                         newValue
                     );
-                    return {
-                        ...prev,
-                        [field]: newValue,
-                    };
+                    return updatedData;
                 });
+
                 setHasChanges(true);
             },
         []
@@ -157,7 +219,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                 }
             },
             (error) => {
-                console.error('Error registering user:', error);
+                console.error('Error sending verification email:', error);
             }
         );
     };
@@ -186,43 +248,10 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                 }
             },
             (error: unknown) => {
-                console.error(error);
+                console.error('Error verifying email:', error);
             }
         );
     };
-
-    const handleSave = useCallback(() => {
-        console.log('Saving full form data:', formData);
-
-        const input = {
-            ...formData,
-            experience: parseInt(formData.experience, 10),
-        };
-
-        updateUserDetails(
-            input,
-            (response: UpdateUserDetailsMutation$data) => {
-                const updateResponse = response.updateUserDetails;
-
-                if (updateResponse && updateResponse.success) {
-                    enqueueSnackbar('Profile updated successfully!', {
-                        variant: 'success',
-                        autoHideDuration: 3000,
-                    });
-                    setHasChanges(false);
-                } else {
-                    enqueueSnackbar('Error updating profile', {
-                        variant: 'error',
-                    });
-                }
-            },
-            (error) => {
-                enqueueSnackbar('Failed to update profile', {
-                    variant: 'error',
-                });
-            }
-        );
-    }, [formData, enqueueSnackbar]);
 
     return (
         <div
@@ -742,7 +771,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         id={'organization'}
                         type={'text'}
                         value={formData.company}
-                        onChange={handleInputChange('firstName')}
+                        onChange={handleInputChange('company')}
                         classname={'w-1/2'}
                         input_classname={`${isEditJob && 'bg-neutral-100'}`}
                     />
