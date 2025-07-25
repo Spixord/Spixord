@@ -566,9 +566,27 @@ class SendVerificationCode(relay.ClientIDMutation):
 
     @classmethod
     def send_email(cls, user, code):
-        subject = "Your Email Verification Code"
-        message = f"Hello {user.first_name},\n\nYour verification code is: {code}.\nIt expires in 10 minutes."
-        send_mail(subject, message, settings.DEFAULT_FROM_EMAIL, [user.email])
+        subject = "Verify Your Email Address"
+
+        # Render the HTML template
+        html_message = render_to_string('email_verification.html', {
+            'user': user,
+            'code': code,
+            'site_name': 'SCHWARZ',  # Replace with your actual site name
+            'verification_url': f"{settings.FRONTEND_URL}/verify-email/{code}",  # Adjust URL structure as needed
+        })
+
+        # Plain text fallback
+        plain_message = f"Hello {user.first_name},\n\nYour verification code is: {code}.\nIt expires in 10 minutes."
+
+        send_mail(
+            subject=subject,
+            message=plain_message,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[user.email],
+            html_message=html_message,
+            fail_silently=False,
+        )
 
     @classmethod
     def mutate_and_get_payload(cls, root, info, email):
