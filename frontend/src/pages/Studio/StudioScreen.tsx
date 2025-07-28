@@ -330,7 +330,7 @@ const StudioScreen: React.FC = () => {
                             }`}
                             onClick={() => navigate('/studio')}
                         >
-                            <Google width="32px" className="fill-white" />
+                            <Google width="32px" classname="fill-white" />
                             {visibility.leftSideBar && (
                                 <span
                                     className={`text-lg font-bold whitespace-nowrap transition-all duration-300 ${

@@ -2,12 +2,16 @@ import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useLazyLoadQuery } from 'react-relay';
 import { AssetDetailQuery } from '@graphql/queries/AssetDetailQuery';
+import { useNavigate } from 'react-router-dom';
 import type { AssetDetailQuery as AssetDetailQueryType } from '@graphql/queries/__generated__/AssetDetailQuery.graphql';
 import { Heading } from '@components/Heading';
+import { useDeleteAsset } from '@graphql/mutations/DeleteAssetMutation';
 
 const AssetDetailScreen: React.FC = () => {
     const { id } = useParams<{ id: string }>();
     const [activeTab, setActiveTab] = useState<'overview' | 'files' | 'specs'>('overview');
+    const navigate = useNavigate();
+    const deleteAsset = useDeleteAsset();
 
     const data = useLazyLoadQuery<AssetDetailQueryType>(
         AssetDetailQuery,
@@ -64,6 +68,21 @@ const AssetDetailScreen: React.FC = () => {
             {label}
         </button>
     );
+
+    const handleDelete = () => {
+      if (!window.confirm('Are you sure you want to delete this asset?')) {
+        return;
+      }
+      deleteAsset(id!, {
+        onSuccess: () => {
+          // navigate back to wherever makes sense
+          navigate('/studio');
+        },
+        onError: (err) => {
+          alert('Delete failed: ' + err.message);
+        }
+      });
+    };
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-gray-900 via-black to-gray-900">
@@ -161,6 +180,12 @@ const AssetDetailScreen: React.FC = () => {
                                 </button>
                                 <button className="px-6 py-3 bg-gray-800/50 hover:bg-gray-700/50 text-white rounded-xl border border-gray-600/50 hover:border-gray-500/50 transition-all duration-200">
                                     Preview in 3D
+                                </button>
+                                <button
+                                  onClick={handleDelete}
+                                  className="px-6 py-3 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white rounded-xl border border-red-500 transition-all duration-200 shadow-lg shadow-red-600/25 hover:shadow-red-600/40"
+                                >
+                                  Delete Asset
                                 </button>
                             </div>
                         </div>

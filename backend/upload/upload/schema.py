@@ -53,28 +53,18 @@ def get_asset_events_table():
     return dynamodb_resource.Table("asset_events")
 
 
-def _determine_file_type(filename, content_type):
-    fname = filename.lower()
-    model_exts = [
-        ".glb",
-        ".gltf",
-        ".obj",
-        ".fbx",
-        ".blend",
-        ".max",
-        ".ma",
-        ".mb",
-        ".dae",
-        ".x3d",
-    ]
-    if any(fname.endswith(ext) for ext in model_exts):
+def _determine_file_type(filename, content_type, explicit_purpose=None):
+    if explicit_purpose:
+        return explicit_purpose.lower()  # "model", "texture", or "hdri"
+
+    ext = filename.lower().rsplit(".", 1)[-1]
+    if ext in {"glb", "gltf", "obj", "fbx", "blend", "max", "ma", "mb", "dae", "x3d"}:
         return "model"
-    img_exts = [".jpg", ".jpeg", ".png", ".gif", ".webp"]
-    if any(fname.endswith(ext) for ext in img_exts):
-        return "image"
-    doc_exts = [".txt", ".pdf", ".doc", ".docx", ".md", ".rtf"]
-    if any(fname.endswith(ext) for ext in doc_exts):
-        return "document"
+    if ext in {"hdr", "exr"}:
+        return "hdri"
+    if ext in {"jpg", "jpeg", "png", "gif", "webp", "tga", "bmp"}:
+        return "texture"
+    # fallback
     return "other"
 
 
@@ -146,6 +136,9 @@ class AssetType(graphene.ObjectType):
     total_files = graphene.Int()
     main_model_file = graphene.Field(FileType)
     preview_image = graphene.Field(FileType)
+    # model_files = graphene.List(FileType)
+    # texture_files = graphene.List(FileType)
+    # hdri_files = graphene.List(FileType)
 
     def resolve_total_files(self, info):
         return len(self.files or [])
@@ -191,6 +184,15 @@ class AssetType(graphene.ObjectType):
             return FileType(**f) if isinstance(f, dict) else f
         return None
 
+    # def resolve_model_files(self, info):
+    #     return [f for f in self.files if f.file_type == "model"]
+
+    # def resolve_texture_files(self, info):
+    #     return [f for f in self.files if f.file_type == "texture"]
+
+    # def resolve_hdri_files(self, info):
+    #     return [f for f in self.files if f.file_type == "hdri"]
+
     def resolve_files(self, info):
         if not self.files:
             return []
@@ -205,6 +207,7 @@ class FileUploadInput(graphene.InputObjectType):
     content_type = graphene.String(required=True)
     size = graphene.Int(required=True)
     is_primary = graphene.Boolean(default_value=False)
+    # purpose = graphene.String(required=True, description="One of: MODEL, TEXTURE, HDRI")
 
 
 # ─── 5) MUTATIONS ─────────────────────────────────────────────────
@@ -288,10 +291,18 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
             size = fin.size
             is_primary = fin.is_primary
 
+            # subdir = fin.purpose.lower()
             file_id = str(uuid.uuid4())
             uploaded_at = datetime.datetime.utcnow().isoformat()
-            s3_key = f"{base_path}{filename}"
-            file_type = _determine_file_type(filename, content_type)
+            # s3_key = f"{base_path}{subdir}/{filename}"
+            # file_type = _determine_file_type(
+            #     fin.filename, fin.content_type, fin.purpose
+            # )
+            s3_key = f"{base_path}/{filename}"
+            file_type = _determine_file_type(
+                filename, content_type
+            )
+
 
             file_dict = {
                 "file_id": file_id,
@@ -698,6 +709,91 @@ class RecordAssetEventMutation(relay.ClientIDMutation):
             return RecordAssetEventMutation(success=False, error=str(e))
 
 
+class DeleteAssetMutation(relay.ClientIDMutation):
+    class Input:
+        asset_id = graphene.String(required=True)
+
+    success = graphene.Boolean()
+    error = graphene.String()
+
+    @login_required
+    def mutate_and_get_payload(self, info, asset_id):
+        user = info.context.user
+        if not user or not user.is_authenticated:
+            raise GraphQLError("Authentication required.")
+
+        table = get_dynamodb_table()
+        try:
+            resp = table.get_item(Key={"asset_id": asset_id})
+            item = resp.get("Item")
+            if not item or item.get("uploaded_by") != str(user.id):
+                return DeleteAssetMutation(
+                    success=False, error="Asset not found or not yours."
+                )
+        except botocore.exceptions.ClientError as e:
+            return DeleteAssetMutation(
+                success=False, error=f"DynamoDB get_item error: {e}"
+            )
+
+        # Delete all files from S3
+        s3 = boto3.client(
+            "s3",
+            endpoint_url=settings.AWS_S3_ENDPOINT_URL,
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID or "test",
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY or "test",
+            region_name=settings.AWS_S3_REGION_NAME,
+        )
+
+        files_list = item.get("files", [])
+        for f in files_list:
+            try:
+                s3.delete_object(Bucket=f["s3_bucket"], Key=f["s3_key"])
+            except botocore.exceptions.ClientError:
+                pass  # Continue even if file deletion fails
+
+        # Delete from asset_metrics table if exists
+        try:
+            metrics_table = get_asset_metrics_table()
+            # Query all metrics for this asset and delete them
+            response = metrics_table.query(
+                KeyConditionExpression=boto3.dynamodb.conditions.Key("asset_id").eq(
+                    asset_id
+                )
+            )
+            metrics = response.get("Items", [])
+
+            for metric in metrics:
+                metrics_table.delete_item(
+                    Key={"asset_id": asset_id, "metric_date": metric["metric_date"]}
+                )
+        except Exception:
+            pass  # Continue even if metrics deletion fails
+
+        # Delete from asset_events table if exists
+        try:
+            events_table = get_asset_events_table()
+            # Query all events for this asset and delete them
+            response = events_table.scan(
+                FilterExpression=boto3.dynamodb.conditions.Attr("asset_id").eq(asset_id)
+            )
+            events = response.get("Items", [])
+
+            for event in events:
+                events_table.delete_item(Key={"event_id": event["event_id"]})
+        except Exception:
+            pass  # Continue even if events deletion fails
+
+        # Finally, delete the main asset record
+        try:
+            table.delete_item(Key={"asset_id": asset_id})
+        except botocore.exceptions.ClientError as e:
+            return DeleteAssetMutation(
+                success=False, error=f"Failed to delete asset: {e}"
+            )
+
+        return DeleteAssetMutation(success=True)
+
+
 # ─── 14) QUERY ────────────────────────────────────────────────────
 
 
@@ -858,6 +954,7 @@ class Mutation(graphene.ObjectType):
     complete_asset_upload = CompleteAssetUploadMutation.Field()
     publish_asset = PublishAssetMutation.Field()
     delete_asset_file = DeleteAssetFileMutation.Field()
+    delete_asset = DeleteAssetMutation.Field()
     analyze_asset = AnalyzeAssetMutation.Field()
     record_asset_event = RecordAssetEventMutation.Field()
 
