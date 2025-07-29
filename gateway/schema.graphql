@@ -151,21 +151,19 @@ type AssetMetricsType {
 
 type AssetType {
   assetId: String!
+  assetType: String
   category: String
   description: String
   files: [FileType]
   format: String
-  hdriFiles: [FileType]
   isPublished: Boolean
   mainModelFile: FileType
-  modelFiles: [FileType]
   polyCount: Int
   previewImage: FileType
   price: Float
   resolution: String
   status: String
   tags: [String]
-  textureFiles: [FileType]
   title: String!
   totalFiles: Int
   updatedAt: String
@@ -271,13 +269,12 @@ input FileUploadInput {
   contentType: String!
   filename: String!
   isPrimary: Boolean = false
-
-  """One of: MODEL, TEXTURE, HDRI"""
   purpose: String!
   size: Int!
 }
 
 input GenerateAssetUploadUrlsMutationInput {
+  assetType: String!
   category: String
   clientMutationId: String
   description: String
@@ -450,6 +447,7 @@ type Query {
   asset(assetId: String!): AssetType
   assetAnalytics(assetId: String!): AssetAnalyticsType
   assetMetrics(assetId: String!, endDate: String, startDate: String): [AssetMetricsType]
+  assetsByType(assetType: String!): [AssetType]
   isAuthenticated: Boolean
   marketplaceAssets: [AssetType]
   me: UserNode

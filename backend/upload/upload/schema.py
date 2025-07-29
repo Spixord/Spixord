@@ -64,7 +64,8 @@ def _determine_file_type(filename, content_type, explicit_purpose=None):
         return "hdri"
     if ext in {"jpg", "jpeg", "png", "gif", "webp", "tga", "bmp"}:
         return "texture"
-    # fallback
+    if ext in {"rig", "chr", "fbx"}:  # Add rig-specific extensions
+        return "rig"
     return "other"
 
 
@@ -136,9 +137,7 @@ class AssetType(graphene.ObjectType):
     total_files = graphene.Int()
     main_model_file = graphene.Field(FileType)
     preview_image = graphene.Field(FileType)
-    # model_files = graphene.List(FileType)
-    # texture_files = graphene.List(FileType)
-    # hdri_files = graphene.List(FileType)
+    asset_type = graphene.String()
 
     def resolve_total_files(self, info):
         return len(self.files or [])
@@ -184,15 +183,6 @@ class AssetType(graphene.ObjectType):
             return FileType(**f) if isinstance(f, dict) else f
         return None
 
-    # def resolve_model_files(self, info):
-    #     return [f for f in self.files if f.file_type == "model"]
-
-    # def resolve_texture_files(self, info):
-    #     return [f for f in self.files if f.file_type == "texture"]
-
-    # def resolve_hdri_files(self, info):
-    #     return [f for f in self.files if f.file_type == "hdri"]
-
     def resolve_files(self, info):
         if not self.files:
             return []
@@ -207,7 +197,7 @@ class FileUploadInput(graphene.InputObjectType):
     content_type = graphene.String(required=True)
     size = graphene.Int(required=True)
     is_primary = graphene.Boolean(default_value=False)
-    # purpose = graphene.String(required=True, description="One of: MODEL, TEXTURE, HDRI")
+    purpose = graphene.String(required=True)
 
 
 # ─── 5) MUTATIONS ─────────────────────────────────────────────────
@@ -218,6 +208,7 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
         title = graphene.String(required=True)
         description = graphene.String()
         format = graphene.String()
+        asset_type = graphene.String(required=True)
         poly_count = graphene.Int()
         resolution = graphene.String()
         category = graphene.String()
@@ -251,6 +242,7 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
             "title": inputs["title"],
             "description": inputs.get("description", ""),
             "format": inputs.get("format", ""),
+            "asset_type": inputs["asset_type"],
             "poly_count": inputs.get("poly_count", 0),
             "resolution": inputs.get("resolution", "na"),
             "category": inputs.get("category", ""),
@@ -291,18 +283,11 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
             size = fin.size
             is_primary = fin.is_primary
 
-            # subdir = fin.purpose.lower()
+            subdir = fin.purpose.lower()
             file_id = str(uuid.uuid4())
             uploaded_at = datetime.datetime.utcnow().isoformat()
-            # s3_key = f"{base_path}{subdir}/{filename}"
-            # file_type = _determine_file_type(
-            #     fin.filename, fin.content_type, fin.purpose
-            # )
-            s3_key = f"{base_path}/{filename}"
-            file_type = _determine_file_type(
-                filename, content_type
-            )
-
+            s3_key = f"{base_path}{subdir}/{filename}"
+            file_type = _determine_file_type(filename, content_type, fin.purpose)
 
             file_dict = {
                 "file_id": file_id,
@@ -811,6 +796,7 @@ class Query(graphene.ObjectType):
         start_date=graphene.String(),
         end_date=graphene.String(),
     )
+    assets_by_type = graphene.List(AssetType, asset_type=graphene.String(required=True))
 
     @login_required
     def resolve_asset_analytics(self, info, asset_id):
@@ -946,6 +932,15 @@ class Query(graphene.ObjectType):
         )
         items = resp.get("Items", [])
         items.sort(key=lambda x: x["uploaded_at"], reverse=True)
+        return [AssetType(**i) for i in items]
+
+    def resolve_assets_by_type(self, info, asset_type):
+        table = get_dynamodb_table()
+        resp = table.scan(
+            FilterExpression="asset_type = :t AND is_published = :p",
+            ExpressionAttributeValues={":t": asset_type, ":p": True},
+        )
+        items = resp.get("Items", [])
         return [AssetType(**i) for i in items]
 
 

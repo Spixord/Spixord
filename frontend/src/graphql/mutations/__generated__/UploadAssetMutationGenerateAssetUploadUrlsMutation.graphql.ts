@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<06b4ce54ab8734ee9a6c717c5ec0a968>>
+ * @generated SignedSource<<2c2d56b6f0cd191bcf9ff4bc37fd28f3>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -10,6 +10,7 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 export type GenerateAssetUploadUrlsMutationInput = {
+  assetType: string;
   category?: string | null | undefined;
   clientMutationId?: string | null | undefined;
   description?: string | null | undefined;
@@ -24,6 +25,7 @@ export type FileUploadInput = {
   contentType: string;
   filename: string;
   isPrimary?: boolean | null | undefined;
+  purpose: string;
   size: number;
 };
 export type UploadAssetMutationGenerateAssetUploadUrlsMutation$variables = {

@@ -89,6 +89,7 @@ const Publish = () => {
     const [selectedFormat, setSelectedFormat] = useState('FORMAT');
     const [polyCount, setPolyCount] = useState('POLYCOUNT');
     const [resolution, setResolution] = useState('RESOLUTION');
+    const [assetType, setAssetType] = useState('model');
 
     // For holding File objects before upload
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -107,6 +108,37 @@ const Publish = () => {
     const [uploading, setUploading] = useState(false);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [uploadSuccess, setUploadSuccess] = useState(false);
+
+    // Update the file input accept attribute based on asset type
+const getFileAccept = () => {
+    switch (assetType) {
+        case 'model':
+            return '.obj,.fbx,.gltf,.blend,.maya,.glb,.dae,.x3d,.max,.ma,.mb';
+        case 'texture':
+            return '.jpg,.jpeg,.png,.gif,.webp,.tga,.bmp,.tiff';
+        case 'hdri':
+            return '.hdr,.exr';
+        case 'rig':
+            return '.rig,.chr,.fbx';
+        default:
+            return '.obj,.fbx,.gltf,.blend,.maya';
+    }
+};
+
+const getFileDescription = () => {
+    switch (assetType) {
+        case 'model':
+            return '.OBJ, .FBX, .GLTF, .BLEND, .MAYA';
+        case 'texture':
+            return '.JPG, .PNG, .TIFF, .TGA, .WEBP';
+        case 'hdri':
+            return '.HDR, .EXR';
+        case 'rig':
+            return '.RIG, .CHR, .FBX';
+        default:
+            return '.OBJ, .FBX, .GLTF, .BLEND, .MAYA';
+    }
+};
 
     // When the user selects files via the hidden <input>
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -127,6 +159,7 @@ const Publish = () => {
             contentType: file.type,
             size: file.size,
             isPrimary: primaryFileIndex === idx,
+            purpose: assetType,
         }));
 
     // ─── 1) Call generateAssetUploadUrls → get (assetId, uploadUrls[], fileKeys[]) ─────────────
@@ -136,7 +169,7 @@ const Publish = () => {
             return;
         }
         if (selectedFiles.length === 0) {
-            setErrorMsg('Please select at least one model file.');
+            setErrorMsg(`Please select at least one ${assetType} file.`);
             return;
         }
         setErrorMsg(null);
@@ -145,6 +178,7 @@ const Publish = () => {
         const variables = {
             title,
             description,
+            assetType,
             format: selectedFormat !== 'FORMAT' ? selectedFormat : '',
             polyCount: Number(polyCount) || undefined,
             resolution: resolution !== 'RESOLUTION' ? resolution : undefined,
@@ -426,8 +460,34 @@ const Publish = () => {
                                 onChange={(e) => setDescription(e.target.value)}
                                 placeholder="Enter a short description..."
                                 className="h-20 rounded-md border border-gray-400 bg-gray-800 px-3 py-2 text-white outline-none"
+                                
                             />
+                            
                         </div>
+                                                    {/* Asset Type Selection */}
+                            <div className="flex flex-col gap-2 text-white">
+                                <label className="font-semibold">Asset Type</label>
+                                <div className="flex gap-4">
+                                    {[
+                                        { value: 'model', label: '3D Model' },
+                                        { value: 'texture', label: 'Texture' },
+                                        { value: 'hdri', label: 'HDRI' },
+                                        { value: 'rig', label: 'Rig' }
+                                    ].map((type) => (
+                                        <label key={type.value} className="flex items-center gap-2 cursor-pointer">
+                                            <input
+                                                type="radio"
+                                                name="asset-type"
+                                                value={type.value}
+                                                checked={assetType === type.value}
+                                                onChange={(e) => setAssetType(e.target.value)}
+                                                className="h-4 w-4 text-blue-500 focus:ring-blue-400"
+                                            />
+                                            <span>{type.label}</span>
+                                        </label>
+                                    ))}
+                                </div>
+                            </div>
 
                         {/* File Picker */}
                         <div className="flex w-full items-center justify-center">
@@ -457,13 +517,13 @@ const Publish = () => {
                                         or drag and drop
                                     </p>
                                     <p className="text-xs text-white">
-                                        .OBJ, .FBX, .GLTF, .BLEND, .MAYA
+                                        {getFileDescription()}
                                     </p>
                                 </div>
                                 <input
                                     id="file-upload"
                                     type="file"
-                                    accept=".obj,.fbx,.gltf,.blend,.maya,.jpeg,.txt"
+                                    accept={getFileAccept()}
                                     multiple
                                     className="hidden"
                                     onChange={handleFileChange}
@@ -603,7 +663,7 @@ const Publish = () => {
                                 className="cursor-pointer rounded-xl bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 p-2 text-white shadow-2xl shadow-white/30 disabled:opacity-50"
                                 disabled={uploading}
                             >
-                                {uploading ? 'Uploading …' : 'Add Model'}
+                                {uploading ? 'Uploading …' : `Add ${assetType.charAt(0).toUpperCase() + assetType.slice(1)}`}
                             </button>
                         </div>
                     </form>

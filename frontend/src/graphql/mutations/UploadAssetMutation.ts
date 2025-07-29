@@ -24,12 +24,14 @@ export type FileUploadInput = {
     contentType?: string;
     size?: number;
     isPrimary?: boolean;
+    purpose: string;
 };
 
 export type GenerateAssetInput = {
     title: string;
     description?: string;
     format: string;
+    assetType: string;
     polyCount?: number;
     resolution?: string;
     category?: string;
@@ -50,6 +52,7 @@ export function generateAssetUploadUrls(
         contentType: file.contentType || '',
         size: file.size || 0,
         isPrimary: file.isPrimary || false,
+        purpose: file.purpose,
     }));
 
     const variables = {
@@ -57,6 +60,7 @@ export function generateAssetUploadUrls(
             title: input.title,
             description: input.description || '',
             format: input.format,
+            assetType: input.assetType,
             polyCount: input.polyCount || null,
             resolution: input.resolution || 'na',
             category: input.category || '',
