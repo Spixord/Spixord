@@ -188,9 +188,7 @@ class AssetType(graphene.ObjectType):
             return []
         return [FileType(**f) if isinstance(f, dict) else f for f in self.files]
 
-
 # ─── 4) INPUT TYPE FOR UPLOADING FILES ───────────────────────────
-
 
 class FileUploadInput(graphene.InputObjectType):
     filename = graphene.String(required=True)
@@ -199,9 +197,7 @@ class FileUploadInput(graphene.InputObjectType):
     is_primary = graphene.Boolean(default_value=False)
     purpose = graphene.String(required=True)
 
-
 # ─── 5) MUTATIONS ─────────────────────────────────────────────────
-
 
 class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
     class Input:
