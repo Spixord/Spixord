@@ -21,6 +21,7 @@ interface Tab {
     text: string;
     tagline: string;
     icon: JSX.Element;
+    assetType: string; // Add asset type for query
 }
 
 const Store: React.FC = () => {
@@ -37,36 +38,43 @@ const Store: React.FC = () => {
             tagline:
                 'Explore a collection of stable, high-quality 3D models in a variety of file formats for every project.',
             icon: <Model width={'24px'} height={'24px'} />,
+            assetType: 'model',
         },
         {
             text: 'Textures',
             tagline:
                 'Transform your creations with premium textures, available in all major formats to suit your needs.',
             icon: <Texture width={'24px'} height={'24px'} />,
+            assetType: 'texture',
         },
         {
             text: 'HDRIs',
             tagline:
                 'Illuminate your scenes with stunning HDRI environments, compatible with a wide range of 3D softwares.',
             icon: <Hdri width={'24px'} height={'24px'} />,
+            assetType: 'hdri',
         },
         {
             text: 'Rigs',
             tagline:
                 'Animate with ease using versatile and robust rigs, designed for seamless integration in any platform.',
             icon: <Rig width={'24px'} height={'24px'} />,
+            assetType: 'rig',
         },
         {
             text: 'Addons',
             tagline:
                 'Enhance your toolkit with powerful, reliable addons available for the most popular 3D softwares for 3D design.',
             icon: <Addon width={'24px'} height={'24px'} />,
+            assetType: 'addon',
         },
     ];
 
     if (loading) {
         return <div>Loading...</div>;
     }
+
+    const currentTab = tabs[activeTab];
 
     return (
         <>
@@ -93,39 +101,39 @@ const Store: React.FC = () => {
             <div className={'flex w-full flex-col items-center justify-center'}>
                 <AnimatePresence mode={'wait'}>
                     <motion.div
-                        key={tabs[activeTab].text}
+                        key={currentTab.text}
                         initial={{ opacity: 0, y: 35 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -35 }}
                         transition={{ duration: 0.25 }}
                     >
                         <Heading
-                            text={tabs[activeTab].text}
+                            text={currentTab.text}
                             classname={
                                 'mt-16 text-6xl max-md:text-3xl dark:text-neutral-300'
                             }
                         />
                     </motion.div>
                     <motion.div
-                        key={tabs[activeTab].tagline}
+                        key={currentTab.tagline}
                         initial={{ opacity: 0, y: 35 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -35 }}
                         transition={{ duration: 0.25, delay: 0.2 }}
                     >
                         <SubHeading
-                            text={tabs[activeTab].tagline}
+                            text={currentTab.tagline}
                             classname={
                                 'mx-8 mt-4 text-center text-lg text-neutral-400 dark:text-neutral-500'
                             }
                         />
                     </motion.div>
                 </AnimatePresence>
-                {tabs[activeTab].text === 'Models' && <ModelsPage />}
-                {tabs[activeTab].text === 'Textures' && <TexturesPage />}
-                {tabs[activeTab].text === 'HDRIs' && <HDRIsPage />}
-                {tabs[activeTab].text === 'Rigs' && <RigsPage />}
-                {tabs[activeTab].text === 'Addons' && <AddonsPage />}
+                {currentTab.text === 'Models' && <ModelsPage assetType={currentTab.assetType} />}
+                {currentTab.text === 'Textures' && <TexturesPage assetType={currentTab.assetType} />}
+                {currentTab.text === 'HDRIs' && <HDRIsPage assetType={currentTab.assetType} />}
+                {currentTab.text === 'Rigs' && <RigsPage assetType={currentTab.assetType} />}
+                {currentTab.text === 'Addons' && <AddonsPage assetType={currentTab.assetType} />}
             </div>
         </>
     );
