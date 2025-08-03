@@ -1,23 +1,30 @@
-import csv, os, datetime, uuid
-from decimal import Decimal
-import boto3, botocore
+import csv, json, os, datetime, uuid, mimetypes
 from django.core.management.base import BaseCommand
 from django.conf import settings
+import boto3, botocore
 
 from upload.schema import get_dynamodb_table, _determine_file_type
 
+
 class Command(BaseCommand):
-    help = "Bulk upload assets with purpose sub‐folders"
+    help = "Bulk upload assets + preview images from a CSV or JSONL manifest"
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "-m", "--manifest", required=True,
-            help="Path to CSV manifest (see docs)"
+            "--manifest", "-m", required=True, help="Path to models.csv or models.jsonl"
         )
 
     def handle(self, *args, **opts):
+        # 1. Load manifest entries
         path = opts["manifest"]
-        reader = csv.DictReader(open(path))
+        ext = os.path.splitext(path)[1].lower()
+        if ext == ".csv":
+            entries = list(csv.DictReader(open(path)))
+        elif ext in {".jsonl", ".ndjson"}:
+            entries = [json.loads(l) for l in open(path)]
+        else:
+            return self.stderr.write("❌ Unsupported format; use .csv or .jsonl")
+
         table = get_dynamodb_table()
         s3 = boto3.client(
             "s3",
@@ -28,83 +35,114 @@ class Command(BaseCommand):
         )
         bucket = settings.AWS_STORAGE_BUCKET_NAME
 
-        for row in reader:
-            # 1) Build Dynamo item
+        for e in entries:
+            owner_id = e["owner_id"]
             asset_id = str(uuid.uuid4())
-            now_iso  = datetime.datetime.utcnow().isoformat()
+            now_iso = datetime.datetime.utcnow().isoformat()
+            pc_raw = (e.get("poly_count") or "").strip()
+            poly_count = int(pc_raw) if pc_raw.isdigit() else 0
+
+            # 2. DynamoDB base item
             item = {
-                "asset_id":     asset_id,
-                "title":        row["title"],
-                "description":  row.get("description",""),
-                "format":       row.get("format",""),
-                "asset_type":   row["asset_type"],
-                "poly_count":   int(row.get("poly_count",0)),
-                "resolution":   row.get("resolution",""),
-                "category":     row.get("category",""),
-                "tags":         row.get("tags","").split(";"),
-                "status":       "uploaded",
-                "uploaded_by":  row["owner_id"],
-                "uploaded_at":  now_iso,
-                "updated_at":   now_iso,
-                "is_published": False,
+                "asset_id": asset_id,
+                "title": e["title"],
+                "description": e.get("description", ""),
+                "format": e.get("format", ""),
+                "asset_type": e.get("asset_type", ""),
+                "poly_count": poly_count,
+                "resolution": e.get("resolution", ""),
+                "category": e.get("category", ""),
+                "tags": e.get("tags", "").split(";"),
+                "status": "published",
+                "uploaded_by": owner_id,
+                "uploaded_at": now_iso,
+                "updated_at": now_iso,
+                "is_published": True,
+                # placeholder for preview; will fill below
+                "preview_image": {},
             }
+
+            # put initial item
             try:
                 table.put_item(Item=item)
-            except botocore.exceptions.ClientError as e:
-                self.stderr.write(f"❌ DynamoDB put_item failed for {row['title']}: {e}")
+            except botocore.exceptions.ClientError as err:
+                self.stderr.write(f"❌ put_item failed for {item['title']}: {err}")
                 continue
 
-            # 2) Process each file
-            files_list = []
-            base_path  = f"models/{row['owner_id']}/{asset_id}/"
-            for part in row["files"].split(";"):
-                local_path, purpose, is_pri = part.split("|")
-                local_path = local_path.strip()
-                purpose    = purpose.strip().lower()
-                is_primary = purpose and is_pri.strip().lower() == "true"
-
-                if not os.path.exists(local_path):
-                    self.stderr.write(f"⚠ Missing {local_path}, skipping")
+            file_dicts = []
+            # 3. Upload all files
+            for local in e["files"].split(";"):
+                local = local.strip()
+                if not os.path.exists(local):
+                    self.stderr.write(f"⚠ Missing file {local}, skipping")
                     continue
 
-                fname     = os.path.basename(local_path)
-                subdir    = purpose
-                s3_key    = f"{base_path}{subdir}/{fname}"
-                file_type = _determine_file_type(fname, "", purpose)
-                size      = os.path.getsize(local_path)
-                file_id   = str(uuid.uuid4())
-                uploaded_at = datetime.datetime.utcnow().isoformat()
+                fname = os.path.basename(local)
+                ftype = _determine_file_type(fname, None)
+                file_id = str(uuid.uuid4())
+                s3_key = f"models/{owner_id}/{asset_id}/{ftype}/{fname}"
+                uploaded = datetime.datetime.utcnow().isoformat()
+                size = os.path.getsize(local)
+                ctype, _ = mimetypes.guess_type(local)
 
-                # 2a) upload to S3
+                # send to S3
                 try:
-                    s3.upload_file(local_path, bucket, s3_key)
-                except botocore.exceptions.ClientError as e:
-                    self.stderr.write(f"❌ S3 upload failed for {fname}: {e}")
+                    s3.upload_file(local, bucket, s3_key)
+                except botocore.exceptions.ClientError as err:
+                    self.stderr.write(f"❌ S3 upload failed for {fname}: {err}")
                     continue
 
-                files_list.append({
-                    "file_id":      file_id,
-                    "name":         fname,
-                    "original_name": fname,
-                    "file_type":    file_type,
-                    "content_type": "",        # you can detect or leave blank
-                    "size":         size,
-                    "s3_key":       s3_key,
-                    "s3_bucket":    bucket,
-                    "uploaded_at":  uploaded_at,
-                    "is_primary":   is_primary,
-                })
+                file_dicts.append(
+                    {
+                        "file_id": file_id,
+                        "name": fname,
+                        "original_name": fname,
+                        "file_type": ftype,
+                        "content_type": ctype or "",
+                        "size": size,
+                        "s3_key": s3_key,
+                        "s3_bucket": bucket,
+                        "uploaded_at": uploaded,
+                        "is_primary": False,
+                    }
+                )
 
-            # 3) Update Dynamo with files array
+            # 4. Upload preview image
+            preview_path = e.get("preview_file")
+            preview_dict = {}
+            if preview_path and os.path.exists(preview_path):
+                pfname = os.path.basename(preview_path)
+                ptype, _ = mimetypes.guess_type(preview_path)
+                pkey = f"models/{owner_id}/{asset_id}/preview/{pfname}"
+                try:
+                    s3.upload_file(preview_path, bucket, pkey)
+                except botocore.exceptions.ClientError as err:
+                    self.stderr.write(f"⚠ Preview upload failed: {err}")
+                else:
+                    preview_dict = {
+                        "file_id": str(uuid.uuid4()),
+                        "name": pfname,
+                        "original_name": pfname,
+                        "file_type": "image",
+                        "content_type": ptype or "",
+                        "size": os.path.getsize(preview_path),
+                        "s3_key": pkey,
+                        "s3_bucket": bucket,
+                        "uploaded_at": now_iso,
+                        "is_primary": True,
+                    }
+
+            # 5. Patch DynamoDB with files + preview
             try:
                 table.update_item(
                     Key={"asset_id": asset_id},
-                    UpdateExpression="SET files = :f, updated_at = :u",
+                    UpdateExpression="SET files = :f, preview_image = :p, updated_at = :u",
                     ExpressionAttributeValues={
-                        ":f": files_list,
+                        ":f": file_dicts,
+                        ":p": preview_dict,
                         ":u": datetime.datetime.utcnow().isoformat(),
                     },
                 )
-                self.stdout.write(f"✔ Uploaded '{row['title']}' ({asset_id}) with {len(files_list)} files")
-            except botocore.exceptions.ClientError as e:
-                self.stderr.write(f"❌ DynamoDB update_item failed for {asset_id}: {e}")
+                self.stdout.write(f"✔ Uploaded asset '{e['title']}' ({asset_id})")
+            except botocore.exceptions.ClientError as err:
+                self.stderr.write(f"❌ update_item failed for {asset_id}: {err}")

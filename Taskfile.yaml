@@ -571,3 +571,19 @@ tasks:
           exit 1
         fi
         docker-compose exec {{.CLI_ARGS}} /bin/bash || docker-compose exec {{.CLI_ARGS}} /bin/sh
+
+  upload-init:
+    desc: "Initialize LocalStack: create S3 bucket, apply CORS, and provision DynamoDB table"
+    silent: true
+    deps: [ start-infra ]
+    cmds:
+      - echo "Creating S3 bucket for upload-dev in LocalStack..."
+      - docker-compose exec localstack awslocal --endpoint-url=http://localhost:4566/ s3api create-bucket --bucket upload-dev --region us-east-1
+
+      - echo "Applying CORS configuration to S3 bucket..."
+      - aws --endpoint-url=http://127.0.0.1:4566/ s3api put-bucket-cors --bucket upload-dev --cors-configuration file://localstack/s3/cors.json
+
+      - echo "Deleting any existing table Assets"
+      - aws dynamodb delete-table --table-name Assets --endpoint-url=http://127.0.0.1:4566/ --region us-east-1
+      - echo "Provisioning DynamoDB table Assets for upload-dev in LocalStack..."
+      - python backend/create_dynamo_table.py

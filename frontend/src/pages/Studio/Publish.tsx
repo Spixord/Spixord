@@ -98,12 +98,17 @@ const Publish = () => {
         null
     );
 
+    const [selectedPreviewFile, setSelectedPreviewFile] = useState<File | null>(null);
+
     // **NEW**: hold the returned assetId so we can call completeAssetUpload later
     const [assetId, setAssetId] = useState<string | null>(null);
 
     // Store presigned URLs & fileKeys
     const [uploadUrls, setUploadUrls] = useState<string[]>([]);
     const [fileKeys, setFileKeys] = useState<string[]>([]);
+
+    const [previewUploadUrl, setPreviewUploadUrl] = useState<string | null>(null);
+    const [previewFileKey, setPreviewFileKey] = useState<string | null>(null);
     // Loading / error / success state
     const [uploading, setUploading] = useState(false);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -152,6 +157,12 @@ const getFileDescription = () => {
         }
     };
 
+    const handlePreviewChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setSelectedPreviewFile(e.target.files[0]);
+    }
+  };
+
     // Helper to build the array of FileUploadInput for the mutation
     const buildFileInputs = (): FileUploadInput[] =>
         selectedFiles.map((file, idx) => ({
@@ -172,6 +183,10 @@ const getFileDescription = () => {
             setErrorMsg(`Please select at least one ${assetType} file.`);
             return;
         }
+        if (!selectedPreviewFile) {
+            setErrorMsg('Please select a preview image.');
+            return;
+        }
         setErrorMsg(null);
         setUploading(true);
 
@@ -185,6 +200,13 @@ const getFileDescription = () => {
             category: undefined,
             tags: [],
             files: buildFileInputs(),
+            previewImage: {
+                filename: selectedPreviewFile.name,
+                contentType: selectedPreviewFile.type,
+                size: selectedPreviewFile.size,
+                isPrimary: true,
+                purpose: 'preview',
+            },
         };
 
         generateAssetUploadUrls(
@@ -215,9 +237,11 @@ const getFileDescription = () => {
                     ? keysRaw.filter((k): k is string => typeof k === 'string')
                     : [];
                 setFileKeys(keysFiltered);
+                setPreviewUploadUrl(payload.previewUploadUrl ?? null);
+                setPreviewFileKey(payload.previewFileKey ?? null);
 
                 // Once URLs are set, proceed to actual file upload
-                uploadAllFiles(urlsFiltered);
+                uploadAllFiles(urlsFiltered, payload.previewUploadUrl);
             },
             (error) => {
                 console.error('Error generating presigned URLs:', error);
@@ -228,7 +252,7 @@ const getFileDescription = () => {
     };
 
     // ─── 2) Upload each file via fetch PUT to the presigned URLs ─────────────────────────────
-    const uploadAllFiles = async (urls: string[]) => {
+    const uploadAllFiles = async (urls: string[], previewUrl?: string | null) => {
         try {
             await Promise.all(
                 urls.map((url, idx) => {
@@ -251,6 +275,19 @@ const getFileDescription = () => {
                     });
                 })
             );
+            if (previewUrl && selectedPreviewFile) {
+        await fetch(
+          previewUrl.replace('://localstack:4566', '://127.0.0.1:4566'),
+          {
+            method: 'PUT',
+            headers: { 'Content-Type': selectedPreviewFile.type },
+            body: selectedPreviewFile,
+          }
+        ).then((res) => {
+          if (!res.ok)
+            throw new Error(`Failed to upload preview: ${selectedPreviewFile.name}`);
+        });
+      }
 
             setUploadSuccess(true);
 
@@ -565,6 +602,23 @@ const getFileDescription = () => {
                                 </p>
                             </div>
                         )}
+
+                        <div>
+                            <label className="block text-sm font-semibold">
+                                Preview Image
+                            </label>
+                            <input
+                                type="file"
+                                accept="image/*"
+                                onChange={handlePreviewChange}
+                                className="mt-1 block w-full rounded bg-gray-800 p-2"
+                            />
+                            {selectedPreviewFile && (
+                                <p className="mt-1 text-sm text-gray-300">
+                                Selected preview: {selectedPreviewFile.name}
+                                </p>
+                            )}
+                        </div>
 
                         {/* Dropdowns for format, polyCount, resolution */}
                         <div className="flex gap-3">

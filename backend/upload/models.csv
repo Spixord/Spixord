@@ -1,99 +1,101 @@
-owner_id,title,description,format,asset_type,poly_count,resolution,category,tags,files
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Model Asset 3,"Objects asset number 3, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-4fd90f69-c618-45a6-afa3-d85204696208,Rig Asset 4,"Rigs asset number 4, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Hdri Asset 5,"Environment asset number 5, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Texture Asset 6,"Textures asset number 6, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Model Asset 7,"Objects asset number 7, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Rig Asset 8,"Rigs asset number 8, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-4fd90f69-c618-45a6-afa3-d85204696208,Hdri Asset 9,"Environment asset number 9, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Texture Asset 10,"Textures asset number 10, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Model Asset 11,"Objects asset number 11, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Rig Asset 12,"Rigs asset number 12, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Hdri Asset 13,"Environment asset number 13, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-4fd90f69-c618-45a6-afa3-d85204696208,Texture Asset 14,"Textures asset number 14, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Model Asset 15,"Objects asset number 15, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Rig Asset 16,"Rigs asset number 16, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Hdri Asset 17,"Environment asset number 17, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Texture Asset 18,"Textures asset number 18, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-4fd90f69-c618-45a6-afa3-d85204696208,Model Asset 19,"Objects asset number 19, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Rig Asset 20,"Rigs asset number 20, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Hdri Asset 21,"Environment asset number 21, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Texture Asset 22,"Textures asset number 22, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Model Asset 23,"Objects asset number 23, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-4fd90f69-c618-45a6-afa3-d85204696208,Rig Asset 24,"Rigs asset number 24, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Hdri Asset 25,"Environment asset number 25, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Texture Asset 26,"Textures asset number 26, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Model Asset 27,"Objects asset number 27, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Rig Asset 28,"Rigs asset number 28, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-4fd90f69-c618-45a6-afa3-d85204696208,Hdri Asset 29,"Environment asset number 29, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Texture Asset 30,"Textures asset number 30, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Model Asset 31,"Objects asset number 31, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Rig Asset 32,"Rigs asset number 32, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Hdri Asset 33,"Environment asset number 33, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-4fd90f69-c618-45a6-afa3-d85204696208,Texture Asset 34,"Textures asset number 34, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Model Asset 35,"Objects asset number 35, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Rig Asset 36,"Rigs asset number 36, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Hdri Asset 37,"Environment asset number 37, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Texture Asset 38,"Textures asset number 38, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-4fd90f69-c618-45a6-afa3-d85204696208,Model Asset 39,"Objects asset number 39, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Rig Asset 40,"Rigs asset number 40, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Hdri Asset 41,"Environment asset number 41, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Texture Asset 42,"Textures asset number 42, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Model Asset 43,"Objects asset number 43, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-4fd90f69-c618-45a6-afa3-d85204696208,Rig Asset 44,"Rigs asset number 44, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Hdri Asset 45,"Environment asset number 45, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Texture Asset 46,"Textures asset number 46, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Model Asset 47,"Objects asset number 47, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Rig Asset 48,"Rigs asset number 48, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-4fd90f69-c618-45a6-afa3-d85204696208,Hdri Asset 49,"Environment asset number 49, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Texture Asset 50,"Textures asset number 50, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Model Asset 51,"Objects asset number 51, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Rig Asset 52,"Rigs asset number 52, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Hdri Asset 53,"Environment asset number 53, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-4fd90f69-c618-45a6-afa3-d85204696208,Texture Asset 54,"Textures asset number 54, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Model Asset 55,"Objects asset number 55, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Rig Asset 56,"Rigs asset number 56, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Hdri Asset 57,"Environment asset number 57, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Texture Asset 58,"Textures asset number 58, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-4fd90f69-c618-45a6-afa3-d85204696208,Model Asset 59,"Objects asset number 59, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Rig Asset 60,"Rigs asset number 60, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Hdri Asset 61,"Environment asset number 61, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Texture Asset 62,"Textures asset number 62, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Model Asset 63,"Objects asset number 63, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-4fd90f69-c618-45a6-afa3-d85204696208,Rig Asset 64,"Rigs asset number 64, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Hdri Asset 65,"Environment asset number 65, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Texture Asset 66,"Textures asset number 66, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Model Asset 67,"Objects asset number 67, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Rig Asset 68,"Rigs asset number 68, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-4fd90f69-c618-45a6-afa3-d85204696208,Hdri Asset 69,"Environment asset number 69, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Texture Asset 70,"Textures asset number 70, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Model Asset 71,"Objects asset number 71, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Rig Asset 72,"Rigs asset number 72, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Hdri Asset 73,"Environment asset number 73, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-4fd90f69-c618-45a6-afa3-d85204696208,Texture Asset 74,"Textures asset number 74, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Model Asset 75,"Objects asset number 75, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Rig Asset 76,"Rigs asset number 76, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Hdri Asset 77,"Environment asset number 77, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Texture Asset 78,"Textures asset number 78, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-4fd90f69-c618-45a6-afa3-d85204696208,Model Asset 79,"Objects asset number 79, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Rig Asset 80,"Rigs asset number 80, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Hdri Asset 81,"Environment asset number 81, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Texture Asset 82,"Textures asset number 82, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Model Asset 83,"Objects asset number 83, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-4fd90f69-c618-45a6-afa3-d85204696208,Rig Asset 84,"Rigs asset number 84, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Hdri Asset 85,"Environment asset number 85, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Texture Asset 86,"Textures asset number 86, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Model Asset 87,"Objects asset number 87, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Rig Asset 88,"Rigs asset number 88, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-4fd90f69-c618-45a6-afa3-d85204696208,Hdri Asset 89,"Environment asset number 89, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Texture Asset 90,"Textures asset number 90, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Model Asset 91,"Objects asset number 91, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Rig Asset 92,"Rigs asset number 92, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Hdri Asset 93,"Environment asset number 93, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-4fd90f69-c618-45a6-afa3-d85204696208,Texture Asset 94,"Textures asset number 94, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Model Asset 95,"Objects asset number 95, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-eea4c1bc-b4d7-462f-9552-9bd15b6f8f07,Rig Asset 96,"Rigs asset number 96, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
-0c122523-1cfa-4466-a36f-60950aea43d4,Hdri Asset 97,"Environment asset number 97, format exr.",exr,hdri,0,8192x4096,Environment,environment;hdr;studio,models/basefield_hdri.exr|hdri|true
-d56b305d-9b0f-49c4-a3d9-ed08df896b71,Texture Asset 98,"Textures asset number 98, format tiff.",tiff,texture,0,4096x4096,Textures,stone;texture;surface,models/stone_texture.tiff|texture|true
-4fd90f69-c618-45a6-afa3-d85204696208,Model Asset 99,"Objects asset number 99, format obj.",obj,model,12,,Objects,cube;primitive;3d,models/cube_3d.obj|model|true
-22639fdc-89e1-4c66-8e0e-8a012c59157d,Rig Asset 100,"Rigs asset number 100, format fbx.",fbx,rig,5000,,Rigs,weapon;military;gun,models/M4A1_rig.fbx|rig|true
+owner_id,title,description,format,asset_type,poly_count,resolution,category,tags,files,preview_file
+71fb50af-f33e-489b-8666-fbcb42e92aab,Basefield HDRI 1,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,Stone Texture 2,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,Cube Primitive 3,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,M4A1 Rigged 4,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,Basefield HDRI 5,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,Stone Texture 6,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,Cube Primitive 7,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,M4A1 Rigged 8,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,Basefield HDRI 9,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,Stone Texture 10,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,Cube Primitive 11,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,M4A1 Rigged 12,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,Basefield HDRI 13,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,Stone Texture 14,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,Cube Primitive 15,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,M4A1 Rigged 16,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,Basefield HDRI 17,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,Stone Texture 18,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,Cube Primitive 19,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,M4A1 Rigged 20,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,Basefield HDRI 21,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,Stone Texture 22,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,Cube Primitive 23,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,M4A1 Rigged 24,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,Basefield HDRI 25,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,Stone Texture 26,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,Cube Primitive 27,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,M4A1 Rigged 28,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,Basefield HDRI 29,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,Stone Texture 30,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,Cube Primitive 31,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,M4A1 Rigged 32,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,Basefield HDRI 33,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,Stone Texture 34,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,Cube Primitive 35,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,M4A1 Rigged 36,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,Basefield HDRI 37,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,Stone Texture 38,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,Cube Primitive 39,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,M4A1 Rigged 40,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,Basefield HDRI 41,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,Stone Texture 42,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,Cube Primitive 43,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,M4A1 Rigged 44,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,Basefield HDRI 45,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,Stone Texture 46,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,Cube Primitive 47,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,M4A1 Rigged 48,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,Basefield HDRI 49,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,Stone Texture 50,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,Cube Primitive 51,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,M4A1 Rigged 52,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,Basefield HDRI 53,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,Stone Texture 54,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,Cube Primitive 55,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,M4A1 Rigged 56,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,Basefield HDRI 57,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,Stone Texture 58,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,Cube Primitive 59,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,M4A1 Rigged 60,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,Basefield HDRI 61,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,Stone Texture 62,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,Cube Primitive 63,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,M4A1 Rigged 64,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,Basefield HDRI 65,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,Stone Texture 66,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,Cube Primitive 67,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,M4A1 Rigged 68,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,Basefield HDRI 69,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,Stone Texture 70,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,Cube Primitive 71,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,M4A1 Rigged 72,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,Basefield HDRI 73,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,Stone Texture 74,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,Cube Primitive 75,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,M4A1 Rigged 76,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,Basefield HDRI 77,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,Stone Texture 78,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,Cube Primitive 79,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,M4A1 Rigged 80,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,Basefield HDRI 81,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,Stone Texture 82,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,Cube Primitive 83,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+71fb50af-f33e-489b-8666-fbcb42e92aab,M4A1 Rigged 84,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,Basefield HDRI 85,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,Stone Texture 86,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,Cube Primitive 87,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+70b8efb4-3ef2-447d-9ac7-da5c07be7167,M4A1 Rigged 88,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,Basefield HDRI 89,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,Stone Texture 90,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,Cube Primitive 91,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+67806d98-39e2-4ff7-b69f-13d151fa050a,M4A1 Rigged 92,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,Basefield HDRI 93,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,Stone Texture 94,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,Cube Primitive 95,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+6487b57e-fed1-4461-9622-57f995ff8488,M4A1 Rigged 96,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,Basefield HDRI 97,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,Stone Texture 98,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,Cube Primitive 99,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+e2df8938-bd65-4ed0-aa4f-68f00973ddb8,M4A1 Rigged 100,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg

@@ -14,6 +14,8 @@ const generateAssetUploadUrlsMutation = graphql`
             assetId
             uploadUrls
             fileKeys
+            previewUploadUrl
+            previewFileKey
             error
         }
     }
@@ -37,6 +39,7 @@ export type GenerateAssetInput = {
     category?: string;
     tags?: Array<string>;
     files: Array<FileUploadInput>;
+    previewImage: FileUploadInput; 
 };
 
 export function generateAssetUploadUrls(
@@ -55,6 +58,14 @@ export function generateAssetUploadUrls(
         purpose: file.purpose,
     }));
 
+    const preview = {
+    filename: input.previewImage.filename,
+    contentType: input.previewImage.contentType || '',
+    size: input.previewImage.size || 0,
+    isPrimary: true,                    // always primary
+    purpose: input.previewImage.purpose,
+    };
+
     const variables = {
         input: {
             title: input.title,
@@ -66,6 +77,7 @@ export function generateAssetUploadUrls(
             category: input.category || '',
             tags: input.tags || [],
             files,
+            previewImage: preview,
         },
     };
 

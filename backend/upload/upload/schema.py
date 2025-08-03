@@ -159,36 +159,17 @@ class AssetType(graphene.ObjectType):
         return None
 
     def resolve_preview_image(self, info):
-        if not self.files:
-            return None
-
-        candidates = []
-        for f in self.files:
-            file_type = f.get("file_type") if isinstance(f, dict) else f.file_type
-            if file_type == "image":
-                candidates.append(f)
-
-        for f in candidates:
-            is_primary = f.get("is_primary") if isinstance(f, dict) else f.is_primary
-            if is_primary:
-                return FileType(**f) if isinstance(f, dict) else f
-
-        for f in candidates:
-            name = f.get("name") if isinstance(f, dict) else f.name
-            if "preview" in name.lower() or "thumbnail" in name.lower():
-                return FileType(**f) if isinstance(f, dict) else f
-
-        if candidates:
-            f = candidates[0]
-            return FileType(**f) if isinstance(f, dict) else f
-        return None
+        pv = getattr(self, "preview_image", None) or self.get("preview_image", None)
+        return FileType(**pv) if pv else None
 
     def resolve_files(self, info):
         if not self.files:
             return []
         return [FileType(**f) if isinstance(f, dict) else f for f in self.files]
 
+
 # ─── 4) INPUT TYPE FOR UPLOADING FILES ───────────────────────────
+
 
 class FileUploadInput(graphene.InputObjectType):
     filename = graphene.String(required=True)
@@ -197,7 +178,9 @@ class FileUploadInput(graphene.InputObjectType):
     is_primary = graphene.Boolean(default_value=False)
     purpose = graphene.String(required=True)
 
+
 # ─── 5) MUTATIONS ─────────────────────────────────────────────────
+
 
 class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
     class Input:
@@ -210,11 +193,14 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
         category = graphene.String()
         tags = graphene.List(graphene.String)
         files = graphene.List(FileUploadInput, required=True)
+        preview_image = FileUploadInput(required=True)
 
     asset_id = graphene.String()
     upload_urls = graphene.List(graphene.String)
     file_keys = graphene.List(graphene.String)
     error = graphene.String()
+    preview_upload_url = graphene.String()
+    preview_file_key = graphene.String()
 
     @login_required
     def mutate_and_get_payload(self, info, **inputs):
@@ -222,6 +208,7 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
         if not user or not user.is_authenticated:
             raise GraphQLError("Authentication required.")
 
+        preview_input = inputs.pop("preview_image", None)
         files_input = inputs.get("files")
         if not files_input:
             return GenerateAssetUploadUrlsMutation(
@@ -248,6 +235,7 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
             "uploaded_at": now_iso,
             "updated_at": now_iso,
             "is_published": False,
+            "preview_image": {},
         }
 
         table = get_dynamodb_table()
@@ -315,13 +303,38 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
             upload_urls.append(presigned)
             file_keys.append(s3_key)
 
+        # 4) process preview image
+        preview_key = f"models/{user.id}/{asset_id}/preview/{preview_input.filename}"
+        presigned_preview = s3.generate_presigned_url(
+            "put_object",
+            Params={
+                "Bucket": bucket_name,
+                "Key": preview_key,
+                "ContentType": preview_input.content_type,
+            },
+            ExpiresIn=3600,
+        )
+        preview_dict = {
+            "file_id": str(uuid.uuid4()),
+            "name": preview_input.filename,
+            "original_name": preview_input.filename,
+            "file_type": "image",
+            "content_type": preview_input.content_type,
+            "size": preview_input.size,
+            "s3_key": preview_key,
+            "s3_bucket": bucket_name,
+            "uploaded_at": now_iso,
+            "is_primary": True,
+        }
+
         # 4) update DynamoDB with files array
         try:
             table.update_item(
                 Key={"asset_id": asset_id},
-                UpdateExpression="SET files = :f, updated_at = :u",
+                UpdateExpression="SET files = :f, preview_image = :p, updated_at = :u",
                 ExpressionAttributeValues={
                     ":f": files_list,
+                    ":p": preview_dict,
                     ":u": datetime.datetime.utcnow().isoformat(),
                 },
             )
@@ -331,7 +344,11 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
             )
 
         return GenerateAssetUploadUrlsMutation(
-            asset_id=asset_id, upload_urls=upload_urls, file_keys=file_keys
+            asset_id=asset_id,
+            upload_urls=upload_urls,
+            file_keys=file_keys,
+            preview_upload_url=presigned_preview,
+            preview_file_key=preview_key,
         )
 
 
