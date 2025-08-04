@@ -3,6 +3,10 @@ version: "3"
 vars:
   DOTNET_VERSION: '8.0'
   NODE_VERSION: '22.13.1'
+  USERS_MANIFEST: "backend/auth/users.csv"
+  MAPPING_JSON:  "backend/auth/user_ids_mapping.json"
+  TEMPLATE:      "backend/upload/models_template.csv"
+  MODELS_MANIFEST:   "upload/models.csv"
 
 tasks:
   setup:
@@ -587,3 +591,50 @@ tasks:
       - aws dynamodb delete-table --table-name Assets --endpoint-url=http://127.0.0.1:4566/ --region us-east-1
       - echo "Provisioning DynamoDB table Assets for upload-dev in LocalStack..."
       - python backend/create_dynamo_table.py
+
+  
+
+  # 1) Bulk create users
+  # bulk-create-users:
+  #   desc: "Create users from CSV and emit user_ids_mapping.json"
+  #   cmds:
+  #     - cd auth
+  #     - python manage.py bulk_create_users -m ${USERS_MANIFEST}
+
+  # 2) (Optionally) generate your models.csv from mapping JSON
+  #    You can write a small Python or shell script that reads ${MAPPING_JSON}
+  #    and populates ${MODELS_MANIFEST} for your asset rows.
+  generate-models-manifest:
+    desc: "Generate models.csv by merging mapping JSON with your model template"
+    dir: backend
+    cmds:
+      - echo "Generating models manifest from mapping JSON..."
+      - python generate_models_csv.py --mapping auth/user_ids_mapping.json --template upload/models_template.csv --out {{.MODELS_MANIFEST}}
+
+  wait-5-seconds:
+    desc: "Wait for 5 seconds"
+    deps: 
+      - generate-models-manifest
+    cmds:
+      - echo "Waiting for 5 seconds..."
+      - |
+        python - <<'EOF'
+        import time
+        time.sleep(5)
+        EOF
+        
+  # 3) Bulk upload assets
+  bulk-upload-assets:
+    desc: "Upload models + previews from CSV"
+    deps: 
+      - wait-5-seconds
+    dir: backend/upload
+    cmds:
+      - echo "Uploading assets from models.csv..."
+      - docker-compose exec upload python manage.py bulk_upload_assets -m models.csv
+
+  # 4) All-in-one: run users ➔ models manifest ➔ assets
+  bulk-all:
+    desc: "Create users, build models manifest, upload assets"
+    deps:
+      - bulk-upload-assets
