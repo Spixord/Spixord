@@ -635,19 +635,17 @@ tasks:
       - echo "Provisioning DynamoDB table Assets for upload-dev in LocalStack..."
       - python backend/create_dynamo_table.py
 
+  bulk-create-users:
+    desc: "Create users from CSV and emit user_ids_mapping.json"
+    dir: backend/auth
+    cmds:
+      - echo "Creating users from CSV..."
+      - docker-compose exec auth python manage.py bulk_create_users -m users.csv
 
-  # 1) Bulk create users
-  # bulk-create-users:
-  #   desc: "Create users from CSV and emit user_ids_mapping.json"
-  #   cmds:
-  #     - cd auth
-  #     - python manage.py bulk_create_users -m ${USERS_MANIFEST}
-
-  # 2) (Optionally) generate your models.csv from mapping JSON
-  #    You can write a small Python or shell script that reads ${MAPPING_JSON}
-  #    and populates ${MODELS_MANIFEST} for your asset rows.
   generate-models-manifest:
     desc: "Generate models.csv by merging mapping JSON with your model template"
+    deps:
+      - bulk-create-users
     dir: backend
     cmds:
       - echo "Generating models manifest from mapping JSON..."
@@ -664,8 +662,7 @@ tasks:
         import time
         time.sleep(5)
         EOF
-        
-  # 3) Bulk upload assets
+
   bulk-upload-assets:
     desc: "Upload models + previews from CSV"
     deps: 
@@ -675,7 +672,6 @@ tasks:
       - echo "Uploading assets from models.csv..."
       - docker-compose exec upload python manage.py bulk_upload_assets -m models.csv
 
-  # 4) All-in-one: run users ➔ models manifest ➔ assets
   bulk-all:
     desc: "Create users, build models manifest, upload assets"
     deps:
