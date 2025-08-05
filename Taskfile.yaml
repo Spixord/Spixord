@@ -14,7 +14,6 @@ tasks:
     silent: true
     cmds:
       - task check-docker
-      - task configure-envs
       - task docker-build
       - task start-infra
       - task create-database
@@ -115,6 +114,7 @@ tasks:
         python - <<'EOF'
         import os
         import secrets
+        from pathlib import Path
         import shutil
 
         # Define default values
@@ -126,7 +126,8 @@ tasks:
         db_port = "5432"
 
         frontend_url = "http://localhost:5173"
-        cors_allowed_origins = "http://frontend:5173,http://localhost:5173,http://127.0.0.1:5173"
+        playground_url = "http://playground:4200"
+        cors_allowed_origins = "http://frontend:5173,http://localhost:5173,http://127.0.0.1:5173,http://playground:4200,http://localhost:4200,http://127.0.0.1:4200"
 
         aws_access_key = "test"
         aws_secret_key = "test"
@@ -189,6 +190,7 @@ tasks:
             "POSTGRES_HOST": db_host,
             "POSTGRES_PORT": db_port,
             "FRONTEND_URL": frontend_url,
+            "PLAYGROUND_URL": playground_url,
             "CORS_ALLOWED_ORIGINS": cors_allowed_origins,
         }
         process_env_file(backend_example, backend_global_env, backend_defaults)
@@ -254,7 +256,25 @@ tasks:
         else:
             print(f"Skipping frontend: {frontend_example} not found.")
 
+        # Process playground env file (Playground/.env) by copying if exists
+        script_dir = Path(__file__).resolve().parent
+        playground_dir = script_dir.parent / "Playground"
+        env_example = playground_dir / ".env.example"
+        env_file = playground_dir / ".env"
+
+        if env_example.is_file():
+            shutil.copy(env_example, env_file)
+            print(f"Copied {env_example} to {env_file}")
+        else:
+            env_file.write_text(
+                "NG_API_BASE_URL=http://localhost/api\n"
+                "NG_AUTH_API_URL=http://localhost/api/auth\n"
+                "NG_ADMIN_API_URL=http://localhost/api/admin\n"
+            )
+            print(f"Created default {env_file}")
+
         print("All environment variables are set!")
+
         EOF
 
   docker-build:
@@ -524,16 +544,33 @@ tasks:
       - task check-docker
       - docker-compose up -d frontend
 
+  playground-build:
+    desc: "Build playground: start angular server"
+    silent: true
+    cmds:
+      - task check-docker
+      - docker-compose up -d playground
+
+  start-nginx:
+      desc: "Start nginx reverse proxy"
+      silent: true
+      cmds:
+        - task check-docker
+        - docker-compose up -d nginx
+
   start-all:
     desc: "Run the full startup sequence for the entire system"
     silent: true
     cmds:
+      - task configure-envs
       - task start-infra
       - task start-backend
       - task backend-migrate
       - task start-celery
       - task generate-gateway-schema
       - task frontend-build
+      - task playground-build
+      - task start-nginx
 
   logs:
     desc: "View logs from all services"
@@ -583,16 +620,21 @@ tasks:
     cmds:
       - echo "Creating S3 bucket for upload-dev in LocalStack..."
       - docker-compose exec localstack awslocal --endpoint-url=http://localhost:4566/ s3api create-bucket --bucket upload-dev --region us-east-1
-
       - echo "Applying CORS configuration to S3 bucket..."
       - aws --endpoint-url=http://127.0.0.1:4566/ s3api put-bucket-cors --bucket upload-dev --cors-configuration file://localstack/s3/cors.json
-
-      - echo "Deleting any existing table Assets"
-      - aws dynamodb delete-table --table-name Assets --endpoint-url=http://127.0.0.1:4566/ --region us-east-1
+      - echo "Checking if DynamoDB table Assets exists..."
+      - |
+        if aws dynamodb describe-table --table-name Assets --endpoint-url=http://127.0.0.1:4566/ --region us-east-1 >/dev/null 2>&1; then
+          echo "Table Assets exists, deleting it..."
+          aws dynamodb delete-table --table-name Assets --endpoint-url=http://127.0.0.1:4566/ --region us-east-1
+          echo "Waiting for table deletion to complete..."
+          aws dynamodb wait table-not-exists --table-name Assets --endpoint-url=http://127.0.0.1:4566/ --region us-east-1
+        else
+          echo "Table Assets does not exist, skipping deletion..."
+        fi
       - echo "Provisioning DynamoDB table Assets for upload-dev in LocalStack..."
       - python backend/create_dynamo_table.py
 
-  
 
   # 1) Bulk create users
   # bulk-create-users:
