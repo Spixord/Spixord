@@ -151,6 +151,7 @@ type AssetMetricsType {
 
 type AssetType {
   assetId: String!
+  assetType: String
   category: String
   description: String
   files: [FileType]
@@ -221,6 +222,17 @@ type DeleteAssetFileMutationPayload {
   success: Boolean
 }
 
+input DeleteAssetMutationInput {
+  assetId: String!
+  clientMutationId: String
+}
+
+type DeleteAssetMutationPayload {
+  clientMutationId: String
+  error: String
+  success: Boolean
+}
+
 input DeleteJSONWebTokenCookieInput {
   clientMutationId: String
 }
@@ -257,10 +269,12 @@ input FileUploadInput {
   contentType: String!
   filename: String!
   isPrimary: Boolean = false
+  purpose: String!
   size: Int!
 }
 
 input GenerateAssetUploadUrlsMutationInput {
+  assetType: String!
   category: String
   clientMutationId: String
   description: String
@@ -303,6 +317,7 @@ type Mutation {
   analyzeAsset(input: AnalyzeAssetMutationInput!): AnalyzeAssetMutationPayload
   completeAssetUpload(input: CompleteAssetUploadMutationInput!): CompleteAssetUploadMutationPayload
   createUser(input: CreateUserInput!): CreateUserPayload
+  deleteAsset(input: DeleteAssetMutationInput!): DeleteAssetMutationPayload
   deleteAssetFile(input: DeleteAssetFileMutationInput!): DeleteAssetFileMutationPayload
   deleteRefreshTokenCookie(input: DeleteRefreshTokenCookieInput!): DeleteRefreshTokenCookiePayload
   deleteTokenCookie(input: DeleteJSONWebTokenCookieInput!): DeleteJSONWebTokenCookiePayload
@@ -432,6 +447,7 @@ type Query {
   asset(assetId: String!): AssetType
   assetAnalytics(assetId: String!): AssetAnalyticsType
   assetMetrics(assetId: String!, endDate: String, startDate: String): [AssetMetricsType]
+  assetsByType(assetType: String!): [AssetType]
   isAuthenticated: Boolean
   marketplaceAssets: [AssetType]
   me: UserNode

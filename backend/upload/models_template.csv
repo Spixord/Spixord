@@ -1,0 +1,101 @@
+email,title,description,format,asset_type,poly_count,resolution,category,tags,files,preview_file
+oscar.adams1@example.com,Basefield HDRI 1,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+oscar.adams1@example.com,Stone Texture 2,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+oscar.adams1@example.com,Cube Primitive 3,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+oscar.adams1@example.com,M4A1 Rigged 4,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+alice.adams2@example.com,Basefield HDRI 5,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+alice.adams2@example.com,Stone Texture 6,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+alice.adams2@example.com,Cube Primitive 7,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+alice.adams2@example.com,M4A1 Rigged 8,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+bob.brown3@example.com,Basefield HDRI 9,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+bob.brown3@example.com,Stone Texture 10,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+bob.brown3@example.com,Cube Primitive 11,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+bob.brown3@example.com,M4A1 Rigged 12,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+george.allen4@example.com,Basefield HDRI 13,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+george.allen4@example.com,Stone Texture 14,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+george.allen4@example.com,Cube Primitive 15,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+george.allen4@example.com,M4A1 Rigged 16,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+laura.clark5@example.com,Basefield HDRI 17,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+laura.clark5@example.com,Stone Texture 18,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+laura.clark5@example.com,Cube Primitive 19,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+laura.clark5@example.com,M4A1 Rigged 20,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+oscar.adams1@example.com,Basefield HDRI 21,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+oscar.adams1@example.com,Stone Texture 22,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+oscar.adams1@example.com,Cube Primitive 23,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+oscar.adams1@example.com,M4A1 Rigged 24,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+alice.adams2@example.com,Basefield HDRI 25,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+alice.adams2@example.com,Stone Texture 26,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+alice.adams2@example.com,Cube Primitive 27,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+alice.adams2@example.com,M4A1 Rigged 28,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+bob.brown3@example.com,Basefield HDRI 29,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+bob.brown3@example.com,Stone Texture 30,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+bob.brown3@example.com,Cube Primitive 31,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+bob.brown3@example.com,M4A1 Rigged 32,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+george.allen4@example.com,Basefield HDRI 33,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+george.allen4@example.com,Stone Texture 34,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+george.allen4@example.com,Cube Primitive 35,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+george.allen4@example.com,M4A1 Rigged 36,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+laura.clark5@example.com,Basefield HDRI 37,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+laura.clark5@example.com,Stone Texture 38,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+laura.clark5@example.com,Cube Primitive 39,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+laura.clark5@example.com,M4A1 Rigged 40,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+oscar.adams1@example.com,Basefield HDRI 41,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+oscar.adams1@example.com,Stone Texture 42,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+oscar.adams1@example.com,Cube Primitive 43,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+oscar.adams1@example.com,M4A1 Rigged 44,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+alice.adams2@example.com,Basefield HDRI 45,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+alice.adams2@example.com,Stone Texture 46,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+alice.adams2@example.com,Cube Primitive 47,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+alice.adams2@example.com,M4A1 Rigged 48,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+bob.brown3@example.com,Basefield HDRI 49,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+bob.brown3@example.com,Stone Texture 50,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+bob.brown3@example.com,Cube Primitive 51,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+bob.brown3@example.com,M4A1 Rigged 52,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+george.allen4@example.com,Basefield HDRI 53,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+george.allen4@example.com,Stone Texture 54,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+george.allen4@example.com,Cube Primitive 55,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+george.allen4@example.com,M4A1 Rigged 56,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+laura.clark5@example.com,Basefield HDRI 57,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+laura.clark5@example.com,Stone Texture 58,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+laura.clark5@example.com,Cube Primitive 59,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+laura.clark5@example.com,M4A1 Rigged 60,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+oscar.adams1@example.com,Basefield HDRI 61,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+oscar.adams1@example.com,Stone Texture 62,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+oscar.adams1@example.com,Cube Primitive 63,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+oscar.adams1@example.com,M4A1 Rigged 64,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+alice.adams2@example.com,Basefield HDRI 65,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+alice.adams2@example.com,Stone Texture 66,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+alice.adams2@example.com,Cube Primitive 67,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+alice.adams2@example.com,M4A1 Rigged 68,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+bob.brown3@example.com,Basefield HDRI 69,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+bob.brown3@example.com,Stone Texture 70,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+bob.brown3@example.com,Cube Primitive 71,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+bob.brown3@example.com,M4A1 Rigged 72,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+george.allen4@example.com,Basefield HDRI 73,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+george.allen4@example.com,Stone Texture 74,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+george.allen4@example.com,Cube Primitive 75,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+george.allen4@example.com,M4A1 Rigged 76,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+laura.clark5@example.com,Basefield HDRI 77,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+laura.clark5@example.com,Stone Texture 78,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+laura.clark5@example.com,Cube Primitive 79,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+laura.clark5@example.com,M4A1 Rigged 80,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+oscar.adams1@example.com,Basefield HDRI 81,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+oscar.adams1@example.com,Stone Texture 82,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+oscar.adams1@example.com,Cube Primitive 83,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+oscar.adams1@example.com,M4A1 Rigged 84,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+alice.adams2@example.com,Basefield HDRI 85,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+alice.adams2@example.com,Stone Texture 86,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+alice.adams2@example.com,Cube Primitive 87,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+alice.adams2@example.com,M4A1 Rigged 88,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+bob.brown3@example.com,Basefield HDRI 89,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+bob.brown3@example.com,Stone Texture 90,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+bob.brown3@example.com,Cube Primitive 91,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+bob.brown3@example.com,M4A1 Rigged 92,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+george.allen4@example.com,Basefield HDRI 93,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+george.allen4@example.com,Stone Texture 94,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+george.allen4@example.com,Cube Primitive 95,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+george.allen4@example.com,M4A1 Rigged 96,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
+laura.clark5@example.com,Basefield HDRI 97,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
+laura.clark5@example.com,Stone Texture 98,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
+laura.clark5@example.com,Cube Primitive 99,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+laura.clark5@example.com,M4A1 Rigged 100,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
