@@ -48,9 +48,9 @@ const ThreeJsLoader: React.FC<ThreeJsLoaderFieldProps> = ({
                     resolve(object);
                 },
                 (xhr) => {
-                    console.log(
-                        `Model ${(xhr.loaded / xhr.total) * 100}% loaded`
-                    );
+                    // console.log(
+                    //     `Model ${(xhr.loaded / xhr.total) * 100}% loaded`
+                    // );
                 },
                 (err) => {
                     console.error('Error loading model', err);

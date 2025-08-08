@@ -9,7 +9,7 @@ services:
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -41,7 +41,7 @@ services:
       - RABBITMQ_DEFAULT_USER=guest
       - RABBITMQ_DEFAULT_PASS=guest
     healthcheck:
-      test: ["CMD", "rabbitmqctl", "status"]
+      test: [ "CMD", "rabbitmqctl", "status" ]
       interval: 30s
       timeout: 15s
       retries: 3
@@ -78,7 +78,7 @@ services:
       - localstack
     networks:
       - app-network
-    command: ["-c", "chmod +x /terraform/run-terraform.sh && /terraform/run-terraform.sh"]
+    command: [ "-c", "chmod +x /terraform/run-terraform.sh && /terraform/run-terraform.sh" ]
 
   auth:
     build:
@@ -317,19 +317,21 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ../Playground:/app
+      - ../Playground/angular.json:/app/angular.json
       - /app/node_modules
     env_file:
       - ../Playground/.env
     environment:
       - NODE_ENV=development
+      - CHOKIDAR_USEPOLLING=true
+      - CHOKIDAR_INTERVAL=1000
+      - NG_CLI_ANALYTICS=false
     ports:
       - "4200:4200"
-      - "4200:4200/tcp"
-      - "4200:4200/udp"
     depends_on:
       - auth
       - applications
-    command: sh -c "npm install && npm run start -- --host 0.0.0.0 --port 4200"
+    command: sh -c "npm install && npm run start -- --host 0.0.0.0 --port 4200 --poll 1000 --live-reload --watch --disable-host-check --public-host localhost --hmr"
     networks:
       - app-network
 
@@ -351,11 +353,6 @@ services:
       - upload
     networks:
       - app-network
-    healthcheck:
-      test: ["CMD", "nginx", "-t"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
 
 networks:
   app-network:

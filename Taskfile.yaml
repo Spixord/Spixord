@@ -4,9 +4,9 @@ vars:
   DOTNET_VERSION: '8.0'
   NODE_VERSION: '22.13.1'
   USERS_MANIFEST: "backend/auth/users.csv"
-  MAPPING_JSON:  "backend/auth/user_ids_mapping.json"
-  TEMPLATE:      "backend/upload/models_template.csv"
-  MODELS_MANIFEST:   "upload/models.csv"
+  MAPPING_JSON: "backend/auth/user_ids_mapping.json"
+  TEMPLATE: "backend/upload/models_template.csv"
+  MODELS_MANIFEST: "upload/models.csv"
 
 tasks:
   setup:
@@ -127,7 +127,7 @@ tasks:
 
         frontend_url = "http://localhost:5173"
         playground_url = "http://playground:4200"
-        cors_allowed_origins = "http://frontend:5173,http://localhost:5173,http://127.0.0.1:5173,http://playground:4200,http://localhost:4200,http://127.0.0.1:4200"
+        cors_allowed_origins = "http://frontend:5173,http://localhost:5173,http://127.0.0.1:5173,http://playground:4200,http://localhost:4200,http://127.0.0.1:4200,http://localhost,http://127.0.0.1"
 
         aws_access_key = "test"
         aws_secret_key = "test"
@@ -469,10 +469,7 @@ tasks:
     deps: [ pack-subgraphs ]
     cmds:
       - echo "Composing Fusion Gateway..."
-      - dotnet fusion compose -p gateway/gateway -s backend/auth/ || { echo "Gateway compose failed"; exit 1; }
-      - dotnet fusion compose -p gateway/gateway -s backend/applications/ || { echo "Gateway compose failed"; exit 1; }
-      - dotnet fusion compose -p gateway/gateway -s backend/upload/ || { echo "Gateway compose failed"; exit 1; }
-      - dotnet fusion compose -p gateway/gateway -s backend/admin/ || { echo "Gateway compose failed"; exit 1; }
+      - dotnet fusion compose -p gateway/gateway -s backend/auth/auth.fsp -s backend/applications/applications.fsp -s backend/upload/upload.fsp -s backend/admin/admin.fsp || { echo "Gateway compose failed"; exit 1; }
       - echo "Cleaning up..."
       - cmd: powershell -Command "$ErrorActionPreference = 'SilentlyContinue'; if (Test-Path backend\\auth\\schema.graphql) { Remove-Item backend\\auth\\schema.graphql -Force; Write-Host 'Auth schema.graphql deleted' } else { Write-Host 'Auth schema.graphql not found' }"
         platforms: [ windows ]
@@ -552,11 +549,11 @@ tasks:
       - docker-compose up -d playground
 
   start-nginx:
-      desc: "Start nginx reverse proxy"
-      silent: true
-      cmds:
-        - task check-docker
-        - docker-compose up -d nginx
+    desc: "Start nginx reverse proxy"
+    silent: true
+    cmds:
+      - task check-docker
+      - docker-compose up -d nginx
 
   start-all:
     desc: "Run the full startup sequence for the entire system"
@@ -637,6 +634,7 @@ tasks:
 
   bulk-create-users:
     desc: "Create users from CSV and emit user_ids_mapping.json"
+    silent: true
     dir: backend/auth
     cmds:
       - echo "Creating users from CSV..."
@@ -644,6 +642,7 @@ tasks:
 
   generate-models-manifest:
     desc: "Generate models.csv by merging mapping JSON with your model template"
+    silent: true
     deps:
       - bulk-create-users
     dir: backend
@@ -653,7 +652,8 @@ tasks:
 
   wait-5-seconds:
     desc: "Wait for 5 seconds"
-    deps: 
+    silent: true
+    deps:
       - generate-models-manifest
     cmds:
       - echo "Waiting for 5 seconds..."
@@ -665,7 +665,8 @@ tasks:
 
   bulk-upload-assets:
     desc: "Upload models + previews from CSV"
-    deps: 
+    silent: true
+    deps:
       - wait-5-seconds
     dir: backend/upload
     cmds:
@@ -674,5 +675,6 @@ tasks:
 
   bulk-all:
     desc: "Create users, build models manifest, upload assets"
+    silent: true
     deps:
       - bulk-upload-assets

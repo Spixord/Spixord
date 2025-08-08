@@ -14,13 +14,6 @@ export default defineConfig({
             usePolling: true,
             interval: 100,
         },
-        hmr: {
-            clientPort: 5173,
-            host: '0.0.0.0',
-            protocol: 'ws',
-            timeout: 30000,
-            overlay: true,
-        },
     },
     build: {
         outDir: 'build',
