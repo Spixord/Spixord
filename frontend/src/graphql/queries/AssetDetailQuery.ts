@@ -17,6 +17,9 @@ export const AssetDetailQuery = graphql`
             previewImage: previewImage {
                 downloadUrl
             }
+            mainModelFile: mainModelFile {
+                downloadUrl
+            }
             totalFiles
             files {
                 fileId

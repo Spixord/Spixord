@@ -12,6 +12,9 @@ const AssetDetailScreen: React.FC = () => {
     const [activeTab, setActiveTab] = useState<'overview' | 'files' | 'specs'>('overview');
     const navigate = useNavigate();
     const deleteAsset = useDeleteAsset();
+    const [showPreview, setShowPreview] = useState(false);
+    const [currentModelUrl, setCurrentModelUrl] = useState<string | null>(null);
+    const editorHost = 'http://localhost:4200';
 
     const data = useLazyLoadQuery<AssetDetailQueryType>(
         AssetDetailQuery,
@@ -93,12 +96,27 @@ const AssetDetailScreen: React.FC = () => {
                     <div className="grid lg:grid-cols-2 gap-12 items-start">
                         {/* Preview Image */}
                         <div className="relative group">
-                            <div className="aspect-square rounded-2xl overflow-hidden bg-gradient-to-br from-gray-800 to-gray-900 border border-gray-700/50 shadow-2xl">
-                                {previewUrl ? (
+                            <div className="aspect-square rounded-2xl overflow-hidden border border-gray-700/50 bg-gradient-to-br from-gray-800 to-gray-900 shadow-2xl">
+                                {showPreview && currentModelUrl ? (
+                                    <div className="w-full h-full relative">
+                                    <button
+                                        onClick={e => { e.stopPropagation(); setShowPreview(false); }}
+                                        className="absolute top-2 right-2 z-10 rounded-full bg-black/30 text-white p-1"
+                                    >
+                                        ×
+                                    </button>
+                                    <iframe
+                                        src={`${editorHost}/preview?modelUrl=${encodeURIComponent(currentModelUrl)}`}
+                                        className="w-full h-full"
+                                        title="3D Model Preview"
+                                        allow="autoplay; fullscreen"
+                                    />
+                                    </div>
+                                ) : previewUrl ? (
                                     <img
-                                        src={previewUrl}
-                                        alt="Asset Preview"
-                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                    src={previewUrl}
+                                    alt="Asset Preview"
+                                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                                     />
                                 ) : (
                                     <div className="w-full h-full flex items-center justify-center">
@@ -113,17 +131,29 @@ const AssetDetailScreen: React.FC = () => {
                                     </div>
                                 )}
                             </div>
+                            {!showPreview && asset.mainModelFile?.downloadUrl && (
+                                <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                                <button
+                                    onClick={e => {
+                                    e.stopPropagation();
+                                    const url = fixUrl(asset.mainModelFile?.downloadUrl!);
+                                    setCurrentModelUrl(url);
+                                    setShowPreview(true);
+                                    }}
+                                    className="rounded-full bg-white/20 backdrop-blur-sm px-4 py-2 text-sm text-white hover:bg-white/30 transition-colors"
+                                >
+                                    Preview 3D
+                                </button>
+                                </div>
+                            )}
                             {/* Floating badges */}
+                            {!showPreview && (
                             <div className="absolute top-4 left-4 flex gap-2">
                                 <span className={`px-3 py-1 rounded-full text-sm font-medium border backdrop-blur-sm ${getStatusBadge(asset.status ?? '')}`}>
                                     {asset.status ? asset.status.charAt(0).toUpperCase() + asset.status.slice(1) : 'Unknown'}
                                 </span>
-                                {asset.isPublished && (
-                                    <span className="px-3 py-1 rounded-full text-sm font-medium bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 backdrop-blur-sm">
-                                        Published
-                                    </span>
-                                )}
                             </div>
+                            )}
                         </div>
 
                         {/* Asset Info */}
@@ -177,9 +207,6 @@ const AssetDetailScreen: React.FC = () => {
                             <div className="flex gap-4">
                                 <button className="flex-1 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold py-3 px-6 rounded-xl transition-all duration-200 shadow-lg shadow-blue-600/25 hover:shadow-blue-600/40">
                                     Add to Cart
-                                </button>
-                                <button className="px-6 py-3 bg-gray-800/50 hover:bg-gray-700/50 text-white rounded-xl border border-gray-600/50 hover:border-gray-500/50 transition-all duration-200">
-                                    Preview in 3D
                                 </button>
                                 <button
                                   onClick={handleDelete}
@@ -416,6 +443,7 @@ const AssetDetailScreen: React.FC = () => {
                 </div>
             </div>
         </div>
+        
     );
 };
 

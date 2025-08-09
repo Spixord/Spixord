@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<050e2f3644a8c4d40e10f8fac2223ecf>>
+ * @generated SignedSource<<033e26342e19668c9cb915a008e9a985>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -26,6 +26,9 @@ export type AssetDetailQuery$data = {
     } | null | undefined> | null | undefined;
     readonly format: string | null | undefined;
     readonly isPublished: boolean | null | undefined;
+    readonly mainModelFile: {
+      readonly downloadUrl: string | null | undefined;
+    } | null | undefined;
     readonly polyCount: number | null | undefined;
     readonly previewImage: {
       readonly downloadUrl: string | null | undefined;
@@ -59,6 +62,9 @@ v1 = {
   "storageKey": null
 },
 v2 = [
+  (v1/*: any*/)
+],
+v3 = [
   {
     "alias": null,
     "args": [
@@ -157,9 +163,17 @@ v2 = [
         "kind": "LinkedField",
         "name": "previewImage",
         "plural": false,
-        "selections": [
-          (v1/*: any*/)
-        ],
+        "selections": (v2/*: any*/),
+        "storageKey": null
+      },
+      {
+        "alias": null,
+        "args": null,
+        "concreteType": "FileType",
+        "kind": "LinkedField",
+        "name": "mainModelFile",
+        "plural": false,
+        "selections": (v2/*: any*/),
         "storageKey": null
       },
       {
@@ -219,7 +233,7 @@ return {
     "kind": "Fragment",
     "metadata": null,
     "name": "AssetDetailQuery",
-    "selections": (v2/*: any*/),
+    "selections": (v3/*: any*/),
     "type": "Query",
     "abstractKey": null
   },
@@ -228,19 +242,19 @@ return {
     "argumentDefinitions": (v0/*: any*/),
     "kind": "Operation",
     "name": "AssetDetailQuery",
-    "selections": (v2/*: any*/)
+    "selections": (v3/*: any*/)
   },
   "params": {
-    "cacheID": "1f3673f0235552451b1ee320527e612e",
+    "cacheID": "00a32696b0b5c984aa4998df583ffa65",
     "id": null,
     "metadata": {},
     "name": "AssetDetailQuery",
     "operationKind": "query",
-    "text": "query AssetDetailQuery(\n  $id: String!\n) {\n  asset(assetId: $id) {\n    assetId\n    title\n    description\n    format\n    polyCount\n    status\n    isPublished\n    price\n    tags\n    category\n    uploadedAt\n    previewImage {\n      downloadUrl\n    }\n    totalFiles\n    files {\n      fileId\n      name\n      fileType\n      s3Key\n      downloadUrl\n    }\n  }\n}\n"
+    "text": "query AssetDetailQuery(\n  $id: String!\n) {\n  asset(assetId: $id) {\n    assetId\n    title\n    description\n    format\n    polyCount\n    status\n    isPublished\n    price\n    tags\n    category\n    uploadedAt\n    previewImage {\n      downloadUrl\n    }\n    mainModelFile {\n      downloadUrl\n    }\n    totalFiles\n    files {\n      fileId\n      name\n      fileType\n      s3Key\n      downloadUrl\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "2fa6c8e5a654d67a6d9a5b178c8b5d81";
+(node as any).hash = "113996b8f2f644486f21b0daaa30a2e0";
 
 export default node;
