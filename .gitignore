@@ -41,6 +41,8 @@ yarn-error.log*
 /backend/*.log
 /backend/*.pot
 /backend/*.pyc
+/backend/**/*.fsp
+/gateway/**/*.fgp
 /backend/auth/auth/__pycache__/
 /backend/auth/accounts/__pycache__/
 /backend/local_settings.py

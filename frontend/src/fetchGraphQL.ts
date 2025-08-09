@@ -19,17 +19,7 @@ async function fetchGraphQL(
                 }),
             }
         );
-
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
         const result = await response.json();
-
-        if (result.errors) {
-            console.error('GraphQL errors:', result.errors);
-        }
-
         return result as GraphQLResponse;
     } catch (error) {
         console.error('Error fetching GraphQL:', error);

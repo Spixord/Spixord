@@ -106,7 +106,11 @@ const HeroSection = () => {
                             Real-Time Rendering, and Pipeline-Grade
                             Interoperability.
                         </span>
-                        <button className="flex cursor-pointer items-center space-x-2 rounded-xl bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 px-4 py-3 text-sm shadow-2xl shadow-neutral-900/30 sm:px-6 sm:py-4 sm:text-base lg:px-8 lg:py-5 dark:shadow-neutral-50/30">
+                        <a
+                            href="/editor/"
+                            target="_self"
+                            className="flex cursor-pointer items-center space-x-2 rounded-xl bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 px-4 py-3 text-sm shadow-2xl shadow-neutral-900/30 sm:px-6 sm:py-4 sm:text-base lg:px-8 lg:py-5 dark:shadow-neutral-50/30"
+                        >
                             <span>Try Playground</span>
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
@@ -117,7 +121,7 @@ const HeroSection = () => {
                             >
                                 <path d="m216-160-56-56 464-464H360v-80h400v400h-80v-264L216-160Z" />
                             </svg>
-                        </button>
+                        </a>
                     </div>
 
                     {/* Three.js container - responsive sizing */}
