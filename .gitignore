@@ -13,6 +13,7 @@
 
 # misc
 .DS_Store
+.env
 .env.local
 .env.development.local
 .env.test.local
@@ -21,22 +22,15 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-/frontend/.env
 /frontend/*.tsbuildinfo
 /.idea
 
 ### Backend - auth microservice
 
-/backend/auth/.env
 /backend/scripts/fetch_secrets.py
 
 ### Backend - applications microservice
 
-/backend/applications/.env
-/backend/upload/.env
-/backend/admin/.env
-
-/backend/user_profiles/.env
 /commands.txt
 /backend/*.log
 /backend/*.pot

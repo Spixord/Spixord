@@ -20,6 +20,8 @@ python-dotenv = "^1.0.1"
 celery = "^5.4.0"
 google-auth = "^2.40.3"
 requests = "^2.32.4"
+cryptography = "^45.0.6"
+pyjwt = "^2.10.1"
 
 
 [tool.poetry.group.dev.dependencies]

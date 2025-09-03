@@ -18,6 +18,9 @@ requests = "^2.32.3"
 django-cors-headers = "^4.7.0"
 psycopg2 = "^2.9.10"
 graphene-django-extras = "^1.0.0"
+backend_shared = { path = "../../shared", develop = true }
+redis = "^6.4.0"
+django-redis = "^6.0.0"
 
 
 [build-system]

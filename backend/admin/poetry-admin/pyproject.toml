@@ -13,6 +13,7 @@ graphene-django = "^3.2.3"
 django-redis = "^5.4.0"
 python-dotenv = "^1.1.0"
 django-graphql-jwt = "^0.4.0"
+backend_shared = { path = "../../shared", develop = true }
 
 
 [build-system]

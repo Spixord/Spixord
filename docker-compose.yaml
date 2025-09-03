@@ -107,12 +107,14 @@ services:
       retries: 10
       start_period: 60s
 
+
   applications:
     build:
       context: ./backend/applications
       dockerfile: Dockerfile
     volumes:
       - ./backend/applications:/app
+      - ./backend/shared:/app/../shared
     env_file:
       - ./backend/.env.global
       - ./backend/applications/.env
@@ -136,41 +138,13 @@ services:
       retries: 10
       start_period: 60s
 
-  upload:
-    build:
-      context: ./backend/upload
-      dockerfile: Dockerfile
-    volumes:
-      - ./backend/upload:/app
-    env_file:
-      - ./backend/.env.global
-      - ./backend/upload/.env
-    ports:
-      - "8003:8000"
-    depends_on:
-      postgres:
-        condition: service_healthy
-      localstack:
-        condition: service_started
-    environment:
-      - DJANGO_SETTINGS_MODULE=upload.settings
-    command: >
-      bash -c "cd poetry-upload && poetry install --no-interaction && poetry run python ../manage.py runserver 0.0.0.0:8000"
-    networks:
-      - app-network
-    healthcheck:
-      test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 60s
-
   admin:
     build:
       context: ./backend/admin
       dockerfile: Dockerfile
     volumes:
       - ./backend/admin:/app
+      - ./backend/shared:/app/../shared
     env_file:
       - ./backend/.env.global
       - ./backend/admin/.env
@@ -198,12 +172,73 @@ services:
       retries: 10
       start_period: 60s
 
+  upload:
+    build:
+      context: ./backend/upload
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/upload:/app
+      - ./backend/shared:/app/../shared
+    env_file:
+      - ./backend/.env.global
+      - ./backend/upload/.env
+    ports:
+      - "8003:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+    environment:
+      - DJANGO_SETTINGS_MODULE=upload.settings
+    command: >
+      bash -c "cd poetry-upload && poetry install --no-interaction && poetry run python ../manage.py runserver 0.0.0.0:8000"
+    networks:
+      - app-network
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  editor-backend:
+    build:
+      context: ./backend/editor
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/editor:/app
+      - ./backend/shared:/app/../shared
+    env_file:
+      - ./backend/.env.global
+      - ./backend/editor/.env
+    ports:
+      - "8004:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+    environment:
+      - DJANGO_SETTINGS_MODULE=editor.settings
+    command: >
+      bash -c "cd poetry-editor && poetry install --no-interaction && poetry run python ../manage.py runserver 0.0.0.0:8000"
+    networks:
+      - app-network
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
   auth-celery:
     build:
       context: ./backend/auth
       dockerfile: Dockerfile
     volumes:
       - ./backend/auth:/app
+      - ./backend/shared:/app/../shared
     env_file:
       - ./backend/.env.global
       - ./backend/auth/.env
@@ -224,6 +259,7 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./backend/applications:/app
+      - ./backend/shared:/app/../shared
     env_file:
       - ./backend/.env.global
       - ./backend/applications/.env
@@ -246,6 +282,7 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./backend/admin:/app
+      - ./backend/shared:/app/../shared
     env_file:
       - ./backend/.env.global
       - ./backend/admin/.env
@@ -268,6 +305,7 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./backend/admin:/app
+      - ./backend/shared:/app/../shared
     env_file:
       - ./backend/.env.global
       - ./backend/admin/.env
@@ -331,7 +369,7 @@ services:
     depends_on:
       - auth
       - applications
-    command: sh -c "npm install && npm run start -- --host 0.0.0.0 --port 4200 --poll 1000 --live-reload --watch --disable-host-check --public-host localhost --hmr"
+    command: sh -c "npm install && npm run start -- --host 0.0.0.0 --port 4200 --poll 1000 --live-reload --watch --hmr"
     networks:
       - app-network
 

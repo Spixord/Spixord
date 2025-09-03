@@ -1,19 +1,18 @@
-# backend/upload/upload/schema.py
-
 import datetime
 import os
 import tempfile
 import uuid
 from decimal import Decimal
+
 import boto3
+import boto3.dynamodb.conditions
 import botocore
 import graphene
 from django.conf import settings
 from graphene import relay
 from graphql import GraphQLError
-import boto3.dynamodb.conditions
 
-from .middleware import login_required
+from backend_shared import login_required_gql
 from .utils.obj_analyzer import OBJAnalyzer
 
 
@@ -202,7 +201,7 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
     preview_upload_url = graphene.String()
     preview_file_key = graphene.String()
 
-    @login_required
+    @login_required_gql
     def mutate_and_get_payload(self, info, **inputs):
         user = info.context.user
         if not user or not user.is_authenticated:
@@ -360,7 +359,7 @@ class CompleteAssetUploadMutation(relay.ClientIDMutation):
     success = graphene.Boolean()
     error = graphene.String()
 
-    @login_required
+    @login_required_gql
     def mutate_and_get_payload(self, info, asset_id):
         user = info.context.user
         if not user or not user.is_authenticated:
@@ -436,7 +435,7 @@ class PublishAssetMutation(relay.ClientIDMutation):
     success = graphene.Boolean()
     error = graphene.String()
 
-    @login_required
+    @login_required_gql
     def mutate_and_get_payload(self, info, asset_id, price=None):
         user = info.context.user
         if not user or not user.is_authenticated:
@@ -508,7 +507,7 @@ class DeleteAssetFileMutation(relay.ClientIDMutation):
     success = graphene.Boolean()
     error = graphene.String()
 
-    @login_required
+    @login_required_gql
     def mutate_and_get_payload(self, info, asset_id, file_id):
         user = info.context.user
         if not user or not user.is_authenticated:
@@ -604,7 +603,7 @@ class AnalyzeAssetMutation(relay.ClientIDMutation):
     success = graphene.Boolean()
     error = graphene.String()
 
-    @login_required
+    @login_required_gql
     def mutate_and_get_payload(self, info, asset_id):
         user = info.context.user
         # 1) Fetch asset record from DynamoDB
@@ -714,7 +713,7 @@ class DeleteAssetMutation(relay.ClientIDMutation):
     success = graphene.Boolean()
     error = graphene.String()
 
-    @login_required
+    @login_required_gql
     def mutate_and_get_payload(self, info, asset_id):
         user = info.context.user
         if not user or not user.is_authenticated:
@@ -811,7 +810,7 @@ class Query(graphene.ObjectType):
     )
     assets_by_type = graphene.List(AssetType, asset_type=graphene.String(required=True))
 
-    @login_required
+    @login_required_gql
     def resolve_asset_analytics(self, info, asset_id):
         user = info.context.user
 
@@ -866,7 +865,7 @@ class Query(graphene.ObjectType):
         except Exception as e:
             raise GraphQLError(f"Failed to fetch analytics: {str(e)}")
 
-    @login_required
+    @login_required_gql
     def resolve_asset_metrics(self, info, asset_id, start_date=None, end_date=None):
         user = info.context.user
 
@@ -918,7 +917,7 @@ class Query(graphene.ObjectType):
         items = resp.get("Items", [])
         return [AssetType(**i) for i in items]
 
-    @login_required
+    @login_required_gql
     def resolve_my_assets(self, info):
         user = info.context.user
         if not user or not user.is_authenticated:

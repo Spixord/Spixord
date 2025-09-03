@@ -281,6 +281,7 @@ input GenerateAssetUploadUrlsMutationInput {
   files: [FileUploadInput]!
   format: String
   polyCount: Int
+  previewImage: FileUploadInput!
   resolution: String
   tags: [String]
   title: String!
@@ -291,6 +292,8 @@ type GenerateAssetUploadUrlsMutationPayload {
   clientMutationId: String
   error: String
   fileKeys: [String]
+  previewFileKey: String
+  previewUploadUrl: String
   uploadUrls: [String]
 }
 
