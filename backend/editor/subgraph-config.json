@@ -1,1 +1,1 @@
-{"subgraph":"editor-backend","http":{"baseAddress":"http://localhost:8004/graphql/"}}
+{"subgraph":"editor-backend","http":{"baseAddress":"http://editor-backend:8000/graphql/"}}

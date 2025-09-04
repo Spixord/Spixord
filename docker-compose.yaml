@@ -322,6 +322,40 @@ services:
     networks:
       - app-network
 
+  fusion-gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: fusion-gateway
+    volumes:
+      - ./gateway:/app/gateway       # mount for dev. In CI/prod prefer COPY-only image builds.
+      - ./backend:/app/backend      # schemas and subgraph packing expect backend/* paths
+    ports:
+      - "5098:5098"
+    env_file:
+      - ./backend/.env.global
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - DOTNET_USE_POLLING_FILE_WATCHER=true
+    depends_on:
+      auth:
+        condition: service_started
+      applications:
+        condition: service_started
+      admin:
+        condition: service_started
+      upload:
+        condition: service_started
+      editor-backend:
+        condition: service_started
+    networks:
+      - app-network
+    healthcheck:
+      test: [ "CMD-SHELL","curl -f http://localhost:5098/graphql/ || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
   frontend:
     build:
       context: ./frontend

@@ -1,0 +1,43 @@
+"""Exposes a URL that specifies the behavior of this scalar."""
+directive @specifiedBy(
+  """The URL that specifies the behavior of this scalar."""
+  url: String!
+) on SCALAR
+
+type AdminAggregatedApplication implements Node {
+  id: ID!
+  status: String
+  applicantEmail: String
+}
+
+type AdminAggregatedUser implements Node {
+  id: ID!
+  email: String!
+  firstName: String
+  lastName: String
+}
+
+type AggregatedDataType {
+  adminUsers: [AdminAggregatedUser]
+  adminApplications: [AdminAggregatedApplication]
+  pageInfo: JSONString
+}
+
+"""
+Allows use of a JSON String for input / output from the GraphQL schema.
+
+Use of this type is *not recommended* as you lose the benefits of having a defined, static
+schema (one of the key benefits of GraphQL).
+"""
+scalar JSONString
+
+"""An object with an ID"""
+interface Node {
+  """The ID of the object"""
+  id: ID!
+}
+
+type Query {
+  adminAggregatedData(first: Int = 10, after: String): AggregatedDataType
+}
+

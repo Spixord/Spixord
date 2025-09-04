@@ -1,0 +1,371 @@
+"""Exposes a URL that specifies the behavior of this scalar."""
+directive @specifiedBy(
+  """The URL that specifies the behavior of this scalar."""
+  url: String!
+) on SCALAR
+
+"""An enumeration."""
+enum AccountsRoleNameChoices {
+  """User"""
+  USER
+
+  """Admin"""
+  ADMIN
+
+  """Artist"""
+  ARTIST
+
+  """Organization"""
+  ORGANIZATION
+}
+
+input CreateUserInput {
+  email: String!
+  password: String!
+  firstName: String!
+  lastName: String!
+  dateOfBirth: Date!
+  gender: String!
+  address: String!
+  preferredLang: String!
+  company: String!
+  jobTitle: String!
+  industry: String!
+  experience: Int!
+  clientMutationId: String
+}
+
+type CreateUserPayload {
+  user: UserNode
+  clientMutationId: String
+}
+
+"""
+The `Date` scalar type represents a Date
+value as specified by
+[iso8601](https://en.wikipedia.org/wiki/ISO_8601).
+"""
+scalar Date
+
+"""
+The `DateTime` scalar type represents a DateTime
+value as specified by
+[iso8601](https://en.wikipedia.org/wiki/ISO_8601).
+"""
+scalar DateTime
+
+input DeleteJSONWebTokenCookieInput {
+  clientMutationId: String
+}
+
+type DeleteJSONWebTokenCookiePayload {
+  deleted: Boolean!
+  clientMutationId: String
+}
+
+input DeleteRefreshTokenCookieInput {
+  clientMutationId: String
+}
+
+type DeleteRefreshTokenCookiePayload {
+  deleted: Boolean!
+  clientMutationId: String
+}
+
+"""
+The `GenericScalar` scalar type represents a generic
+GraphQL scalar value that could be:
+String, Boolean, Int, Float, List or Object.
+"""
+scalar GenericScalar
+
+"""
+Allows use of a JSON String for input / output from the GraphQL schema.
+
+Use of this type is *not recommended* as you lose the benefits of having a defined, static
+schema (one of the key benefits of GraphQL).
+"""
+scalar JSONString
+
+type Mutation {
+  tokenAuth(input: ObtainJSONWebTokenInput!): ObtainJSONWebTokenPayload
+  verifyToken(input: VerifyInput!): VerifyPayload
+  refreshToken(input: RefreshInput!): RefreshPayload
+  deleteTokenCookie(input: DeleteJSONWebTokenCookieInput!): DeleteJSONWebTokenCookiePayload
+  revokeToken(input: RevokeTokenInput!): RevokeTokenPayload
+  deleteRefreshTokenCookie(input: DeleteRefreshTokenCookieInput!): DeleteRefreshTokenCookiePayload
+  requestRoleUpgrade(input: RequestRoleUpgradeInput!): RequestRoleUpgradePayload
+  updateUserRoles(input: UpdateUserRolesInput!): UpdateUserRolesPayload
+  requestPasswordReset(input: RequestPasswordResetInput!): RequestPasswordResetPayload
+  validateResetToken(input: ValidatePasswordResetTokenInput!): ValidatePasswordResetTokenPayload
+  resetPassword(input: ResetPasswordInput!): ResetPasswordPayload
+
+  """Sends a 6-digit verification code to the user's email."""
+  sendVerificationEmail(input: SendVerificationCodeInput!): SendVerificationCodePayload
+
+  """Verifies the user's email using the 6-digit code."""
+  verifyEmail(input: VerifyEmailWithCodeInput!): VerifyEmailWithCodePayload
+  createUser(input: CreateUserInput!): CreateUserPayload
+  updateUserDetails(input: UpdateUserDetailsInput!): UpdateUserDetailsPayload
+  updatePreferences(input: UpdatePreferencesInput!): UpdatePreferencesPayload
+}
+
+"""An object with an ID"""
+interface Node {
+  """The ID of the object"""
+  id: ID!
+}
+
+input ObtainJSONWebTokenInput {
+  clientMutationId: String
+  email: String!
+  password: String!
+}
+
+type ObtainJSONWebTokenPayload {
+  payload: GenericScalar!
+  refreshExpiresIn: Int!
+  user: UserNode
+  userId: String
+  roles: [String]
+  clientMutationId: String
+  token: String!
+  refreshToken: String!
+}
+
+"""
+The Relay compliant `PageInfo` type, containing data necessary to paginate this connection.
+"""
+type PageInfo {
+  """When paginating forwards, are there more items?"""
+  hasNextPage: Boolean!
+
+  """When paginating backwards, are there more items?"""
+  hasPreviousPage: Boolean!
+
+  """When paginating backwards, the cursor to continue."""
+  startCursor: String
+
+  """When paginating forwards, the cursor to continue."""
+  endCursor: String
+}
+
+type Query {
+  user(
+    """The ID of the object"""
+    id: ID!
+  ): UserNode
+  allUsers(offset: Int, before: String, after: String, first: Int, last: Int, email: String, firstName: String, lastName: String): UserNodeConnection
+  me: UserNode
+  isAuthenticated: Boolean
+}
+
+input RefreshInput {
+  refreshToken: String
+  clientMutationId: String
+}
+
+type RefreshPayload {
+  payload: GenericScalar!
+  refreshExpiresIn: Int!
+  clientMutationId: String
+  token: String!
+  refreshToken: String!
+}
+
+input RequestPasswordResetInput {
+  email: String!
+  clientMutationId: String
+}
+
+type RequestPasswordResetPayload {
+  success: Boolean
+  errors: [String]
+  clientMutationId: String
+}
+
+input RequestRoleUpgradeInput {
+  roleType: String!
+  applicationData: JSONString!
+  clientMutationId: String
+}
+
+type RequestRoleUpgradePayload {
+  success: Boolean
+  errors: [String]
+  clientMutationId: String
+}
+
+input ResetPasswordInput {
+  token: String!
+  uidb64: String!
+  newPassword: String!
+  confirmPassword: String!
+  clientMutationId: String
+}
+
+type ResetPasswordPayload {
+  success: Boolean
+  errors: [String]
+  clientMutationId: String
+}
+
+input RevokeTokenInput {
+  clientMutationId: String
+}
+
+type RevokeTokenPayload {
+  revoked: Boolean
+  clientMutationId: String
+}
+
+type RoleNode implements Node {
+  """The ID of the object"""
+  id: ID!
+  name: AccountsRoleNameChoices!
+  permissions: JSONString!
+  createdAt: DateTime!
+  users(offset: Int, before: String, after: String, first: Int, last: Int, email: String, firstName: String, lastName: String): UserNodeConnection!
+}
+
+input SendVerificationCodeInput {
+  email: String!
+  clientMutationId: String
+}
+
+"""Sends a 6-digit verification code to the user's email."""
+type SendVerificationCodePayload {
+  success: Boolean
+  errors: [String]
+  clientMutationId: String
+}
+
+input UpdatePreferencesInput {
+  darkMode: Boolean!
+  clientMutationId: String
+}
+
+type UpdatePreferencesPayload {
+  preferences: UserPreferencesNode
+  clientMutationId: String
+}
+
+input UpdateUserDetailsInput {
+  firstName: String
+  lastName: String
+  dateOfBirth: Date
+  gender: String
+  address: String
+  preferredLang: String
+  company: String
+  jobTitle: String
+  industry: String
+  experience: Int
+  clientMutationId: String
+}
+
+type UpdateUserDetailsPayload {
+  user: UserNode
+  success: Boolean
+  error: String
+  clientMutationId: String
+}
+
+input UpdateUserRolesInput {
+  userId: ID!
+  role: String!
+  action: String!
+  clientMutationId: String
+}
+
+type UpdateUserRolesPayload {
+  success: Boolean
+  clientMutationId: String
+}
+
+type UserNode implements Node {
+  password: String!
+  lastLogin: DateTime
+
+  """The ID of the object"""
+  id: ID!
+  email: String!
+  firstName: String!
+  lastName: String!
+  dateOfBirth: Date!
+  gender: String!
+  address: String!
+  preferredLang: String!
+  company: String!
+  jobTitle: String!
+  industry: String!
+  experience: Int!
+  roles: [RoleNode]
+  isActive: Boolean!
+  isVerified: Boolean!
+  isAdmin: Boolean!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  userpreferences: UserPreferencesNode
+  role: String
+}
+
+type UserNodeConnection {
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+
+  """Contains the nodes in this connection."""
+  edges: [UserNodeEdge]!
+}
+
+"""A Relay edge containing a `UserNode` and its cursor."""
+type UserNodeEdge {
+  """The item at the end of the edge"""
+  node: UserNode
+
+  """A cursor for use in pagination"""
+  cursor: String!
+}
+
+type UserPreferencesNode implements Node {
+  """The ID of the object"""
+  id: ID!
+  user: UserNode!
+  darkMode: Boolean!
+}
+
+input ValidatePasswordResetTokenInput {
+  token: String!
+  uidb64: String!
+  clientMutationId: String
+}
+
+type ValidatePasswordResetTokenPayload {
+  success: Boolean
+  errors: [String]
+  clientMutationId: String
+}
+
+input VerifyEmailWithCodeInput {
+  email: String!
+  code: String!
+  clientMutationId: String
+}
+
+"""Verifies the user's email using the 6-digit code."""
+type VerifyEmailWithCodePayload {
+  success: Boolean
+  errors: [String]
+  clientMutationId: String
+}
+
+input VerifyInput {
+  token: String
+  clientMutationId: String
+}
+
+type VerifyPayload {
+  payload: GenericScalar!
+  clientMutationId: String
+}
+
