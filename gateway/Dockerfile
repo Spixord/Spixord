@@ -4,7 +4,7 @@ ENV DOTNET_CLI_TELEMETRY_OPTOUT=1
 ENV PATH="/root/.dotnet/tools:/root/.npm-global/bin:${PATH}"
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends curl ca-certificates gnupg git build-essential nodejs npm \
+ && apt-get install -y --no-install-recommends netcat-openbsd curl ca-certificates gnupg git build-essential nodejs npm \
  && rm -rf /var/lib/apt/lists/*
 
 # ensure npm global prefix exists

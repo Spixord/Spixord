@@ -10,7 +10,6 @@ RUN apk add --no-cache \
     netcat-openbsd \
     aws-cli
 
-# Install terraform-local directly
 RUN pip install terraform-local
 
 WORKDIR /terraform

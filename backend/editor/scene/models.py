@@ -18,7 +18,7 @@ class Snapshot(models.Model):
 
 
 class Commit(models.Model):
-    id = models.CharField(max_length=128, primary_key=True)  # your existing id field
+    id = models.CharField(max_length=128, primary_key=True)
     snapshot = models.ForeignKey(
         "scene.Snapshot", on_delete=models.CASCADE, related_name="commits"
     )

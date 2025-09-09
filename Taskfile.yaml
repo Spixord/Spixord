@@ -223,6 +223,8 @@ tasks:
     deps: [ run-gateway ]
     cmds:
       - echo "Fetching GraphQL schema from gateway..."
+      - echo "Waiting for gateway container to be ready..."
+      - docker-compose exec fusion-gateway bash -c "while ! nc -z localhost 5098; do sleep 1; done"
       - get-graphql-schema http://localhost:5098/graphql/ > gateway/schema.graphql || { echo "Gateway schema generation failed"; exit 1; }
 
 

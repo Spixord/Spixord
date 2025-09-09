@@ -25,7 +25,7 @@ services:
     environment:
       - DEBUG=${DEBUG:-0}
       - PERSIST_S3=1
-      - SERVICES=s3, dynamodb
+      - SERVICES=s3, dynamodb, kms
     volumes:
       - "./localstack-data:/persisted-data"
     networks:
