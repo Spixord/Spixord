@@ -3,7 +3,7 @@ import environment from '../../environment';
 import type { AnalyzeAssetMutation } from './__generated__/AnalyzeAssetMutation.graphql';
 
 const mutation = graphql`
-    mutation AnalyzeAssetMutation($input: AnalyzeAssetMutationInput!) {
+    mutation AnalyzeAssetMutation($input: AnalyzeAssetInput!) {
         analyzeAsset(input: $input) {
             success
             error

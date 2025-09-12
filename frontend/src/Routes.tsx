@@ -41,7 +41,8 @@ const AppRoutes: React.FC = () => {
                     <Route path={'store'} element={<Market />} />
                     <Route path={'studio'} element={<StudioScreen />} />
                     <Route path={'publish'} element={<Publish />} />
-                    <Route path="asset/:id" element={<AssetDetailScreen />} />
+                    <Route path="studio/asset/:id" element={<AssetDetailScreen />} />
+                    <Route path="store/asset/:id" element={<AssetDetailScreen />} />
                     <Route path={'analytics'} element={<Analytics />} /> 
                     <Route path="/analytics/:assetId" element={<Analytics />} />
 

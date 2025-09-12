@@ -45,6 +45,9 @@ INSTALLED_APPS = [
     "graphql_jwt",
     "graphene_django",
     "asset",
+    "strawberry.django",
+    "channels",
+    "channels_redis",
 ]
 
 MIDDLEWARE = [
@@ -62,13 +65,8 @@ MIDDLEWARE = [
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
-GRAPHENE = {
+STRAWBERRY = {
     "SCHEMA": "upload.schema.schema",
-    "MIDDLEWARE": [
-        "graphql_jwt.middleware.JSONWebTokenMiddleware",
-    ],
-    "RELAY_CONNECTION_MAX_LIMIT": 1000,
-    "DEBUG": True,
 }
 
 # Uncomment & configure for S3
@@ -122,8 +120,17 @@ TEMPLATES = [
     },
 ]
 
+ASGI_APPLICATION = "upload.asgi.application"
 WSGI_APPLICATION = "upload.wsgi.application"
 
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [("redis", 6379)],  # Use your Redis config
+        },
+    },
+}
 
 # Database
 # https://docs.djangoproject.com/en/3.2/ref/settings/#databases
@@ -173,14 +180,6 @@ USE_TZ = True
 
 STATIC_URL = "/static/"
 
-GRAPHENE = {
-    "SCHEMA": "upload.schema.schema",
-    "MIDDLEWARE": [
-        "graphql_jwt.middleware.JSONWebTokenMiddleware",
-    ],
-    "RELAY_CONNECTION_MAX_LIMIT": 1000,
-    "DEBUG": True,
-}
 
 AUTHENTICATION_BACKENDS = [
     "graphql_jwt.backends.JSONWebTokenBackend",

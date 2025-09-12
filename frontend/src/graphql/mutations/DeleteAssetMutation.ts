@@ -10,7 +10,7 @@ import type {
 } from './__generated__/DeleteAssetMutation.graphql';
 
 const mutation = graphql`
-    mutation DeleteAssetMutation($input: DeleteAssetMutationInput!) {
+    mutation DeleteAssetMutation($input: DeleteAssetInput!) {
         deleteAsset(input: $input) {
             success
             error

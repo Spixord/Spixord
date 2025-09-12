@@ -8,7 +8,7 @@ import type { UploadAssetMutationCompleteAssetUploadMutation } from './__generat
 // Mutation to generate presigned URLs for asset file uploads
 const generateAssetUploadUrlsMutation = graphql`
     mutation UploadAssetMutationGenerateAssetUploadUrlsMutation(
-        $input: GenerateAssetUploadUrlsMutationInput!
+        $input: GenerateAssetUploadUrlsInput!
     ) {
         generateAssetUploadUrls(input: $input) {
             assetId
@@ -95,7 +95,7 @@ export function generateAssetUploadUrls(
 // Mutation to complete the asset upload by verifying files
 const completeAssetUploadMutation = graphql`
     mutation UploadAssetMutationCompleteAssetUploadMutation(
-        $input: CompleteAssetUploadMutationInput!
+        $input: CompleteAssetUploadInput!
     ) {
         completeAssetUpload(input: $input) {
             success

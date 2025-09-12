@@ -33,7 +33,7 @@ export const AssetCard: React.FC<AssetCardProps> = ({ asset, fixUrl }) => {
         : null;
 
     const handleCardClick = () => {
-        navigate(`/asset/${asset.assetId}`);
+        navigate(`/store/asset/${asset.assetId}`);
     };
 
     const handlePreview = (e: React.MouseEvent) => {
@@ -58,7 +58,7 @@ export const AssetCard: React.FC<AssetCardProps> = ({ asset, fixUrl }) => {
                         <img
                             src={previewUrl}
                             alt={asset.title}
-                            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-150"
                         />
                     ) : (
                         <div className="flex h-full w-full items-center justify-center">

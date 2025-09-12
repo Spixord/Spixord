@@ -38,7 +38,7 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({ assetType }) => {
         <>
             <div
                 className={
-                    'w-full sm:px-14 px-8 mt-8 flex justify-between items-center'
+                    'w-full px-8 mt-8 flex justify-between items-center'
                 }
             >
                 <Heading
@@ -62,7 +62,7 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({ assetType }) => {
             </div>
 
             {/* Assets Grid */}
-            <div className="w-full px-8 sm:px-14 mt-8">
+            <div className="w-full px-8 mt-8">
                 {assets.length > 0 ? (
                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {assets.map((asset) => {
@@ -73,7 +73,7 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({ assetType }) => {
                                     asset={{
                                         ...asset,
                                         tags: asset.tags
-                                            ? asset.tags.filter((tag): tag is string | null => tag !== undefined)
+                                            ? asset.tags.filter((tag): tag is string => tag !== undefined && tag !== null && typeof tag === 'string')
                                             : asset.tags
                                     }}
                                     fixUrl={fixUrl}

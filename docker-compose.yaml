@@ -146,24 +146,28 @@ services:
       - ./backend/.env.global
       - ./backend/upload/.env
     ports:
-      - "8003:8000"
+      - "8003:8003"                      # <-- expose Daphne port 8003
     depends_on:
       postgres:
         condition: service_healthy
       localstack:
         condition: service_started
+      redis:
+        condition: service_healthy      # <-- ensure redis is ready for channel layer
     environment:
       - DJANGO_SETTINGS_MODULE=upload.settings
     command: >
-      bash -c "cd poetry-upload && poetry install --no-interaction && poetry run python ../manage.py runserver 0.0.0.0:8000"
+      bash -c "cd poetry-upload && poetry install --no-interaction &&
+           PYTHONPATH=/app poetry run daphne -b 0.0.0.0 -p 8003 upload.asgi:application"
     networks:
       - app-network
     healthcheck:
-      test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
+      test: [ "CMD-SHELL", "nc -z localhost 8003 || exit 1" ]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 60s
+
 
   admin:
     build:

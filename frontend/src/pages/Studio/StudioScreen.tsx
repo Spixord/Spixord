@@ -476,7 +476,7 @@ const StudioScreen: React.FC = () => {
                                     key={asset.assetId}
                                     className="relative cursor-pointer rounded-lg border border-neutral-600 bg-gray-900 p-4 text-white hover:ring-2 hover:ring-blue-500"
                                     onClick={() =>
-                                        navigate(`/asset/${asset.assetId}`)
+                                        navigate(`/studio/asset/${asset.assetId}`)
                                     }
                                 >
                                     <div className="mb-3 h-40 w-full overflow-hidden rounded">

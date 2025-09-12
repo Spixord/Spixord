@@ -56,21 +56,18 @@ type AggregatedDataType {
   pageInfo: JSONString
 }
 
-"""A generic JSON result for model analysis."""
 type AnalysisResultType {
-  json: JSONString
+  json: JSON!
 }
 
-input AnalyzeAssetMutationInput {
+input AnalyzeAssetInput {
   assetId: String!
-  clientMutationId: String
 }
 
-type AnalyzeAssetMutationPayload {
-  clientMutationId: String
+type AnalyzeAssetResponse {
   error: String
   result: AnalysisResultType
-  success: Boolean
+  success: Boolean!
 }
 
 """An enumeration."""
@@ -128,7 +125,7 @@ type ArtistRoleApplicationNode implements Node {
 }
 
 type AssetAnalyticsType {
-  dailyMetrics: [AssetMetricsType]
+  dailyMetrics: [AssetMetricsType!]
   performanceScore: Float
   totalDownloads: Int
   totalLikes: Int
@@ -154,33 +151,68 @@ type AssetType {
   assetType: String
   category: String
   description: String
-  files: [FileType]
+  files: [FileType!]
   format: String
   isPublished: Boolean
   mainModelFile: FileType
   polyCount: Int
   previewImage: FileType
+  PreviewImageData: JSON
   price: Float
   resolution: String
   status: String
-  tags: [String]
+  tags: [String!]
   title: String!
-  totalFiles: Int
+  totalFiles: Int!
   updatedAt: String
   uploadedAt: String
   uploadedBy: String
 }
 
-input CompleteAssetUploadMutationInput {
-  assetId: String!
-  clientMutationId: String
+type CommentConnection {
+  edges: [CommentEdge!]!
+  pageInfo: PageInfoType!
 }
 
-type CompleteAssetUploadMutationPayload {
+type CommentEdge {
+  cursor: String!
+  node: CommentType!
+}
+
+type CommentType {
+  assetId: String!
+  authorDisplayName: String
+  commentId: String!
+  content: String
+  createdAt: String
+  editedAt: String
+  parentId: String
+  reports: [String!]
+  status: String
+  userId: String
+}
+
+input CompleteAssetUploadInput {
+  assetId: String!
+}
+
+type CompleteAssetUploadResponse {
   asset: AssetType
-  clientMutationId: String
   error: String
-  success: Boolean
+  success: Boolean!
+}
+
+input CreateCommentInput {
+  assetId: String!
+  authorDisplayName: String!
+  content: String!
+  parentId: String
+}
+
+type CreateCommentResponse {
+  comment: CommentType
+  error: String
+  success: Boolean!
 }
 
 input CreateUserInput {
@@ -210,27 +242,33 @@ scalar Date
 """The `DateTime` scalar represents an ISO-8601 compliant date time type."""
 scalar DateTime
 
-input DeleteAssetFileMutationInput {
+input DeleteAssetFileInput {
   assetId: String!
-  clientMutationId: String
   fileId: String!
 }
 
-type DeleteAssetFileMutationPayload {
-  clientMutationId: String
+type DeleteAssetFileResponse {
   error: String
-  success: Boolean
+  success: Boolean!
 }
 
-input DeleteAssetMutationInput {
+input DeleteAssetInput {
   assetId: String!
-  clientMutationId: String
 }
 
-type DeleteAssetMutationPayload {
-  clientMutationId: String
+type DeleteAssetResponse {
   error: String
-  success: Boolean
+  success: Boolean!
+}
+
+input DeleteCommentInput {
+  commentId: String!
+}
+
+type DeleteCommentResponse {
+  deletedCommentId: String
+  error: String
+  success: Boolean!
 }
 
 input DeleteJSONWebTokenCookieInput {
@@ -268,30 +306,31 @@ type FileType {
 input FileUploadInput {
   contentType: String!
   filename: String!
-  isPrimary: Boolean = false
+  isPrimary: Boolean! = false
   purpose: String!
   size: Int!
 }
 
-input GenerateAssetUploadUrlsMutationInput {
+input GenerateAssetUploadUrlsInput {
   assetType: String!
   category: String
-  clientMutationId: String
   description: String
-  files: [FileUploadInput]!
+  files: [FileUploadInput!]!
   format: String
   polyCount: Int
+  previewImage: FileUploadInput!
   resolution: String
-  tags: [String]
+  tags: [String!]
   title: String!
 }
 
-type GenerateAssetUploadUrlsMutationPayload {
+type GenerateAssetUploadUrlsResponse {
   assetId: String
-  clientMutationId: String
   error: String
-  fileKeys: [String]
-  uploadUrls: [String]
+  fileKeys: [String!]
+  previewFileKey: String
+  previewUploadUrl: String
+  uploadUrls: [String!]
 }
 
 input GeneratePresignedUploadUrlMutationInput {
@@ -311,17 +350,21 @@ type GeneratePresignedUploadUrlMutationPayload {
 """A generic scalar type that can handle various object types"""
 scalar GenericScalar
 
+scalar JSON
+
 scalar JSONString
 
 type Mutation {
-  analyzeAsset(input: AnalyzeAssetMutationInput!): AnalyzeAssetMutationPayload
-  completeAssetUpload(input: CompleteAssetUploadMutationInput!): CompleteAssetUploadMutationPayload
+  analyzeAsset(input: AnalyzeAssetInput!): AnalyzeAssetResponse!
+  completeAssetUpload(input: CompleteAssetUploadInput!): CompleteAssetUploadResponse!
+  createComment(input: CreateCommentInput!): CreateCommentResponse!
   createUser(input: CreateUserInput!): CreateUserPayload
-  deleteAsset(input: DeleteAssetMutationInput!): DeleteAssetMutationPayload
-  deleteAssetFile(input: DeleteAssetFileMutationInput!): DeleteAssetFileMutationPayload
+  deleteAsset(input: DeleteAssetInput!): DeleteAssetResponse!
+  deleteAssetFile(input: DeleteAssetFileInput!): DeleteAssetFileResponse!
+  deleteComment(input: DeleteCommentInput!): DeleteCommentResponse!
   deleteRefreshTokenCookie(input: DeleteRefreshTokenCookieInput!): DeleteRefreshTokenCookiePayload
   deleteTokenCookie(input: DeleteJSONWebTokenCookieInput!): DeleteJSONWebTokenCookiePayload
-  generateAssetUploadUrls(input: GenerateAssetUploadUrlsMutationInput!): GenerateAssetUploadUrlsMutationPayload
+  generateAssetUploadUrls(input: GenerateAssetUploadUrlsInput!): GenerateAssetUploadUrlsResponse!
 
   """Generates a pre-signed S3 URL for secure file uploads."""
   generatePresignedUploadUrl(input: GeneratePresignedUploadUrlMutationInput!): GeneratePresignedUploadUrlMutationPayload
@@ -331,9 +374,10 @@ type Mutation {
   If rejected, the government ID file is deleted.
   """
   processArtistRoleApplication(input: ProcessArtistRoleApplicationInput!): ProcessArtistRoleApplicationPayload
-  publishAsset(input: PublishAssetMutationInput!): PublishAssetMutationPayload
-  recordAssetEvent(input: RecordAssetEventMutationInput!): RecordAssetEventMutationPayload
+  publishAsset(input: PublishAssetInput!): PublishAssetResponse!
+  recordAssetEvent(input: RecordAssetEventInput!): RecordAssetEventResponse!
   refreshToken(input: RefreshInput!): RefreshPayload
+  reportComment(input: ReportCommentInput!): ReportCommentResponse!
   requestPasswordReset(input: RequestPasswordResetInput!): RequestPasswordResetPayload
   requestRoleUpgrade(input: RequestRoleUpgradeInput!): RequestRoleUpgradePayload
   resetPassword(input: ResetPasswordInput!): ResetPasswordPayload
@@ -347,6 +391,7 @@ type Mutation {
   """
   submitArtistRoleApplication(input: SubmitArtistRoleApplicationInput!): SubmitArtistRoleApplicationPayload
   tokenAuth(input: ObtainJSONWebTokenInput!): ObtainJSONWebTokenPayload
+  updateComment(input: UpdateCommentInput!): UpdateCommentResponse!
   updatePreferences(input: UpdatePreferencesInput!): UpdatePreferencesPayload
   updateUserDetails(input: UpdateUserDetailsInput!): UpdateUserDetailsPayload
   updateUserRoles(input: UpdateUserRolesInput!): UpdateUserRolesPayload
@@ -397,6 +442,11 @@ type PageInfo {
   startCursor: String
 }
 
+type PageInfoType {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
 input ProcessArtistRoleApplicationInput {
   applicationId: ID!
   clientMutationId: String
@@ -412,17 +462,15 @@ type ProcessArtistRoleApplicationPayload {
   clientMutationId: String
 }
 
-input PublishAssetMutationInput {
+input PublishAssetInput {
   assetId: String!
-  clientMutationId: String
   price: Float
 }
 
-type PublishAssetMutationPayload {
+type PublishAssetResponse {
   asset: AssetType
-  clientMutationId: String
   error: String
-  success: Boolean
+  success: Boolean!
 }
 
 type Query {
@@ -437,7 +485,7 @@ type Query {
     id: ID
     status: ArtistApplicationsArtistRoleApplicationStatusChoices
   ): [ArtistRoleApplicationNode]
-  allAssets: [AssetType]
+  allAssets: [AssetType!]!
   allUsers(after: String, before: String, email: String, first: Int, firstName: String, last: Int, lastName: String, offset: Int): UserNodeConnection
   artistApplication(
     """The ID of the object"""
@@ -445,31 +493,31 @@ type Query {
   ): ArtistRoleApplicationNode
   artistApplicationsByStatus(status: String!): [ArtistRoleApplicationNode]
   asset(assetId: String!): AssetType
-  assetAnalytics(assetId: String!): AssetAnalyticsType
-  assetMetrics(assetId: String!, endDate: String, startDate: String): [AssetMetricsType]
-  assetsByType(assetType: String!): [AssetType]
+  assetAnalytics(assetId: String!): AssetAnalyticsType!
+  assetComments(after: String, assetId: String!, first: Int! = 10): CommentConnection!
+  assetMetrics(assetId: String!, endDate: String, startDate: String): [AssetMetricsType!]!
+  assetsByType(assetType: String!): [AssetType!]!
+  currentUser: String
   isAuthenticated: Boolean
-  marketplaceAssets: [AssetType]
+  marketplaceAssets: [AssetType!]!
   me: UserNode
-  myAssets: [AssetType]
+  myAssets: [AssetType!]!
   user(
     """The ID of the object"""
     id: ID!
   ): UserNode
 }
 
-input RecordAssetEventMutationInput {
+input RecordAssetEventInput {
   assetId: String!
-  clientMutationId: String
   eventType: String!
-  metadata: JSONString
+  metadata: JSON
   userId: String
 }
 
-type RecordAssetEventMutationPayload {
-  clientMutationId: String
+type RecordAssetEventResponse {
   error: String
-  success: Boolean
+  success: Boolean!
 }
 
 input RefreshInput {
@@ -483,6 +531,16 @@ type RefreshPayload {
   refreshExpiresIn: Int!
   refreshToken: String!
   token: String!
+}
+
+input ReportCommentInput {
+  commentId: String!
+  reason: String
+}
+
+type ReportCommentResponse {
+  error: String
+  success: Boolean!
 }
 
 input RequestPasswordResetInput {
@@ -574,6 +632,17 @@ type SubmitArtistRoleApplicationPayload {
   clientMutationId: String
   error: String
   success: Boolean
+}
+
+input UpdateCommentInput {
+  commentId: String!
+  content: String!
+}
+
+type UpdateCommentResponse {
+  comment: CommentType
+  error: String
+  success: Boolean!
 }
 
 input UpdatePreferencesInput {

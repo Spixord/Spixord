@@ -10,7 +10,7 @@ import type {
 } from './__generated__/PublishAssetMutation.graphql';
 
 const mutation = graphql`
-    mutation PublishAssetMutation($input: PublishAssetMutationInput!) {
+    mutation PublishAssetMutation($input: PublishAssetInput!) {
         publishAsset(input: $input) {
             asset {
                 assetId

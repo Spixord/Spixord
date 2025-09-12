@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<033e26342e19668c9cb915a008e9a985>>
+ * @generated SignedSource<<bf07ed3148798e5195622f732158dd80>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -23,7 +23,7 @@ export type AssetDetailQuery$data = {
       readonly fileType: string;
       readonly name: string;
       readonly s3Key: string;
-    } | null | undefined> | null | undefined;
+    }> | null | undefined;
     readonly format: string | null | undefined;
     readonly isPublished: boolean | null | undefined;
     readonly mainModelFile: {
@@ -35,9 +35,9 @@ export type AssetDetailQuery$data = {
     } | null | undefined;
     readonly price: number | null | undefined;
     readonly status: string | null | undefined;
-    readonly tags: ReadonlyArray<string | null | undefined> | null | undefined;
+    readonly tags: ReadonlyArray<string> | null | undefined;
     readonly title: string;
-    readonly totalFiles: number | null | undefined;
+    readonly totalFiles: number;
     readonly uploadedAt: string | null | undefined;
   } | null | undefined;
 };

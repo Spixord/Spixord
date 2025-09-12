@@ -10,11 +10,13 @@ class ApplicationUser:
     def __init__(self, payload):
         self.email = payload.get("email")
         self.id = payload.get("user_id")
+        self.firstName = payload.get("first_name", "")
+        self.lastName = payload.get("last_name", "")
         self.is_anonymous = False
         self.is_authenticated = True
 
     def has_role(self, role):
-        return role in self.roles
+        return role in getattr(self, "roles", [])
 
 
 class AuthenticationError(GraphQLError):
@@ -42,15 +44,31 @@ def login_required(func):
 
     @wraps(func)
     def wrapper(cls, info, **kwargs):
-        request = info.context
-        token = request.COOKIES.get("access")
+        # Handle different context types
+        request = getattr(info.context, "request", info.context)
+
+        # Try to get cookies from the request object
+        cookies = None
+        if hasattr(request, "COOKIES"):
+            cookies = request.COOKIES
+        elif hasattr(request, "cookies"):
+            cookies = request.cookies
+        elif hasattr(info.context, "request") and hasattr(
+            info.context.request, "COOKIES"
+        ):
+            cookies = info.context.request.COOKIES
+
+        if not cookies:
+            raise AuthenticationError("No cookies found in request")
+
+        token = cookies.get("access")
 
         if not token:
             raise AuthenticationError("No authentication token provided")
 
         try:
             payload = verify_token(token)
-            # Create ApplicationUser instance instead of dict
+            # Create ApplicationUser instance and set it on context
             info.context.user = ApplicationUser(payload)
             return func(cls, info, **kwargs)
         except Exception as e:
@@ -64,7 +82,9 @@ def staff_member_required(func):
 
     @wraps(func)
     def wrapper(cls, info, **kwargs):
-        if not info.context.user.get("is_staff"):
+        if not hasattr(info.context, "user") or not info.context.user:
+            raise AuthenticationError("Authentication required")
+        if not getattr(info.context.user, "is_staff", False):
             raise AuthenticationError("Staff access required")
         return func(cls, info, **kwargs)
 
@@ -76,16 +96,31 @@ class JWTAuthenticationMiddleware:
         self.user_class = ApplicationUser
 
     def resolve(self, next, root, info, **args):
-        request = info.context
-        token = request.COOKIES.get("access")
+        # Handle different context types
+        request = getattr(info.context, "request", info.context)
 
-        if token:
-            try:
-                payload = verify_token(token)
-                request.user = self.user_class(payload)
-            except Exception:
-                request.user = None
+        # Try to get cookies from the request object
+        cookies = None
+        if hasattr(request, "COOKIES"):
+            cookies = request.COOKIES
+        elif hasattr(request, "cookies"):
+            cookies = request.cookies
+        elif hasattr(info.context, "request") and hasattr(
+            info.context.request, "COOKIES"
+        ):
+            cookies = info.context.request.COOKIES
+
+        if cookies:
+            token = cookies.get("access")
+            if token:
+                try:
+                    payload = verify_token(token)
+                    info.context.user = self.user_class(payload)
+                except Exception:
+                    info.context.user = None
+            else:
+                info.context.user = None
         else:
-            request.user = None
+            info.context.user = None
 
         return next(root, info, **args)

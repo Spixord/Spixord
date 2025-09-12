@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<fa601ec6e1de583a34e45bf32f88f28a>>
+ * @generated SignedSource<<4a5f5859d49a5bf95604860829c0c7e6>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -9,13 +9,12 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
-export type PublishAssetMutationInput = {
+export type PublishAssetInput = {
   assetId: string;
-  clientMutationId?: string | null | undefined;
   price?: number | null | undefined;
 };
 export type PublishAssetMutation$variables = {
-  input: PublishAssetMutationInput;
+  input: PublishAssetInput;
 };
 export type PublishAssetMutation$data = {
   readonly publishAsset: {
@@ -35,7 +34,7 @@ export type PublishAssetMutation$data = {
         readonly s3Key: string;
         readonly size: number;
         readonly uploadedAt: string;
-      } | null | undefined> | null | undefined;
+      }> | null | undefined;
       readonly format: string | null | undefined;
       readonly isPublished: boolean | null | undefined;
       readonly mainModelFile: {
@@ -68,16 +67,16 @@ export type PublishAssetMutation$data = {
       readonly price: number | null | undefined;
       readonly resolution: string | null | undefined;
       readonly status: string | null | undefined;
-      readonly tags: ReadonlyArray<string | null | undefined> | null | undefined;
+      readonly tags: ReadonlyArray<string> | null | undefined;
       readonly title: string;
-      readonly totalFiles: number | null | undefined;
+      readonly totalFiles: number;
       readonly updatedAt: string | null | undefined;
       readonly uploadedAt: string | null | undefined;
       readonly uploadedBy: string | null | undefined;
     } | null | undefined;
     readonly error: string | null | undefined;
-    readonly success: boolean | null | undefined;
-  } | null | undefined;
+    readonly success: boolean;
+  };
 };
 export type PublishAssetMutation = {
   response: PublishAssetMutation$data;
@@ -182,7 +181,7 @@ v3 = [
         "variableName": "input"
       }
     ],
-    "concreteType": "PublishAssetMutationPayload",
+    "concreteType": "PublishAssetResponse",
     "kind": "LinkedField",
     "name": "publishAsset",
     "plural": false,
@@ -363,16 +362,16 @@ return {
     "selections": (v3/*: any*/)
   },
   "params": {
-    "cacheID": "63c3a29cf28e6034c5f0e0c82bc23b6c",
+    "cacheID": "b280b2c892d0b0c631e7206abf907979",
     "id": null,
     "metadata": {},
     "name": "PublishAssetMutation",
     "operationKind": "mutation",
-    "text": "mutation PublishAssetMutation(\n  $input: PublishAssetMutationInput!\n) {\n  publishAsset(input: $input) {\n    asset {\n      assetId\n      title\n      description\n      format\n      polyCount\n      resolution\n      status\n      uploadedBy\n      uploadedAt\n      updatedAt\n      isPublished\n      price\n      tags\n      category\n      totalFiles\n      mainModelFile {\n        fileId\n        name\n        originalName\n        fileType\n        contentType\n        size\n        s3Key\n        s3Bucket\n        uploadedAt\n        isPrimary\n        downloadUrl\n      }\n      previewImage {\n        fileId\n        name\n        originalName\n        fileType\n        contentType\n        size\n        s3Key\n        s3Bucket\n        uploadedAt\n        isPrimary\n        downloadUrl\n      }\n      files {\n        fileId\n        name\n        originalName\n        fileType\n        contentType\n        size\n        s3Key\n        s3Bucket\n        uploadedAt\n        isPrimary\n        downloadUrl\n      }\n    }\n    success\n    error\n  }\n}\n"
+    "text": "mutation PublishAssetMutation(\n  $input: PublishAssetInput!\n) {\n  publishAsset(input: $input) {\n    asset {\n      assetId\n      title\n      description\n      format\n      polyCount\n      resolution\n      status\n      uploadedBy\n      uploadedAt\n      updatedAt\n      isPublished\n      price\n      tags\n      category\n      totalFiles\n      mainModelFile {\n        fileId\n        name\n        originalName\n        fileType\n        contentType\n        size\n        s3Key\n        s3Bucket\n        uploadedAt\n        isPrimary\n        downloadUrl\n      }\n      previewImage {\n        fileId\n        name\n        originalName\n        fileType\n        contentType\n        size\n        s3Key\n        s3Bucket\n        uploadedAt\n        isPrimary\n        downloadUrl\n      }\n      files {\n        fileId\n        name\n        originalName\n        fileType\n        contentType\n        size\n        s3Key\n        s3Bucket\n        uploadedAt\n        isPrimary\n        downloadUrl\n      }\n    }\n    success\n    error\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "e9dda48cc9392156fc38d2e2ea8ed62d";
+(node as any).hash = "1fa4e7023eb929d4b58088685174fb51";
 
 export default node;
