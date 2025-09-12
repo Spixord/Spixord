@@ -14,6 +14,8 @@ import os.path
 from datetime import timedelta
 from pathlib import Path
 
+from cryptography.hazmat.backends import default_backend
+from cryptography.hazmat.primitives import serialization
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -21,11 +23,8 @@ load_dotenv()
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Quick-start development settings - unsuitable for production
-# SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.getenv("AUTH_DJANGO_SECRET_KEY")
 
-# SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv("DEBUG", "True") == "True"
 
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "").split(
@@ -67,7 +66,7 @@ CORS_ALLOW_CREDENTIALS = True
 
 SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False
-CSRF_COOKIE_HTTPONLY = True
+CSRF_COOKIE_HTTPONLY = False
 CSRF_TRUSTED_ORIGINS = ["http://localhost:5098"]
 CSRF_COOKIE_NAME = "csrftoken"
 CSRF_HEADER_NAME = "X-CSRFToken"
@@ -176,13 +175,84 @@ AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
 ]
 
+JWT_PRIVATE_KEY_PATH = os.getenv("JWT_PRIVATE_KEY_PATH", "").strip()
+JWT_KID = os.getenv("JWT_KID", "")
+JWT_ISSUER = os.getenv("JWT_ISSUER", "http://auth.local")
+JWT_AUDIENCE = os.getenv("JWT_AUDIENCE", None)  # optional audience
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "RS256")
+JWT_ACCESS_TOKEN_EXPIRES_SECONDS = (
+    int(os.getenv("JWT_ACCESS_TOKEN_EXPIRES_SECONDS", "900")),
+)
+JWT_REFRESH_TOKEN_EXPIRES_SECONDS = (
+    int(os.getenv("JWT_REFRESH_TOKEN_EXPIRES_SECONDS", "1209600")),
+)
+
+JWT_PRIVATE_KEY = None
+JWT_PUBLIC_KEY = None
+
+
+def _try_load_private_pem(path: Path):
+    try:
+        pem = path.read_bytes()
+        # try to produce public key via cryptography
+        private_key_obj = serialization.load_pem_private_key(
+            pem, password=None, backend=default_backend()
+        )
+        public_pem = private_key_obj.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        )
+        return pem.decode("utf-8"), public_pem.decode("utf-8")
+    except Exception:
+        # fall back to returning private PEM as string and no public key
+        try:
+            return path.read_text(encoding="utf-8"), os.getenv("JWT_PUBLIC_KEY", None)
+        except Exception:
+            return None, None
+
+
+if JWT_PRIVATE_KEY_PATH:
+    cand = Path(JWT_PRIVATE_KEY_PATH)
+    candidates = [cand]
+    if not cand.is_absolute():
+        # try app-level BASE_DIR, then one level above, then literal relative
+        candidates = [
+            BASE_DIR / JWT_PRIVATE_KEY_PATH,
+            BASE_DIR.parent / JWT_PRIVATE_KEY_PATH,
+            Path(JWT_PRIVATE_KEY_PATH),
+        ]
+    for p in candidates:
+        if p and p.is_file():
+            priv, pub = _try_load_private_pem(p)
+            if priv:
+                JWT_PRIVATE_KEY, JWT_PUBLIC_KEY = priv, pub
+                break
+
+
 GRAPHQL_JWT = {
     "JWT_PAYLOAD_HANDLER": "auth.jwt_payload_handler.payload_handler",
+    "JWT_ENCODE_HANDLER": "auth.jwt_utils.jwt_encode",
     "JWT_AUTH_HEADER_PREFIX": None,
     "JWT_VERIFY_EXPIRATION": True,
     "JWT_LONG_RUNNING_REFRESH_TOKEN": True,
-    "JWT_EXPIRATION_DELTA": timedelta(days=1),
-    "JWT_REFRESH_EXPIRATION_DELTA": timedelta(days=7),
+    "JWT_PRIVATE_KEY": JWT_PRIVATE_KEY,
+    "JWT_PUBLIC_KEY": JWT_PUBLIC_KEY,
+    "JWT_ALGORITHM": JWT_ALGORITHM,
+    "JWT_EXPIRATION_DELTA": timedelta(
+        seconds=int(
+            os.getenv(
+                "JWT_EXPIRATION_SECONDS", str(int(timedelta(days=1).total_seconds()))
+            )
+        )
+    ),
+    "JWT_REFRESH_EXPIRATION_DELTA": timedelta(
+        seconds=int(
+            os.getenv(
+                "JWT_REFRESH_EXPIRATION_SECONDS",
+                str(int(timedelta(days=7).total_seconds())),
+            )
+        )
+    ),
     "JWT_COOKIE": True,
     "JWT_REFRESH_COOKIE": True,
     "JWT_COOKIE_SECURE": not DEBUG,
@@ -194,13 +264,13 @@ GRAPHQL_JWT = {
         "JWT_SECRET_KEY",
         "",
     ),
-    "JWT_ALGORITHM": "HS256",
+    "JWT_AUDIENCE": JWT_AUDIENCE,
+    "JWT_ISSUER": JWT_ISSUER,
 }
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
-# Custom user model
 AUTH_USER_MODEL = "accounts.User"
 
 # Celery

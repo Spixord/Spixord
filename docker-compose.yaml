@@ -25,7 +25,7 @@ services:
     environment:
       - DEBUG=${DEBUG:-0}
       - PERSIST_S3=1
-      - SERVICES=s3, dynamodb
+      - SERVICES=s3, dynamodb, kms
     volumes:
       - "./localstack-data:/persisted-data"
     networks:
@@ -107,12 +107,14 @@ services:
       retries: 10
       start_period: 60s
 
+
   applications:
     build:
       context: ./backend/applications
       dockerfile: Dockerfile
     volumes:
       - ./backend/applications:/app
+      - ./backend/shared:/app/../shared
     env_file:
       - ./backend/.env.global
       - ./backend/applications/.env
@@ -136,45 +138,13 @@ services:
       retries: 10
       start_period: 60s
 
-  upload:
-    build:
-      context: ./backend/upload
-      dockerfile: Dockerfile
-    volumes:
-      - ./backend/upload:/app
-    env_file:
-      - ./backend/.env.global
-      - ./backend/upload/.env
-    ports:
-      - "8003:8003"                      # <-- expose Daphne port 8003
-    depends_on:
-      postgres:
-        condition: service_healthy
-      localstack:
-        condition: service_started
-      redis:
-        condition: service_healthy      # <-- ensure redis is ready for channel layer
-    environment:
-      - DJANGO_SETTINGS_MODULE=upload.settings
-    command: >
-      bash -c "cd poetry-upload && poetry install --no-interaction &&
-           PYTHONPATH=/app poetry run daphne -b 0.0.0.0 -p 8003 upload.asgi:application"
-    networks:
-      - app-network
-    healthcheck:
-      test: [ "CMD-SHELL", "nc -z localhost 8003 || exit 1" ]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 60s
-
-
   admin:
     build:
       context: ./backend/admin
       dockerfile: Dockerfile
     volumes:
       - ./backend/admin:/app
+      - ./backend/shared:/app/../shared
     env_file:
       - ./backend/.env.global
       - ./backend/admin/.env
@@ -202,12 +172,77 @@ services:
       retries: 10
       start_period: 60s
 
+  upload:
+    build:
+      context: ./backend/upload
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/upload:/app
+      - ./backend/shared:/app/../shared
+    env_file:
+      - ./backend/.env.global
+      - ./backend/upload/.env
+    ports:
+      - "8003:8003"                      # <-- expose Daphne port 8003
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+      redis:
+        condition: service_healthy      # <-- ensure redis is ready for channel layer
+    environment:
+      - DJANGO_SETTINGS_MODULE=upload.settings
+    command: >
+      bash -c "cd poetry-upload && poetry install --no-interaction &&
+           PYTHONPATH=/app poetry run daphne -b 0.0.0.0 -p 8003 upload.asgi:application"
+    networks:
+      - app-network
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 8003 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+
+  editor-backend:
+    build:
+      context: ./backend/editor
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/editor:/app
+      - ./backend/shared:/app/../shared
+    env_file:
+      - ./backend/.env.global
+      - ./backend/editor/.env
+    ports:
+      - "8004:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+    environment:
+      - DJANGO_SETTINGS_MODULE=editor.settings
+    command: >
+      bash -c "cd poetry-editor && poetry install --no-interaction && poetry run python ../manage.py runserver 0.0.0.0:8000"
+    networks:
+      - app-network
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
   auth-celery:
     build:
       context: ./backend/auth
       dockerfile: Dockerfile
     volumes:
       - ./backend/auth:/app
+      - ./backend/shared:/app/../shared
     env_file:
       - ./backend/.env.global
       - ./backend/auth/.env
@@ -228,6 +263,7 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./backend/applications:/app
+      - ./backend/shared:/app/../shared
     env_file:
       - ./backend/.env.global
       - ./backend/applications/.env
@@ -250,6 +286,7 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./backend/admin:/app
+      - ./backend/shared:/app/../shared
     env_file:
       - ./backend/.env.global
       - ./backend/admin/.env
@@ -272,6 +309,7 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./backend/admin:/app
+      - ./backend/shared:/app/../shared
     env_file:
       - ./backend/.env.global
       - ./backend/admin/.env
@@ -287,6 +325,40 @@ services:
               cd .. && celery -A admin beat --loglevel=info"
     networks:
       - app-network
+
+  fusion-gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: fusion-gateway
+    volumes:
+      - ./gateway:/app/gateway       # mount for dev. In CI/prod prefer COPY-only image builds.
+      - ./backend:/app/backend      # schemas and subgraph packing expect backend/* paths
+    ports:
+      - "5098:5098"
+    env_file:
+      - ./backend/.env.global
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - DOTNET_USE_POLLING_FILE_WATCHER=true
+    depends_on:
+      auth:
+        condition: service_started
+      applications:
+        condition: service_started
+      admin:
+        condition: service_started
+      upload:
+        condition: service_started
+      editor-backend:
+        condition: service_started
+    networks:
+      - app-network
+    healthcheck:
+      test: [ "CMD-SHELL","curl -f http://localhost:5098/graphql/ || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
 
   frontend:
     build:
@@ -335,7 +407,7 @@ services:
     depends_on:
       - auth
       - applications
-    command: sh -c "npm install && npm run start -- --host 0.0.0.0 --port 4200 --poll 1000 --live-reload --watch --disable-host-check --public-host localhost --hmr"
+    command: sh -c "npm install && npm run start -- --host 0.0.0.0 --port 4200 --poll 1000 --live-reload --watch --hmr"
     networks:
       - app-network
 

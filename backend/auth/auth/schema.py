@@ -1,6 +1,6 @@
 import json
 import random
-import requests
+
 import graphene
 import graphql_jwt
 from django.contrib.auth import get_user_model
@@ -19,6 +19,7 @@ from graphene_django.filter import DjangoFilterConnectionField
 from graphql_jwt.decorators import login_required, staff_member_required
 from graphql_jwt.refresh_token.shortcuts import get_refresh_token
 from kombu import Connection
+
 # from google.auth.transport import requests as google_requests
 # from google.oauth2 import id_token
 from accounts.models import UserPreferences, Role
@@ -125,6 +126,7 @@ class UpdateUserRoles(relay.ClientIDMutation):
             user.remove_role(role)
 
         return UpdateUserRoles(success=True)
+
 
 # class GoogleLogin(relay.ClientIDMutation):
 #     """
@@ -290,6 +292,7 @@ class UpdateUserRoles(relay.ClientIDMutation):
 #
 #         except Exception as e:
 #             return cls(success=False, errors=[str(e)])
+
 
 class CreateUser(relay.ClientIDMutation):
     user = graphene.Field(UserNode)
@@ -569,12 +572,15 @@ class SendVerificationCode(relay.ClientIDMutation):
         subject = "Verify Your Email Address"
 
         # Render the HTML template
-        html_message = render_to_string('email_verification.html', {
-            'user': user,
-            'code': code,
-            'site_name': 'SCHWARZ',  # Replace with your actual site name
-            'verification_url': f"{settings.FRONTEND_URL}/verify-email/{code}",  # Adjust URL structure as needed
-        })
+        html_message = render_to_string(
+            "email_verification.html",
+            {
+                "user": user,
+                "code": code,
+                "site_name": "SCHWARZ",  # Replace with your actual site name
+                "verification_url": f"{settings.FRONTEND_URL}/verify-email/{code}",  # Adjust URL structure as needed
+            },
+        )
 
         # Plain text fallback
         plain_message = f"Hello {user.first_name},\n\nYour verification code is: {code}.\nIt expires in 10 minutes."

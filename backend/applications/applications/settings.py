@@ -174,13 +174,11 @@ AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
 ]
 
-GRAPHQL_JWT = {
-    "JWT_SECRET_KEY": os.getenv(
-        "JWT_SECRET_KEY",
-        "",
-    ),
-    "JWT_ALGORITHM": "HS256",
-}
+AUTH_JWKS_URL = os.getenv("AUTH_JWKS_URL", "")
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "RS256")
+JWT_ISSUER = os.getenv("JWT_ISSUER", "")
+JWT_AUDIENCE = os.getenv("JWT_AUDIENCE", None)
+JWT_LEEWAY_SECONDS = int(os.getenv("JWT_LEEWAY_SECONDS", "30"))
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.1/ref/settings/#default-auto-field

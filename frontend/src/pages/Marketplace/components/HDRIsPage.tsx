@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useLazyLoadQuery } from 'react-relay';
-import { Heading } from '../../../components/Heading';
-import Filter from '../../../assets/svg/filter';
-import Sidebar from '../../../components/Sidebar';
+import { Heading } from '@components/Heading';
+import Filter from '@assets/svg/filter';
+import Sidebar from '@components/Sidebar';
 import { MarketLandingQuery } from '@graphql/queries/MarketLandingQuery';
 import type { MarketLandingQuery as MarketLandingQueryType } from '@graphql/queries/__generated__/MarketLandingQuery.graphql';
 import { AssetCard } from '@components/AssetCard';
@@ -28,7 +28,8 @@ export const HDRIsPage: React.FC<HDRIsPageProps> = ({ assetType }) => {
         { fetchPolicy: 'store-or-network' }
     );
 
-    const assets = data.assetsByType?.filter(asset => asset?.isPublished) || [];
+    const assets =
+        data.assetsByType?.filter((asset) => asset?.isPublished) || [];
 
     const fixUrl = (url: string) =>
         url.replace('://localstack:4566', '://127.0.0.1:4566');
@@ -42,14 +43,14 @@ export const HDRIsPage: React.FC<HDRIsPageProps> = ({ assetType }) => {
                 />
                 <div
                     className={
-                        'group flex justify-center items-center gap-2 text-sm cursor-pointer border border-neutral-300 ' +
-                        'rounded-full px-4 py-2 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:text-neutral-950 transition-all duration-200'
+                        'group flex cursor-pointer items-center justify-center gap-2 border border-neutral-300 text-sm ' +
+                        'rounded-full px-4 py-2 transition-all duration-200 hover:bg-neutral-100 dark:text-neutral-200 dark:hover:text-neutral-950'
                     }
                     onClick={toggleSidebar}
                 >
                     <Filter
                         classname={
-                            'w-6 h-6 dark:fill-neutral-200 dark:group-hover:fill-neutral-950 transition-all duration-200'
+                            'h-6 w-6 transition-all duration-200 dark:fill-neutral-200 dark:group-hover:fill-neutral-950'
                         }
                     />
                     Filter
@@ -77,13 +78,14 @@ export const HDRIsPage: React.FC<HDRIsPageProps> = ({ assetType }) => {
                     </div>
                 ) : (
                     <div className="flex flex-col items-center justify-center py-16 text-center">
-                        <div className="text-6xl mb-4 opacity-20">🌅</div>
+                        <div className="mb-4 text-6xl opacity-20">🌅</div>
                         <Heading
                             text="No HDRIs Found"
-                            classname="text-2xl text-neutral-600 dark:text-neutral-400 mb-2"
+                            classname="mb-2 text-2xl text-neutral-600 dark:text-neutral-400"
                         />
                         <p className="text-neutral-500 dark:text-neutral-500">
-                            There are no published HDRIs available at the moment.
+                            There are no published HDRIs available at the
+                            moment.
                         </p>
                     </div>
                 )}

@@ -1,0 +1,20 @@
+[tool.poetry]
+name = "poetry-editor"
+version = "0.1.0"
+description = ""
+authors = ["Neeraj Belsare <belsareneeraj@gmail.com>"]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.12"
+djangorestframework = "^3.16.1"
+backend_shared = { path = "../../shared", develop = true }
+celery = "^5.5.3"
+redis = "^6.4.0"
+django-redis = "^6.0.0"
+psycopg2 = "^2.9.10"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

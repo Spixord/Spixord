@@ -106,176 +106,10 @@ tasks:
         fi
 
   configure-envs:
-    desc: "Configure and load all environment variables with optimized merging"
+    desc: "Configure and load all environment variables"
     silent: true
     cmds:
-      - echo "Setting up environment files..."
-      - |
-        python - <<'EOF'
-        import os
-        import secrets
-        from pathlib import Path
-        import shutil
-
-        # Define default values
-        jwt_secret = secrets.token_urlsafe(64)
-        db_user = "postgres"
-        db_password = "root"
-        db_name = "local-rds-schwarz"
-        db_host = "postgres"
-        db_port = "5432"
-
-        frontend_url = "http://localhost:5173"
-        playground_url = "http://playground:4200"
-        cors_allowed_origins = "http://frontend:5173,http://localhost:5173,http://127.0.0.1:5173,http://playground:4200,http://localhost:4200,http://127.0.0.1:4200,http://localhost,http://127.0.0.1"
-
-        aws_access_key = "test"
-        aws_secret_key = "test"
-        aws_bucket = "applications-gov-ids-dev"
-        aws_region = "us-east-1"
-        aws_endpoint = "http://127.0.0.1:4566"
-        aws_external_endpoint = "http://127.0.0.1:4566"
-
-        email_user = "schwarzstudios@gmail.com"
-        email_password = "sccdxcpzidmegxkw"
-        default_from_email = "schwarzstudios@gmail.com"
-
-        # Utility function to process .env.example files
-        def process_env_file(example_path, output_path, defaults):
-            if not os.path.exists(example_path):
-                print(f"Skipping {example_path}: file not found.")
-                return
-
-            # Ensure the directory exists
-            os.makedirs(os.path.dirname(output_path), exist_ok=True)
-
-            with open(example_path, "r") as f:
-                lines = f.readlines()
-
-            new_lines = []
-            for line in lines:
-                stripped_line = line.strip()
-                # Ignore comments or empty lines
-                if not stripped_line or stripped_line.startswith("#") or "=" not in line:
-                    new_lines.append(line)
-                    continue
-
-                # Split key and value
-                key, sep, value = line.partition("=")
-                key = key.strip()
-                # Remove potential quotes from the value for checking emptiness
-                cleaned_val = value.strip().strip('\'"')
-                # If value is non-empty, keep it as is.
-                if cleaned_val:
-                    new_lines.append(line)
-                else:
-                    # Insert default if available; otherwise, leave it empty
-                    if key in defaults:
-                        new_line = f'{key}="{defaults[key]}"\n'
-                        new_lines.append(new_line)
-                    else:
-                        new_lines.append(line)
-
-            with open(output_path, "w") as f:
-                f.writelines(new_lines)
-            print(f"Processed {output_path}")
-
-        # Process backend global env file (backend/.env.global)
-        backend_example = os.path.join("backend", ".env.example")
-        backend_global_env = os.path.join("backend", ".env.global")
-        backend_defaults = {
-            "POSTGRES_DB": db_name,
-            "POSTGRES_USER": db_user,
-            "POSTGRES_PASSWORD": db_password,
-            "POSTGRES_HOST": db_host,
-            "POSTGRES_PORT": db_port,
-            "FRONTEND_URL": frontend_url,
-            "PLAYGROUND_URL": playground_url,
-            "CORS_ALLOWED_ORIGINS": cors_allowed_origins,
-        }
-        process_env_file(backend_example, backend_global_env, backend_defaults)
-
-        # Process backend/auth env file (backend/auth/.env)
-        auth_example = os.path.join("backend", "auth", ".env.example")
-        auth_env = os.path.join("backend", "auth", ".env")
-        auth_defaults = {
-            "AUTH_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
-            "JWT_SECRET_KEY": jwt_secret,
-            "EMAIL_HOST_USER": email_user,
-            "EMAIL_HOST_PASSWORD": email_password,
-            "DEFAULT_FROM_EMAIL": default_from_email,
-        }
-        process_env_file(auth_example, auth_env, auth_defaults)
-
-        # Process backend/applications env file (backend/applications/.env)
-        applications_example = os.path.join("backend", "applications", ".env.example")
-        applications_env = os.path.join("backend", "applications", ".env")
-        applications_defaults = {
-            "APPL_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
-            "JWT_SECRET_KEY": jwt_secret,
-            "AWS_ACCESS_KEY_ID": aws_access_key,
-            "AWS_SECRET_ACCESS_KEY": aws_secret_key,
-            "AWS_STORAGE_BUCKET_NAME": aws_bucket,
-            "AWS_S3_REGION_NAME": aws_region,
-            "AWS_S3_ENDPOINT_URL": aws_endpoint,
-            "AWS_S3_EXTERNAL_ENDPOINT_URL": aws_external_endpoint,
-        }
-        process_env_file(applications_example, applications_env, applications_defaults)
-        
-        # Process backend/upload env file (backend/upload/.env)
-        upload_example = os.path.join("backend", "upload", ".env.example")
-        upload_env = os.path.join("backend", "upload", ".env")
-        upload_defaults = {
-            "UPL_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
-            "JWT_SECRET_KEY": jwt_secret,
-            "AWS_ACCESS_KEY_ID": aws_access_key,
-            "AWS_SECRET_ACCESS_KEY": aws_secret_key,
-            "AWS_STORAGE_BUCKET_NAME": aws_bucket,
-            "AWS_S3_REGION_NAME": aws_region,
-            "AWS_S3_ENDPOINT_URL": aws_endpoint,
-            "AWS_S3_EXTERNAL_ENDPOINT_URL": aws_external_endpoint,
-        }
-        process_env_file(upload_example, upload_env, upload_defaults)
-        
-        # Process backend/admin env file (backend/admin/.env)
-        admin_example = os.path.join("backend", "admin", ".env.example")
-        admin_env = os.path.join("backend", "admin", ".env")
-        admin_defaults = {
-            "ADMIN_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
-            "JWT_SECRET_KEY": jwt_secret,
-        }
-        process_env_file(admin_example, admin_env, admin_defaults)
-
-        # Process frontend env file (frontend/.env) by copying if exists
-        frontend_example = os.path.join("frontend", ".env.example")
-        frontend_env = os.path.join("frontend", ".env")
-        if os.path.exists(frontend_example):
-            os.makedirs(os.path.dirname(frontend_env), exist_ok=True)
-            shutil.copy(frontend_example, frontend_env)
-            print(f"Copied {frontend_example} to {frontend_env}")
-        else:
-            print(f"Skipping frontend: {frontend_example} not found.")
-
-        # Process playground env file (Playground/.env) by copying if exists
-        script_dir = Path(__file__).resolve().parent
-        playground_dir = script_dir.parent / "Playground"
-        env_example = playground_dir / ".env.example"
-        env_file = playground_dir / ".env"
-
-        if env_example.is_file():
-            shutil.copy(env_example, env_file)
-            print(f"Copied {env_example} to {env_file}")
-        else:
-            env_file.write_text(
-                "NG_API_BASE_URL=http://localhost/api\n"
-                "NG_AUTH_API_URL=http://localhost/api/auth\n"
-                "NG_ADMIN_API_URL=http://localhost/api/admin\n"
-            )
-            print(f"Created default {env_file}")
-
-        print("All environment variables are set!")
-
-        EOF
+      - python configure_envs.py
 
   docker-build:
     desc: "Build all Docker images"
@@ -328,14 +162,17 @@ tasks:
       - docker-compose up -d auth || { echo "Auth server failed to start"; exit 1; }
       - echo "Starting applications server..."
       - docker-compose up -d applications || { echo "Applications server failed to start"; exit 1; }
-      - echo "Starting upload server..."
-      - docker-compose up -d upload || { echo "Upload server failed to start"; exit 1; }
       - echo "Starting admin server..."
       - docker-compose up -d admin || { echo "Admin server failed to start"; exit 1; }
+      - echo "Starting upload server..."
+      - docker-compose up -d upload || { echo "Upload server failed to start"; exit 1; }
+      - echo "Starting editor server..."
+      - docker-compose up -d editor-backend || { echo "Editor server failed to start"; exit 1; }
 
   backend-migrate:
     desc: "Run Django makemigrations and migrate for backend services"
     silent: true
+    deps: [ start-backend ]
     cmds:
       - task check-docker
       - echo "Waiting for auth container to be ready..."
@@ -353,6 +190,11 @@ tasks:
       - echo "Running migrations for admin..."
       - docker-compose exec -T admin bash -c "cd poetry-admin && poetry run python ../manage.py makemigrations" || { echo "Admin makemigrations failed"; exit 1; }
       - docker-compose exec -T admin bash -c "cd poetry-admin && poetry run python ../manage.py migrate" || { echo "Admin migrations failed"; exit 1; }
+      - echo "Waiting for editor container to be ready..."
+      - docker-compose exec editor-backend bash -c "while ! nc -z localhost 8000; do sleep 1; done"
+      - echo "Running migrations for editor..."
+      - docker-compose exec -T editor-backend bash -c "cd poetry-editor && poetry run python ../manage.py makemigrations" || { echo "Editor makemigrations failed"; exit 1; }
+      - docker-compose exec -T editor-backend bash -c "cd poetry-editor && poetry run python ../manage.py migrate" || { echo "Editor migrations failed"; exit 1; }
 
   start-celery:
     desc: "Start Celery workers for auth and applications"
@@ -368,169 +210,21 @@ tasks:
       - echo "Starting Celery beat for admin..."
       - docker-compose up -d admin-celery-beat || { echo "Admin Celery beat failed"; exit 1; }
 
-  check-dotnet:
-    desc: "Check if .NET SDK is installed"
-    silent: true
-    cmds:
-      - |
-        if ! command -v dotnet &> /dev/null; then
-          echo ".NET SDK not found. Installing..."
-          {{if eq OS "windows"}}scoop install dotnet-sdk{{else}}curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --version {{.DOTNET_VERSION}}{{end}}
-        else
-          echo ".NET SDK is installed."
-        fi
-
-  check-node:
-    desc: "Check if Node.js and npm are installed"
-    silent: true
-    cmds:
-      - |
-        if ! command -v node &> /dev/null || ! command -v npm &> /dev/null; then
-          echo "Node.js not found. Installing..."
-          {{if eq OS "windows"}}scoop install nodejs-lts{{else}}curl -fsSL https://install-node.vercel.app/lts | bash{{end}}
-        else
-          echo "Node.js is installed."
-        fi
-
-  check-tools:
-    desc: "Ensure required tools (HotChocolate, get-graphql-schema) are installed and available in PATH"
-    silent: true
-    cmds:
-      - |
-        # Ensure npm global bin is in PATH (cross-platform)
-        export PATH="$PATH:$(npm bin -g)"
-        if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "win32" ]]; then
-          export PATH="$PATH:$APPDATA/npm"
-        fi
-      - |
-        # Check and install get-graphql-schema
-        if ! command -v get-graphql-schema &> /dev/null; then
-          echo "Installing get-graphql-schema..."
-          npm install -g get-graphql-schema
-          export PATH="$PATH:$(npm bin -g)"
-          echo "Added npm global bin to PATH"
-        else
-          echo "get-graphql-schema is installed."
-        fi
-      - |
-        # Ensure dotnet tools are installed and available (cross-platform check)
-        if ! dotnet tool list --global | awk '{print $1}' | findstr /C:"hotchocolate.fusion" > /dev/null 2>&1 || ! dotnet tool list --global | awk '{print $1}' | grep -q "hotchocolate.fusion"; then
-          echo "Installing HotChocolate.Fusion..."
-          dotnet tool install HotChocolate.Fusion.CommandLine --global
-          dotnet new install HotChocolate.Templates
-        else
-          echo "HotChocolate.Fusion is installed."
-        fi
-      - |
-        # Ensure .NET global tools are in PATH
-        export PATH="$PATH:$HOME/.dotnet/tools"
-        if [[ "$OSTYPE" == "msys" || "$OSTYPE" == "win32" ]]; then
-          export PATH="$PATH:$USERPROFILE/.dotnet/tools"
-        fi
-
-  setup-local:
-    desc: "Set up local development environment"
-    silent: true
-    deps: [ check-dotnet, check-node, check-tools ]
-
-  generate-graphql-schemas:
-    desc: "Fetch GraphQL schemas from backend services"
-    silent: true
-    deps: [ setup-local ]
-    cmds:
-      - echo "Fetching GraphQL schema from auth service..."
-      - get-graphql-schema http://localhost:8000/graphql/ > backend/auth/schema.graphql || { echo "Auth schema generation failed"; exit 1; }
-      - echo "Fetching GraphQL schema from applications service..."
-      - get-graphql-schema http://localhost:8001/graphql/ > backend/applications/schema.graphql || { echo "Applications schema generation failed"; exit 1; }
-      - echo "Fetching GraphQL schema from upload service..."
-      - get-graphql-schema http://localhost:8003/graphql/ > backend/upload/schema.graphql || { echo "Upload schema generation failed"; exit 1; }
-      - echo "Fetching GraphQL schema from admin service..."
-      - get-graphql-schema http://localhost:8002/graphql/ > backend/admin/schema.graphql || { echo "Admin schema generation failed"; exit 1; }
-
-
-  pack-subgraphs:
-    desc: "Pack subgraphs for Fusion Gateway"
-    silent: true
-    deps: [ generate-graphql-schemas ]
-    cmds:
-      - dotnet tool restore
-      - echo "Packing auth subgraph..."
-      - dotnet fusion subgraph pack -w backend/auth/ || { echo "Auth subgraph pack failed"; exit 1; }
-      - echo "Packing applications subgraph..."
-      - dotnet fusion subgraph pack -w backend/applications/ || { echo "Applications subgraph pack failed"; exit 1; }
-      - echo "Packing upload subgraph..."
-      - dotnet fusion subgraph pack -w backend/upload/ || { echo "Upload subgraph pack failed"; exit 1; }
-      - echo "Packing admin subgraph..."
-      - dotnet fusion subgraph pack -w backend/admin/ || { echo "Admin subgraph pack failed"; exit 1; }
-
-  compose-gateway:
-    desc: "Compose the Fusion Gateway"
-    silent: true
-    deps: [ pack-subgraphs ]
-    cmds:
-      - echo "Composing Fusion Gateway..."
-      - dotnet fusion compose -p gateway/gateway -s backend/auth/auth.fsp -s backend/applications/applications.fsp -s backend/upload/upload.fsp -s backend/admin/admin.fsp || { echo "Gateway compose failed"; exit 1; }
-      - echo "Cleaning up..."
-      - cmd: powershell -Command "$ErrorActionPreference = 'SilentlyContinue'; if (Test-Path backend\\auth\\schema.graphql) { Remove-Item backend\\auth\\schema.graphql -Force; Write-Host 'Auth schema.graphql deleted' } else { Write-Host 'Auth schema.graphql not found' }"
-        platforms: [ windows ]
-      - cmd: powershell -Command "$ErrorActionPreference = 'SilentlyContinue'; if (Test-Path backend\\applications\\schema.graphql) { Remove-Item backend\\applications\\schema.graphql -Force; Write-Host 'Applications schema.graphql deleted' } else { Write-Host 'Applications schema.graphql not found' }"
-        platforms: [ windows ]
-      - cmd: powershell -Command "$ErrorActionPreference = 'SilentlyContinue'; if (Test-Path backend\\upload\\schema.graphql) { Remove-Item backend\\upload\\schema.graphql -Force; Write-Host 'Upload schema.graphql deleted' } else { Write-Host 'Upload schema.graphql not found' }"
-        platforms: [ windows ]
-      - cmd: powershell -Command "$ErrorActionPreference = 'SilentlyContinue'; if (Test-Path backend\\admin\\schema.graphql) { Remove-Item backend\\admin\\schema.graphql -Force; Write-Host 'Admin schema.graphql deleted' } else { Write-Host 'Admin schema.graphql not found' }"
-        platforms: [ windows ]
-      - cmd: rm -f backend/auth/schema.graphql && echo "Auth schema.graphql deleted" || echo "Auth schema.graphql not found"
-        platforms: [ linux, darwin ]
-      - cmd: rm -f backend/applications/schema.graphql && echo "Applications schema.graphql deleted" || echo "Applications schema.graphql not found"
-        platforms: [ linux, darwin ]
-      - cmd: rm -f backend/upload/schema.graphql && echo "Upload schema.graphql deleted" || echo "Upload schema.graphql not found"
-        platforms: [ linux, darwin ]
-      - cmd: rm -f backend/admin/schema.graphql && echo "Admin schema.graphql deleted" || echo "Admin schema.graphql not found"
-        platforms: [ linux, darwin ]
-
   run-gateway:
-    desc: "Run Fusion Gateway locally"
+    desc: "Run Fusion Gateway"
     silent: true
-    deps: [ compose-gateway ]
+    deps: [ backend-migrate ]
     cmds:
       - echo "Starting Fusion Gateway..."
-      - |
-        if [[ "$OS" == "Windows_NT" ]]; then
-          powershell -ExecutionPolicy Bypass -Command "Start-Process dotnet -ArgumentList 'run','--project','gateway','--roll-forward','Major' -RedirectStandardOutput 'gateway.log' -RedirectStandardError 'gateway.err.log' -WindowStyle Hidden"
-        else
-          (dotnet run --project gateway --roll-forward Major > gateway.log 2> gateway.err.log &)
-        fi
-      - echo "Waiting for Gateway to become available (timeout = 2 minutes)..."
-      - |
-        for i in {1..24}; do
-          if curl -s http://localhost:5098/graphql/ > /dev/null 2>&1; then
-            echo "Gateway is ready!"
-            break
-          fi
-        
-          if [ $i -eq 24 ]; then
-            echo "Gateway failed to start within the timeout period."
-            echo "Gateway logs:"
-            cat gateway.log 2>/dev/null || echo "No gateway.log found"
-            echo "Gateway error logs:"
-            cat gateway.err.log 2>/dev/null || echo "No gateway.err.log found"
-            exit 1
-          fi
-        
-          echo "Waiting for Gateway to become available... (${i}/24)"
-        
-          if [[ "$OS" == "Windows_NT" ]]; then
-            timeout /t 5 /nobreak >nul  # Windows sleep alternative
-          else
-            sleep 5  # macOS/Linux sleep
-          fi
-        done
+      - docker-compose up -d fusion-gateway || { echo "Fusion gateway server failed to start"; exit 1; }
 
   generate-gateway-schema:
     desc: "Generate GraphQL schema for Hot Chocolate gateway"
     deps: [ run-gateway ]
     cmds:
       - echo "Fetching GraphQL schema from gateway..."
+      - echo "Waiting for gateway container to be ready..."
+      - docker-compose exec fusion-gateway bash -c "while ! nc -z localhost 5098; do sleep 1; done"
       - get-graphql-schema http://localhost:5098/graphql/ > gateway/schema.graphql || { echo "Gateway schema generation failed"; exit 1; }
 
 

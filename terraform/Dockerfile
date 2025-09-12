@@ -10,13 +10,10 @@ RUN apk add --no-cache \
     netcat-openbsd \
     aws-cli
 
-# Install terraform-local directly
 RUN pip install terraform-local
 
-# Create working directory
 WORKDIR /terraform
 
-# Verify the installation
 RUN which tflocal && \
     tflocal --version || echo "tflocal installation verified"
 

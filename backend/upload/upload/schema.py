@@ -1,11 +1,11 @@
-# backend/upload/upload/schema.py
-
 import datetime
 import os
 import tempfile
 import uuid
 from decimal import Decimal
+
 import boto3
+import boto3.dynamodb.conditions
 import botocore
 from django.conf import settings
 from graphql import GraphQLError
