@@ -10,6 +10,9 @@ from scene.views import (
     SceneDetailView,
     SnapshotDetailView,
     CommitDetailView,
+    BlobDownloadUrlView,
+    CommitWorkingSnapshotView,
+    WorkingSnapshotDetailView,
 )
 
 router = DefaultRouter()
@@ -17,6 +20,11 @@ router = DefaultRouter()
 urlpatterns = [
     path("blobs/presign/", BlobPresignView.as_view(), name="blob-presign"),
     path("blobs/complete/", BlobCompleteView.as_view(), name="blob-complete"),
+    path(
+        "blobs/<str:blob_id>/url/",
+        BlobDownloadUrlView.as_view(),
+        name="blob-download-url",
+    ),
     path("scenes/create/", CreateSceneView.as_view(), name="create-scene"),
     path("scenes/", SceneListView.as_view(), name="scene-list"),
     path(
@@ -34,5 +42,20 @@ urlpatterns = [
         "scenes/<str:scene_id>/commits/<str:commit_id>/",
         CommitDetailView.as_view(),
         name="commit-detail",
+    ),
+    path(
+        "scenes/<str:scene_id>/working-snapshots/",
+        CreateCommitView.as_view(),
+        name="working-snapshots",
+    ),
+    path(
+        "scenes/<str:scene_id>/working-snapshots/<str:working_snapshot_id>/",
+        WorkingSnapshotDetailView.as_view(),
+        name="working-snapshot-detail",
+    ),
+    path(
+        "scenes/<str:scene_id>/commit/",
+        CommitWorkingSnapshotView.as_view(),
+        name="commit-working-snapshot",
     ),
 ]

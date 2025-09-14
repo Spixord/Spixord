@@ -85,9 +85,7 @@ class GeneratePresignedUploadUrlMutation(relay.ClientIDMutation):
         try:
             user = info.context.user
 
-            external_endpoint_url = getattr(
-                settings, "AWS_S3_EXTERNAL_ENDPOINT_URL", "http://127.0.0.1:4566"
-            )
+            external_endpoint_url = getattr(settings, "AWS_S3_EXTERNAL_ENDPOINT_URL")
 
             s3 = boto3.client(
                 "s3",

@@ -225,12 +225,6 @@ def main():
         "JWT_ISSUER": jwt_issuer,
         "JWT_LEEWAY_SECONDS": "30",
         "APPL_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
-        "AWS_ACCESS_KEY_ID": aws_access_key,
-        "AWS_SECRET_ACCESS_KEY": aws_secret_key,
-        "AWS_STORAGE_BUCKET_NAME": aws_bucket,
-        "AWS_S3_REGION_NAME": aws_region,
-        "AWS_S3_ENDPOINT_URL": aws_endpoint,
-        "AWS_S3_EXTERNAL_ENDPOINT_URL": aws_external_endpoint,
         # service auth bearer for this service
         "AUTH_SERVICE_GRAPHQL_URL": auth_url,
     }
@@ -247,12 +241,6 @@ def main():
         "JWT_ISSUER": jwt_issuer,
         "JWT_LEEWAY_SECONDS": "30",
         "UPL_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
-        "AWS_ACCESS_KEY_ID": aws_access_key,
-        "AWS_SECRET_ACCESS_KEY": aws_secret_key,
-        "AWS_STORAGE_BUCKET_NAME": aws_bucket,
-        "AWS_S3_REGION_NAME": aws_region,
-        "AWS_S3_ENDPOINT_URL": aws_endpoint,
-        "AWS_S3_EXTERNAL_ENDPOINT_URL": aws_external_endpoint,
         "AUTH_SERVICE_GRAPHQL_URL": auth_url,
     }
     process_env_file(
@@ -266,12 +254,6 @@ def main():
         "JWT_ISSUER": jwt_issuer,
         "JWT_LEEWAY_SECONDS": "30",
         "EDITOR_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
-        "AWS_ACCESS_KEY_ID": aws_access_key,
-        "AWS_SECRET_ACCESS_KEY": aws_secret_key,
-        "AWS_STORAGE_BUCKET_NAME": aws_bucket,
-        "AWS_S3_REGION_NAME": aws_region,
-        "AWS_S3_ENDPOINT_URL": aws_endpoint,
-        "AWS_S3_EXTERNAL_ENDPOINT_URL": aws_external_endpoint,
         "AUTH_SERVICE_GRAPHQL_URL": auth_url,
     }
 

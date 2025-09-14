@@ -7,6 +7,7 @@ class BlobPresignSerializer(serializers.Serializer):
     filename = serializers.CharField()
     content_type = serializers.CharField()
     size = serializers.IntegerField()
+    sha256 = serializers.CharField(required=False, allow_blank=True)
 
 
 class CreateSceneSerializer(serializers.Serializer):
@@ -35,6 +36,7 @@ class SnapshotModelSerializer(serializers.ModelSerializer):
         model = Snapshot
         fields = ["id", "data", "created_at"]
 
+
 class CommitSerializer(serializers.ModelSerializer):
     snapshot_id = serializers.CharField(source="snapshot.id", read_only=True)
     scene_id = serializers.CharField(source="scene.scene_id", read_only=True)
@@ -51,3 +53,18 @@ class CommitSerializer(serializers.ModelSerializer):
             "scene_id",
         ]
         read_only_fields = fields
+
+
+class WorkingSnapshotSerializer(serializers.Serializer):
+    snapshot = serializers.JSONField()
+    message = serializers.CharField(required=False, allow_blank=True)
+
+
+class SnapshotDiffSerializer(serializers.Serializer):
+    head_snapshot_id = serializers.CharField(read_only=True)
+    working_snapshot_id = serializers.CharField()
+
+
+class CommitWorkingSnapshotSerializer(serializers.Serializer):
+    working_snapshot_id = serializers.CharField()
+    message = serializers.CharField(required=False, allow_blank=True)
