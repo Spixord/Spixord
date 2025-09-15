@@ -55,6 +55,11 @@ class CommitSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class CreateCommitSerializer(serializers.Serializer):
+    snapshot_id = serializers.CharField()
+    message = serializers.CharField(required=False, allow_blank=True)
+
+
 class WorkingSnapshotSerializer(serializers.Serializer):
     snapshot = serializers.JSONField()
     message = serializers.CharField(required=False, allow_blank=True)

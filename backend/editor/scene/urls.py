@@ -13,6 +13,7 @@ from scene.views import (
     BlobDownloadUrlView,
     CommitWorkingSnapshotView,
     WorkingSnapshotDetailView,
+    WorkingSnapshotView,
 )
 
 router = DefaultRouter()
@@ -45,7 +46,7 @@ urlpatterns = [
     ),
     path(
         "scenes/<str:scene_id>/working-snapshots/",
-        CreateCommitView.as_view(),
+        WorkingSnapshotView.as_view(),
         name="working-snapshots",
     ),
     path(

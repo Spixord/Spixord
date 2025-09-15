@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import json
 
@@ -24,6 +25,7 @@ from .serializers import (
     CommitSerializer,
     WorkingSnapshotSerializer,
     CommitWorkingSnapshotSerializer,
+    CreateCommitSerializer,
 )
 from .utils.storage import blob_key_for_id, compute_pseudo_id
 
@@ -268,26 +270,185 @@ class CreateCommitView(APIView):
         claims = getattr(request, "auth_claims", {}) or {}
         owner = claims.get("sub") or claims.get("user_id") or "anonymous"
 
-        # ensure scene owned by user
         try:
             scene = SceneHead.objects.get(scene_id=scene_id, owner_id=owner)
         except SceneHead.DoesNotExist:
             return Response({"detail": "scene_not_found_or_forbidden"}, status=404)
 
-        qs = Commit.objects.filter(scene=scene).order_by("-created_at")
-        serializer = CommitSerializer(qs, many=True)
-        return Response(serializer.data, status=200)
+        commits = (
+            Commit.objects.filter(scene=scene)
+            .order_by("-created_at")
+            .values("id", "snapshot_id", "parent", "author_id", "message", "created_at")
+        )
+        return Response(list(commits))
 
     @transaction.atomic
     def post(self, request, scene_id):
-        """Create working snapshot"""
-        serializer = WorkingSnapshotSerializer(data=request.data)
+        """
+        Create a commit that references an existing Snapshot.
+        """
+        serializer = CreateCommitSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        snapshot_json = serializer.validated_data["snapshot"]
+        snapshot_id = serializer.validated_data["snapshot_id"]
+        message = serializer.validated_data.get("message", "")
+
+        claims = getattr(request, "auth_claims", {}) or {}
+        author = claims.get("sub") or claims.get("user_id") or "anonymous"
+
+        # lock scene row and ensure ownership
+        try:
+            scene = SceneHead.objects.select_for_update().get(
+                scene_id=scene_id, owner_id=author
+            )
+        except SceneHead.DoesNotExist:
+            return Response({"detail": "scene_not_found_or_forbidden"}, status=404)
+
+        # ensure snapshot exists
+        try:
+            snapshot_obj = Snapshot.objects.get(id=snapshot_id)
+        except Snapshot.DoesNotExist:
+            return Response({"detail": "snapshot_not_found"}, status=404)
+
+        # build deterministic commit id
+        commit_payload = f"{scene.head_commit or ''}|{snapshot_id}|{author}|{json.dumps({'msg': message})}"
+        commit_id = compute_sha256_bytes(commit_payload.encode("utf-8"))
+
+        commit_obj, created = Commit.objects.get_or_create(
+            id=commit_id,
+            defaults={
+                "snapshot": snapshot_obj,
+                "parent": scene.head_commit,
+                "author_id": author,
+                "message": message,
+                "scene": scene,
+            },
+        )
+
+        # update scene head if this is a new commit
+        if created or scene.head_commit != commit_id:
+            scene.head_commit = commit_id
+            scene.save(update_fields=["head_commit", "updated_at"])
+
+        return Response(
+            {"commit_id": commit_id, "snapshot_id": snapshot_id},
+            status=201 if created else 200,
+        )
+
+
+class CommitWorkingSnapshotView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request, scene_id):
+        """Commit a working snapshot to become the new head"""
+        serializer = CommitWorkingSnapshotSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        working_snapshot_id = serializer.validated_data["working_snapshot_id"]
         message = serializer.validated_data.get("message", "")
 
         try:
             scene = SceneHead.objects.select_for_update().get(scene_id=scene_id)
+        except SceneHead.DoesNotExist:
+            return Response({"detail": "scene_not_found"}, status=404)
+
+        try:
+            working_snapshot = WorkingSnapshot.objects.get(
+                id=working_snapshot_id, scene=scene
+            )
+        except WorkingSnapshot.DoesNotExist:
+            return Response({"detail": "working_snapshot_not_found"}, status=404)
+
+        # Create or get canonical snapshot
+        if working_snapshot.data_blob:
+            # Large snapshot stored as blob
+            snapshot_obj, _ = Snapshot.objects.get_or_create(
+                id=working_snapshot_id,
+                defaults={"data": {"blob_ref": working_snapshot.data_blob.id}},
+            )
+        else:
+            # Small snapshot stored as JSON
+            snapshot_obj, _ = Snapshot.objects.get_or_create(
+                id=working_snapshot_id, defaults={"data": working_snapshot.data_json}
+            )
+
+        author = (
+            getattr(request, "auth_claims", {}).get("sub")
+            or getattr(request, "auth_claims", {}).get("user_id")
+            or "anonymous"
+        )
+
+        commit_payload = f"{scene.head_commit or ''}|{working_snapshot_id}|{author}|{json.dumps({'msg': message})}"
+        commit_id = compute_sha256_bytes(commit_payload.encode("utf-8"))
+
+        commit_obj, _ = Commit.objects.get_or_create(
+            id=commit_id,
+            defaults={
+                "snapshot": snapshot_obj,
+                "parent": scene.head_commit,
+                "author_id": author,
+                "message": message,
+                "scene": scene,
+            },
+        )
+
+        # Update head commit
+        scene.head_commit = commit_id
+        scene.save(update_fields=["head_commit", "updated_at"])
+
+        return Response(
+            {"commit_id": commit_id, "snapshot_id": working_snapshot_id}, status=201
+        )
+
+
+class WorkingSnapshotView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, scene_id):
+        claims = getattr(request, "auth_claims", {}) or {}
+        owner = claims.get("sub") or claims.get("user_id") or "anonymous"
+
+        try:
+            scene = SceneHead.objects.get(scene_id=scene_id, owner_id=owner)
+        except SceneHead.DoesNotExist:
+            return Response({"detail": "scene_not_found"}, status=404)
+
+        working_snapshots = WorkingSnapshot.objects.filter(scene=scene).order_by(
+            "-created_at"
+        )
+
+        data = []
+        for ws in working_snapshots:
+            data.append(
+                {
+                    "id": ws.id,
+                    "size_bytes": ws.size_bytes,
+                    "stored_as": "blob" if ws.data_blob else "json",
+                    "created_at": ws.created_at.isoformat(),
+                }
+            )
+
+        return Response(data)
+
+    @transaction.atomic
+    def post(self, request, scene_id):
+        """
+        Create or return existing working snapshot for the scene.
+        Enforces ownership. Stores large JSON in S3 as a blob.
+        """
+        serializer = WorkingSnapshotSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        snapshot_json = serializer.validated_data["snapshot"]
+        # message currently unused for working snapshots storage
+        _message = serializer.validated_data.get("message", "")
+
+        claims = getattr(request, "auth_claims", {}) or {}
+        owner = claims.get("sub") or claims.get("user_id") or "anonymous"
+
+        try:
+            scene = SceneHead.objects.select_for_update().get(
+                scene_id=scene_id, owner_id=owner
+            )
         except SceneHead.DoesNotExist:
             return Response({"detail": "scene_not_found"}, status=404)
 
@@ -358,104 +519,8 @@ class CreateCommitView(APIView):
                 "size_bytes": size_bytes,
                 "stored_as": "blob" if blob_obj else "json",
             },
-            status=201,
+            status=201 if created else 200,
         )
-
-
-class CommitWorkingSnapshotView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
-
-    @transaction.atomic
-    def post(self, request, scene_id):
-        """Commit a working snapshot to become the new head"""
-        serializer = CommitWorkingSnapshotSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        working_snapshot_id = serializer.validated_data["working_snapshot_id"]
-        message = serializer.validated_data.get("message", "")
-
-        try:
-            scene = SceneHead.objects.select_for_update().get(scene_id=scene_id)
-        except SceneHead.DoesNotExist:
-            return Response({"detail": "scene_not_found"}, status=404)
-
-        try:
-            working_snapshot = WorkingSnapshot.objects.get(
-                id=working_snapshot_id, scene=scene
-            )
-        except WorkingSnapshot.DoesNotExist:
-            return Response({"detail": "working_snapshot_not_found"}, status=404)
-
-        # Create or get canonical snapshot
-        if working_snapshot.data_blob:
-            # Large snapshot stored as blob
-            snapshot_obj, _ = Snapshot.objects.get_or_create(
-                id=working_snapshot_id,
-                defaults={"data": {"blob_ref": working_snapshot.data_blob.id}},
-            )
-        else:
-            # Small snapshot stored as JSON
-            snapshot_obj, _ = Snapshot.objects.get_or_create(
-                id=working_snapshot_id, defaults={"data": working_snapshot.data_json}
-            )
-
-        author = (
-            getattr(request, "auth_claims", {}).get("sub")
-            or getattr(request, "auth_claims", {}).get("user_id")
-            or "anonymous"
-        )
-
-        commit_payload = f"{scene.head_commit or ''}|{working_snapshot_id}|{author}|{json.dumps({'msg': message})}"
-        commit_id = compute_sha256_bytes(commit_payload.encode("utf-8"))
-
-        commit_obj, _ = Commit.objects.get_or_create(
-            id=commit_id,
-            defaults={
-                "snapshot": snapshot_obj,
-                "parent": scene.head_commit,
-                "author_id": author,
-                "message": message,
-                "scene": scene,
-            },
-        )
-
-        # Update head commit
-        scene.head_commit = commit_id
-        scene.save(update_fields=["head_commit", "updated_at"])
-
-        return Response(
-            {"commit_id": commit_id, "snapshot_id": working_snapshot_id}, status=201
-        )
-
-
-class WorkingSnapshotListView(generics.ListAPIView):
-    permission_classes = [IsAuthenticated]
-
-    def get(self, request, scene_id):
-        claims = getattr(request, "auth_claims", {}) or {}
-        owner = claims.get("sub") or claims.get("user_id") or "anonymous"
-
-        try:
-            scene = SceneHead.objects.get(scene_id=scene_id, owner_id=owner)
-        except SceneHead.DoesNotExist:
-            return Response({"detail": "scene_not_found"}, status=404)
-
-        working_snapshots = WorkingSnapshot.objects.filter(scene=scene).order_by(
-            "-created_at"
-        )
-
-        data = []
-        for ws in working_snapshots:
-            data.append(
-                {
-                    "id": ws.id,
-                    "size_bytes": ws.size_bytes,
-                    "stored_as": "blob" if ws.data_blob else "json",
-                    "created_at": ws.created_at.isoformat(),
-                }
-            )
-
-        return Response(data)
 
 
 class WorkingSnapshotDetailView(APIView):
@@ -474,7 +539,6 @@ class WorkingSnapshotDetailView(APIView):
             return Response({"detail": "not_found"}, status=404)
 
         if working_snapshot.data_blob:
-            # Retrieve from S3
             s3_client = boto3.client(
                 "s3",
                 endpoint_url=getattr(settings, "AWS_S3_ENDPOINT_URL", None),
@@ -488,7 +552,18 @@ class WorkingSnapshotDetailView(APIView):
                     Bucket=settings.AWS_STORAGE_BUCKET_NAME,
                     Key=working_snapshot.data_blob.key,
                 )
-                data = json.loads(response["Body"].read().decode("utf-8"))
+
+                # Check if it's a geometry blob (binary data) or regular JSON
+                content_type = response.get("ContentType", "application/octet-stream")
+                if content_type == "application/json":
+                    data = json.loads(response["Body"].read().decode("utf-8"))
+                else:
+                    # Return binary data as base64 for geometry blobs
+                    binary_data = response["Body"].read()
+                    data = {
+                        "binary_data": base64.b64encode(binary_data).decode("utf-8"),
+                        "content_type": content_type,
+                    }
             except Exception as e:
                 return Response({"detail": "snapshot_retrieval_failed"}, status=500)
         else:

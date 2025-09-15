@@ -2,17 +2,26 @@ import hashlib
 import os
 
 
-def blob_key_for_id(
-    blob_id: str, filename: str | None = None, content_type: str | None = None
-) -> str:
-    # extension fallback
-    ext = None
-    if filename and "." in filename:
-        ext = filename.rsplit(".", 1)[1].lower()
-    if not ext and content_type:
-        if "/" in content_type:
-            ext = content_type.split("/")[-1]
-    ext = ext or "bin"
+def blob_key_for_id(blob_id: str, filename: str, content_type: str) -> str:
+    """Generate S3 key with proper extension based on content type"""
+    # For geometry data, always use .bin
+    if content_type == "application/octet-stream":
+        ext = "bin"
+    else:
+        # Extract from content type
+        ext = content_type.split("/")[-1] if "/" in content_type else "bin"
+        # Handle common image types
+        if ext in ["jpeg", "jpg"]:
+            ext = "jpg"
+        elif ext == "png":
+            ext = "png"
+        elif ext == "webp":
+            ext = "webp"
+        elif ext == "gif":
+            ext = "gif"
+        else:
+            ext = "bin"
+
     return f"blobs/{blob_id[:2]}/{blob_id}.{ext}"
 
 
