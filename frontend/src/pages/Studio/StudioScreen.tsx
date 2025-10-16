@@ -17,6 +17,7 @@ import PreviewModal from '@components/PreviewModal';
 import { publishAsset } from '@graphql/mutations/PublishAssetMutation';
 import { analyzeAsset } from '@graphql/mutations/AnalyzeAssetMutation';
 import { ReportViewer } from '@components/ReportViewer';
+import { useAuthStore } from '@stores/authStore';
 
 // Visibility Service (unchanged)
 class VisibilityService {
@@ -81,6 +82,8 @@ const PublishModal: React.FC<PublishModalProps> = ({
         const priceValue = price ? Number(price) : undefined;
         onPublish(assetId, priceValue);
     };
+
+
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
@@ -185,6 +188,7 @@ const StudioScreen: React.FC = () => {
     const [publishingAssets, setPublishingAssets] = useState<Set<string>>(new Set());
     const [publishError, setPublishError] = useState<string | null>(null);
     const [publishSuccess, setPublishSuccess] = useState<string | null>(null);
+    const user = useAuthStore((state) => state.user);
 
     const visibilityService = useRef(new VisibilityService()).current;
 
@@ -314,12 +318,12 @@ const StudioScreen: React.FC = () => {
     const assets = data.myAssets || [];
 
     return (
-        <div className="h-screen w-full bg-black">
-            <div className="flex h-full w-full gap-8">
+        <div className="min-h-screen w-full bg-black">
+            <div className="flex min-h-screen w-full gap-8">
                 {/* Left Sidebar */}
                 <div
                     ref={leftTargetRef}
-                    className={`flex h-full flex-col items-center justify-between overflow-hidden border-r border-gray-600 bg-neutral-900 p-3 text-white transition-all duration-300`}
+                    className={`flex h-screen flex-col items-center justify-between overflow-hidden border-r border-gray-600 bg-neutral-900 p-3 text-white transition-all duration-300 fixed left-0 top-0`}
                     style={{ width: visibility.leftSideBar ? 200 : 100 }}
                 >
                     <div className="flex items-center gap-3 p-3">
@@ -394,26 +398,31 @@ const StudioScreen: React.FC = () => {
                     <div className="py-5">
                         <UserProfilePicture
                             classname={'h-10 w-10'}
-                            first_name={'P'}
-                            last_name={'S'}
-                            onClick={function (): void {
-                                throw new Error('Function not implemented.');
-                            }}
+                            first_name={user?.firstName}
+                            last_name={user?.lastName}
+                            email={user?.email}
+                            onClick={() => navigate('/account')}
                         />
                     </div>
                 </div>
 
-                <div className="flex items-center">
+                <div
+                    className="flex items-center fixed left-0 top-1/2 -translate-y-1/2 transition-all duration-300 z-10"
+                    style={{ left: visibility.leftSideBar ? 200 : 100 }}
+                >
                     <button
                         onClick={toggleSidebar}
-                        className="p-2 hover:bg-gray-800 rounded-lg transition-colors"
+                        className="p-2 hover:bg-gray-800 rounded-lg transition-colors bg-neutral-900 border border-gray-600"
                     >
                         <RightArrow width={'24px'} classname={'fill-white'} />
                     </button>
                 </div>
 
                 {/* Right Section */}
-                <div className="flex w-full flex-col gap-8 p-6">
+                <div
+                    className="flex w-full flex-col gap-8 p-6 transition-all duration-300"
+                    style={{ marginLeft: visibility.leftSideBar ? 200 : 100 }}
+                >
                     {/* Top Bar */}
                     <div className="flex w-full items-center justify-between py-3 text-white">
                         <div className="text-2xl font-bold">MY STUDIO DASHBOARD</div>
@@ -438,6 +447,12 @@ const StudioScreen: React.FC = () => {
                                 onClick={() => navigate('/publish')}
                             >
                                 Add Model+
+                            </button>
+                            <button
+                                className="cursor-pointer rounded-xl border border-gray-600 bg-gray-800 px-6 py-3 text-white transition-colors hover:bg-gray-700 font-medium"
+                                onClick={() => navigate('/store')}
+                            >
+                                Back to store
                             </button>
                         </div>
                     </div>

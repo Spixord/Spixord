@@ -12,12 +12,14 @@ import RightArrow from '@assets/svg/rightarrow';
 import Search from '@assets/svg/search';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Heading } from '@components/Heading';
+import { useAuthStore } from '@stores/authStore';
 
 import {
     completeAssetUpload,
     type FileUploadInput,
     generateAssetUploadUrls,
 } from '@graphql/mutations/UploadAssetMutation';
+import {UserProfilePicture} from "@components/UserProfilePicture";
 
 // Visibility Service (unchanged)
 class VisibilityService {
@@ -53,6 +55,8 @@ const Publish = () => {
     // Sidebar visibility state
     const [visibility, setVisibility] = useState({ leftSideBar: true });
     const visibilityService = useRef(new VisibilityService()).current;
+
+    const user = useAuthStore((state) => state.user);
 
     useEffect(() => {
         visibilityService.register('leftSideBar', visibility.leftSideBar);
@@ -90,6 +94,8 @@ const Publish = () => {
     const [polyCount, setPolyCount] = useState('POLYCOUNT');
     const [resolution, setResolution] = useState('RESOLUTION');
     const [assetType, setAssetType] = useState('model');
+    const [tags, setTags] = useState<string[]>([]);
+    const [tagInput, setTagInput] = useState('');
 
     // For holding File objects before upload
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
@@ -173,6 +179,24 @@ const getFileDescription = () => {
             purpose: assetType,
         }));
 
+    const handleAddTag = () => {
+    if (tagInput.trim() && !tags.includes(tagInput.trim())) {
+        setTags([...tags, tagInput.trim()]);
+        setTagInput('');
+    }
+    };
+
+    const handleRemoveTag = (tagToRemove: string) => {
+        setTags(tags.filter(tag => tag !== tagToRemove));
+    };
+
+    const handleTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            handleAddTag();
+        }
+    };
+
     // ─── 1) Call generateAssetUploadUrls → get (assetId, uploadUrls[], fileKeys[]) ─────────────
     const handleGenerateUrl = () => {
         if (!title.trim()) {
@@ -198,7 +222,7 @@ const getFileDescription = () => {
             polyCount: Number(polyCount) || undefined,
             resolution: resolution !== 'RESOLUTION' ? resolution : undefined,
             category: undefined,
-            tags: [],
+            tags: tags,
             files: buildFileInputs(),
             previewImage: {
                 filename: selectedPreviewFile.name,
@@ -334,12 +358,12 @@ const getFileDescription = () => {
     };
 
     return (
-        <div className="h-screen w-full bg-black">
-            <div className="flex h-full w-full gap-8">
+        <div className="min-h-screen w-full bg-black">
+            <div className="flex min-h-screen w-full gap-8">
                 {/* Left Sidebar */}
                 <div
                     ref={leftTargetRef}
-                    className={`flex h-full flex-col items-center justify-between overflow-hidden border-r border-gray-600 bg-neutral-900 p-3 text-white transition-all duration-300`}
+                    className={`flex h-screen flex-col items-center justify-between overflow-hidden border-r border-gray-600 bg-neutral-900 p-3 text-white transition-all duration-300 fixed left-0 top-0`}
                     style={{ width: visibility.leftSideBar ? 200 : 100 }}
                 >
                     <div className="flex items-center gap-3 p-3">
@@ -419,47 +443,43 @@ const getFileDescription = () => {
                         <Hdri width="32px" height="32px" />
                     </div>
                     <div className="py-5">
-                        <Account width="40px" classname="fill-white" />
+                        {/*<button onClick={() => navigate('/account')}><Account width="40px" classname="fill-white" /></button>*/}
+                        <UserProfilePicture
+                            classname={'h-10 w-10'}
+                            first_name={user?.firstName}
+                            last_name={user?.lastName}
+                            email={user?.email}
+                            onClick={() => navigate('/account')}
+                        />
                     </div>
                 </div>
 
-                <div className="flex items-center">
+                <div
+                    className="flex items-center fixed left-0 top-1/2 -translate-y-1/2 transition-all duration-300 z-10"
+                    style={{ left: visibility.leftSideBar ? 200 : 100 }}
+                >
                     <button
                         onClick={toggleSidebar}
-                        className="p-2 hover:bg-gray-800 rounded-lg transition-colors"
+                        className="p-2 hover:bg-gray-800 rounded-lg transition-colors bg-neutral-900 border border-gray-600"
                     >
                         <RightArrow width={'24px'} classname={'fill-white'} />
                     </button>
                 </div>
 
                 {/* Right / Main Content */}
-                <div className="flex w-full flex-col gap-8 p-6">
+                <div
+                    className="flex w-full flex-col gap-8 p-6 transition-all duration-300"
+                    style={{ marginLeft: visibility.leftSideBar ? 200 : 100 }}
+                >
                     {/* Top Bar */}
                     <div className="flex w-full items-center justify-between py-3 text-white">
                         <div className="text-2xl font-bold">PUBLISH ASSET</div>
-                        <div className="flex items-center gap-4">
-                            <div className="flex max-w-full gap-x-2 rounded-xl bg-gray-800 p-3">
-                                <label htmlFor="gsearch">
-                                    <Search
-                                        width="24px"
-                                        height="24px"
-                                        classname={'fill-gray-400'}
-                                    />
-                                </label>
-                                <input
-                                    type="search"
-                                    id="gsearch"
-                                    placeholder="Search"
-                                    className="bg-transparent text-white outline-none placeholder-gray-400 w-48"
-                                />
-                            </div>
-                            <button
-                                className="cursor-pointer rounded-xl border border-gray-600 bg-gray-800 px-6 py-3 text-white transition-colors hover:bg-gray-700"
-                                onClick={() => navigate('/add-model')}
+                        <button
+                                className="cursor-pointer rounded-xl border border-gray-600 bg-gray-800 px-6 py-3 text-white transition-colors hover:bg-gray-700 font-medium"
+                                onClick={() => navigate('/store')}
                             >
-                                Add Model+
-                            </button>
-                        </div>
+                                Back to store
+                        </button>
                     </div>
 
                     {/* Upload Form */}
@@ -507,6 +527,50 @@ const getFileDescription = () => {
                                     className="h-24 rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 resize-none"
                                 />
                             </div>
+                        </div>
+
+                        {/* Tags Input */}
+                        <div className="flex flex-col gap-2 text-white">
+                            <label htmlFor="asset-tags" className="font-semibold text-gray-200">
+                                Tags (optional)
+                            </label>
+                            <div className="flex gap-2">
+                                <input
+                                    id="asset-tags"
+                                    type="text"
+                                    value={tagInput}
+                                    onChange={(e) => setTagInput(e.target.value)}
+                                    onKeyDown={handleTagKeyDown}
+                                    placeholder="Add tags and press Enter..."
+                                    className="flex-1 rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white outline-none transition-colors focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={handleAddTag}
+                                    className="rounded-lg bg-blue-500 px-6 py-3 font-semibold text-white transition-colors hover:bg-blue-600"
+                                >
+                                    Add
+                                </button>
+                            </div>
+                            {tags.length > 0 && (
+                                <div className="flex flex-wrap gap-2 mt-2">
+                                    {tags.map((tag, index) => (
+                                        <span
+                                            key={index}
+                                            className="flex items-center gap-2 rounded-full bg-blue-500/20 border border-blue-500/50 px-3 py-1 text-sm text-blue-300"
+                                        >
+                                            {tag}
+                                            <button
+                                                type="button"
+                                                onClick={() => handleRemoveTag(tag)}
+                                                className="hover:text-red-400 transition-colors"
+                                            >
+                                                ×
+                                            </button>
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
                         </div>
 
                         {/* Asset Type Selection */}
