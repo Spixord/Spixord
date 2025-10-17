@@ -18,6 +18,7 @@ import { publishAsset } from '@graphql/mutations/PublishAssetMutation';
 import { analyzeAsset } from '@graphql/mutations/AnalyzeAssetMutation';
 import { ReportViewer } from '@components/ReportViewer';
 import { useAuthStore } from '@stores/authStore';
+import { LicensingPublishModal } from '@components/LicensingPublishModal';
 
 // Visibility Service (unchanged)
 class VisibilityService {
@@ -65,7 +66,7 @@ const PublishModal: React.FC<PublishModalProps> = ({
     const handlePriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setPrice(value);
-        
+
         // Validate price
         if (value && (isNaN(Number(value)) || Number(value) < 0)) {
             setPriceError('Price must be a valid positive number');
@@ -76,9 +77,9 @@ const PublishModal: React.FC<PublishModalProps> = ({
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
-        
+
         if (priceError) return;
-        
+
         const priceValue = price ? Number(price) : undefined;
         onPublish(assetId, priceValue);
     };
@@ -657,7 +658,7 @@ const StudioScreen: React.FC = () => {
 
             {/* Publish Modal */}
             {showPublishModal && currentPublishAsset && (
-                <PublishModal
+                <LicensingPublishModal
                     assetId={currentPublishAsset.id}
                     assetTitle={currentPublishAsset.title}
                     onClose={() => {
