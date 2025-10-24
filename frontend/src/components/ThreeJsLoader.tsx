@@ -72,7 +72,7 @@ const ThreeJsLoader: React.FC<ThreeJsLoaderFieldProps> = ({
         const element = document.querySelector('.rotating-gradient');
         if (element) {
             animationRef.current = gsap.to('.rotating-gradient', {
-                rotation: 360,
+                rotation: '+=360',
                 transformOrigin: '50% 50%',
                 ease: 'none',
                 duration: 15,
