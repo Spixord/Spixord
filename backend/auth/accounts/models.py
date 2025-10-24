@@ -209,3 +209,18 @@ def ensure_default_role(sender, instance, created, **kwargs):
             defaults={"permissions": []},
         )
         instance.roles.add(default_role)
+
+class Waitlist(models.Model):
+    id = models.UUIDField(
+        primary_key=True, default=uuid.uuid4, editable=False, unique=True
+    )
+    email = models.EmailField(unique=True, max_length=255)
+    is_verified = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.email} - {'Verified' if self.is_verified else 'Pending'}"

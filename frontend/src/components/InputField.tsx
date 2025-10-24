@@ -113,12 +113,14 @@ const InputField: React.FC<InputFieldProps> = ({
 
     return (
         <div className={`flex flex-col ${classname}`}>
-            <label
-                htmlFor={id}
-                className="mt-3 mb-2 font-bold dark:font-normal dark:text-neutral-500"
-            >
-                {label}
-            </label>
+            {label && (
+                <label
+                    htmlFor={id}
+                    className="mt-3 mb-2 font-bold dark:font-normal dark:text-neutral-500"
+                >
+                    {label}
+                </label>
+            )}
             <div className="relative">
                 <input
                     ref={type === 'date' ? dateInputRef : undefined}
