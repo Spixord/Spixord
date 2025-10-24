@@ -1,3 +1,4 @@
+#backend/applications/applications/schema.py
 import boto3
 import botocore
 import graphene
@@ -244,8 +245,15 @@ class Query(graphene.ObjectType):
         ArtistRoleApplicationNode, status=graphene.String(required=True)
     )
 
+    my_artist_application = graphene.Field(ArtistRoleApplicationNode)
+
     def resolve_artist_applications_by_status(self, info, status):
         return ArtistRoleApplication.objects.filter(status=status)
+
+    @login_required_gql
+    def resolve_my_artist_application(self, info):
+        user = info.context.user
+        return ArtistRoleApplication.objects.filter(user_id=user.id).first()
 
 
 class Mutation(graphene.ObjectType):
