@@ -70,7 +70,7 @@ module "dynamodb_assets" {
 
   tags = {
     Environment = "dev"
-    Project     = "Schwarz"
+    Project     = "Spixord"
   }
 }
 
@@ -98,7 +98,7 @@ module "dynamodb_comments" {
 
   tags = {
     Environment = "dev"
-    Project     = "Schwarz"
+    Project     = "Spixord"
   }
 }
 

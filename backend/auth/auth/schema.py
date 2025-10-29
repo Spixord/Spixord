@@ -37,7 +37,8 @@ class RoleNode(DjangoObjectType):
 
 class UserNode(DjangoObjectType):
     role = graphene.String()
-    roles = graphene.List(RoleNode)
+    # Non-null list and non-null items
+    roles = graphene.List(graphene.NonNull(RoleNode), required=True)
 
     class Meta:
         model = User
@@ -45,17 +46,14 @@ class UserNode(DjangoObjectType):
         filter_fields = ["email", "first_name", "last_name"]
 
     def resolve_role(self, info):
-        """
-        Returns the first role in the user's roles, converted to lowercase.
-        """
         roles_qs = self.roles.all()
         if roles_qs.exists():
             return roles_qs.first().name.lower()
         return None
 
     def resolve_roles(self, info):
-        """Return all roles for the user."""
-        return self.roles.all()
+        # Ensure we always return a list (never None)
+        return list(self.roles.all())
 
 
 class UserPreferencesNode(DjangoObjectType):
@@ -63,16 +61,19 @@ class UserPreferencesNode(DjangoObjectType):
         model = UserPreferences
         interfaces = (relay.Node,)
 
+
 class WaitlistNode(DjangoObjectType):
     class Meta:
         model = Waitlist
         interfaces = (relay.Node,)
         filter_fields = ["email", "is_verified"]
 
+
 class JoinWaitlist(relay.ClientIDMutation):
     """
     Sends a 6-digit verification code to join the waitlist.
     """
+
     success = graphene.Boolean()
     errors = graphene.List(graphene.String)
 
@@ -96,15 +97,20 @@ class JoinWaitlist(relay.ClientIDMutation):
 
     @classmethod
     def send_email(cls, email, code):
-        subject = "Join Schwarz Waitlist - Verify Your Email"
+        subject = "Join Spixord Waitlist - Verify Your Email"
 
-        html_message = render_to_string('waitlist_verification.html', {
-            'email': email,
-            'code': code,
-            'site_name': 'SCHWARZ',
-        })
+        html_message = render_to_string(
+            "waitlist_verification.html",
+            {
+                "email": email,
+                "code": code,
+                "site_name": "Spixord",
+            },
+        )
 
-        plain_message = f"Your waitlist verification code is: {code}.\nIt expires in 10 minutes."
+        plain_message = (
+            f"Your waitlist verification code is: {code}.\nIt expires in 10 minutes."
+        )
 
         send_mail(
             subject=subject,
@@ -137,6 +143,7 @@ class VerifyWaitlistEmail(relay.ClientIDMutation):
     """
     Verifies the email and adds to waitlist.
     """
+
     success = graphene.Boolean()
     errors = graphene.List(graphene.String)
 
@@ -154,10 +161,7 @@ class VerifyWaitlistEmail(relay.ClientIDMutation):
             # Create waitlist entry with verified status
             waitlist_entry, created = Waitlist.objects.get_or_create(
                 email=email,
-                defaults={
-                    'is_verified': True,
-                    'verified_at': timezone.now()
-                }
+                defaults={"is_verified": True, "verified_at": timezone.now()},
             )
 
             if not created:
@@ -167,8 +171,37 @@ class VerifyWaitlistEmail(relay.ClientIDMutation):
                 waitlist_entry.save()
 
             cache.delete(f"waitlist_verification_{email}")
+
+            # Broadcast update to all connected WebSocket clients
+            try:
+                from asgiref.sync import async_to_sync
+                from channels.layers import get_channel_layer
+
+                channel_layer = get_channel_layer()
+                new_count = Waitlist.objects.filter(is_verified=True).count()
+
+                # Send message to all clients in the waitlist_updates group
+                async_to_sync(channel_layer.group_send)(
+                    "waitlist_updates",
+                    {
+                        "type": "waitlist_update",
+                        "count": new_count,
+                    },
+                )
+            except Exception as broadcast_error:
+                # Log but don't fail the mutation if broadcast fails
+                import logging
+
+                logger = logging.getLogger(__name__)
+                logger.error(f"Failed to broadcast waitlist update: {broadcast_error}")
+
             return cls(success=True, errors=None)
+
         except Exception as e:
+            import logging
+
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error in VerifyWaitlistEmail: {e}")
             return cls(success=False, errors=["An unexpected error occurred."])
 
 
@@ -685,7 +718,7 @@ class SendVerificationCode(relay.ClientIDMutation):
             {
                 "user": user,
                 "code": code,
-                "site_name": "SCHWARZ",  # Replace with your actual site name
+                "site_name": "Spixord",  # Replace with your actual site name
                 "verification_url": f"{settings.FRONTEND_URL}/verify-email/{code}",  # Adjust URL structure as needed
             },
         )

@@ -92,7 +92,6 @@ fusion subgraph pack -w backend/auth/ || { echo "auth pack failed"; exit 1; }
 fusion subgraph pack -w backend/applications/ || { echo "applications pack failed"; exit 1; }
 fusion subgraph pack -w backend/admin/ || { echo "admin pack failed"; exit 1; }
 fusion subgraph pack -w backend/upload/ || { echo "upload pack failed"; exit 1; }
-fusion subgraph pack -w backend/editor/ || { echo "editor pack failed"; exit 1; }
 
 # Compose gateway
 echo "composing gateway..."
@@ -101,7 +100,6 @@ fusion compose -p "$FUSION_PROJECT_DIR/gateway" \
   -s backend/applications/applications.fsp \
   -s backend/upload/upload.fsp \
   -s backend/admin/admin.fsp \
-  -s backend/editor/editor.fsp \
   || { echo "compose failed"; exit 1; }
 
 # Run the gateway

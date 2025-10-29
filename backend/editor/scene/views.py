@@ -1,5 +1,3 @@
-import base64
-import hashlib
 import json
 
 import boto3
@@ -7,10 +5,9 @@ import botocore
 from botocore.config import Config
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Sum
 from django.http import Http404
-from django.utils.decorators import method_decorator
-from django.views.decorators.csrf import csrf_exempt
-from rest_framework import permissions, generics
+from rest_framework import generics
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -18,7 +15,9 @@ from rest_framework.views import APIView
 
 from .models import Blob, Snapshot, Commit, SceneHead, BlobOwner, WorkingSnapshot
 from .serializers import (
-    BlobPresignSerializer,
+    BlobCheckSerializer,
+    BlobPresignBatchSerializer,
+    BlobCompleteBatchSerializer,
     CreateSceneSerializer,
     SceneHeadSerializer,
     SnapshotModelSerializer,
@@ -27,51 +26,103 @@ from .serializers import (
     CommitWorkingSnapshotSerializer,
     CreateCommitSerializer,
 )
-from .utils.storage import blob_key_for_id, compute_pseudo_id
+from .utils.snapshot_utils import (
+    canonicalize_json,
+    compute_sha256_bytes,
+    extract_blob_placeholders,
+    resolve_blob_placeholders,
+    validate_snapshot_structure,
+    validate_sha256,
+    sanitize_filename,
+)
+from .utils.storage import blob_key_for_id, snapshot_blob_key
 
 
-def compute_sha256_bytes(b: bytes) -> str:
-    return hashlib.sha256(b).hexdigest()
+class BlobCheckView(APIView):
+    """Check which blobs exist. Response includes blob_id and key for presigning."""
 
-
-class BlobPresignView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        """
-        Request body expected: filename, content_type, size, optional sha256
-        Returns: upload_url (presigned PUT), blob_id, s3_key
-        """
-        serializer = BlobPresignSerializer(data=request.data)
+        serializer = BlobCheckSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        filename = serializer.validated_data["filename"]
-        content_type = serializer.validated_data["content_type"]
-        size = int(serializer.validated_data["size"])
-        provided_sha = serializer.validated_data.get("sha256")  # optional
+        items = serializer.validated_data["items"]
+
+        results = []
+        shas = []
+
+        # Validate all SHAs first
+        for item in items:
+            sha = item["sha"].lower()
+            if not validate_sha256(sha):
+                return Response(
+                    {"detail": "invalid_sha_format", "sha": sha},
+                    status=400,
+                )
+            shas.append(sha)
+
+        # Batch query
+        existing_blobs = {
+            blob.id: blob for blob in Blob.objects.filter(id__in=shas, uploaded=True)
+        }
+
+        for item in items:
+            sha = item["sha"].lower()
+            filename = item["filename"]
+            content_type = item["content_type"]
+
+            blob = existing_blobs.get(sha)
+            if blob:
+                results.append(
+                    {
+                        "sha": sha,
+                        "exists": True,
+                        "blob_id": blob.id,
+                        "key": blob.key,
+                    }
+                )
+            else:
+                key = blob_key_for_id(sha, filename, content_type)
+                results.append(
+                    {
+                        "sha": sha,
+                        "exists": False,
+                        "blob_id": sha,
+                        "key": key,
+                    }
+                )
+
+        return Response({"results": results}, status=200)
+
+
+class BlobPresignBatchView(APIView):
+    """Generate presigned PUT URLs for multiple blobs."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = BlobPresignBatchSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        items = serializer.validated_data["items"]
 
         claims = getattr(request, "auth_claims", {}) or {}
-        owner = claims.get("sub") or claims.get("user_id") or "anonymous"
+        owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
 
-        # choose blob id: prefer client-provided sha256 (content-addressed).
-        if provided_sha:
-            blob_id = provided_sha.lower()
-        else:
-            blob_id = compute_pseudo_id(filename, size, owner)
+        # Validate all SHAs first
+        for item in items:
+            if not validate_sha256(item["sha"]):
+                return Response(
+                    {"detail": "invalid_sha_format", "sha": item["sha"]},
+                    status=400,
+                )
+            try:
+                sanitize_filename(item["filename"])
+            except ValueError as e:
+                return Response(
+                    {"detail": "invalid_filename", "error": str(e)},
+                    status=400,
+                )
 
-        key = blob_key_for_id(blob_id, filename, content_type)
-
-        # create DB record if missing
-        Blob.objects.get_or_create(
-            id=blob_id,
-            defaults={
-                "key": key,
-                "size": size,
-                "content_type": content_type,
-                "uploaded": False,
-            },
-        )
-
-        # generate presigned PUT URL that client can use
         external_endpoint = getattr(settings, "AWS_S3_EXTERNAL_ENDPOINT_URL")
         s3_client = boto3.client(
             "s3",
@@ -83,55 +134,88 @@ class BlobPresignView(APIView):
         )
 
         bucket = settings.AWS_STORAGE_BUCKET_NAME
+        results = []
 
-        params = {
-            "Bucket": bucket,
-            "Key": key,
-            "ContentType": content_type,
-        }
+        for item in items:
+            sha = item["sha"].lower()
+            filename = item["filename"]
+            content_type = item["content_type"]
+            size = item["size"]
 
-        try:
-            presigned_url = s3_client.generate_presigned_url(
-                "put_object",
-                Params=params,
-                ExpiresIn=3600,
-                HttpMethod="PUT",
+            blob_id = sha
+            key = blob_key_for_id(blob_id, filename, content_type)
+
+            # Create DB record. Do NOT mark uploaded yet.
+            Blob.objects.get_or_create(
+                id=blob_id,
+                defaults={
+                    "key": key,
+                    "size": size,
+                    "content_type": content_type,
+                    "uploaded": False,
+                },
             )
-        except Exception as e:
-            return Response(
-                {"detail": "failed_to_generate_presign", "error": str(e)}, status=500
-            )
 
-        return Response(
-            {"upload_url": presigned_url, "blob_id": blob_id, "key": key}, status=200
-        )
+            params = {
+                "Bucket": bucket,
+                "Key": key,
+                "ContentType": content_type,
+            }
+
+            try:
+                presigned_url = s3_client.generate_presigned_url(
+                    "put_object",
+                    Params=params,
+                    ExpiresIn=600,  # 10 minutes, short expiry
+                    HttpMethod="PUT",
+                )
+
+                results.append(
+                    {
+                        "sha": sha,
+                        "blob_id": blob_id,
+                        "key": key,
+                        "upload_url": presigned_url,
+                    }
+                )
+            except Exception as e:
+                return Response(
+                    {"detail": "presign_failed", "error": str(e), "sha": sha},
+                    status=500,
+                )
+
+        return Response({"results": results}, status=200)
 
 
-class BlobCompleteView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+class BlobCompleteBatchView(APIView):
+    """Mark blobs as uploaded after S3 verification."""
 
+    permission_classes = [IsAuthenticated]
+
+    @transaction.atomic
     def post(self, request):
-        """
-        Client calls after upload. Body: blob_id, size, content_type (optional).
-        Server verifies object exists on S3 and size matches. Marks uploaded and
-        creates BlobOwner record linking owner to blob. Also enforces quota.
-        """
-        blob_id = request.data.get("blob_id")
-        size = request.data.get("size")
-        content_type = request.data.get("content_type")
-
-        if not blob_id:
-            return Response({"detail": "blob_id required"}, status=400)
-
-        try:
-            blob = Blob.objects.get(id=blob_id)
-        except Blob.DoesNotExist:
-            return Response({"detail": "blob_not_found"}, status=404)
+        serializer = BlobCompleteBatchSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        items = serializer.validated_data["items"]
 
         claims = getattr(request, "auth_claims", {}) or {}
-        owner = claims.get("sub") or claims.get("user_id") or "anonymous"
+        owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
 
-        # Verify object exists and size/content-type match using internal endpoint.
+        # Check quota before processing
+        total_size = sum(item["size"] for item in items)
+        current_usage = (
+            BlobOwner.objects.filter(owner_id=owner_id).aggregate(
+                total=Sum("blob__size")
+            )["total"]
+            or 0
+        )
+        quota_bytes = getattr(
+            settings, "DEFAULT_USER_QUOTA_BYTES", 10 * 1024 * 1024 * 1024
+        )
+
+        if (current_usage + total_size) > quota_bytes:
+            return Response({"detail": "quota_exceeded"}, status=403)
+
         s3_internal = boto3.client(
             "s3",
             endpoint_url=getattr(settings, "AWS_S3_ENDPOINT_URL", None),
@@ -140,82 +224,112 @@ class BlobCompleteView(APIView):
             region_name=getattr(settings, "AWS_S3_REGION_NAME", None),
         )
         bucket = settings.AWS_STORAGE_BUCKET_NAME
+        results = []
 
-        try:
-            head = s3_internal.head_object(Bucket=bucket, Key=blob.key)
-        except botocore.exceptions.ClientError as e:
-            return Response(
-                {"detail": "object_not_found_on_storage", "error": str(e)}, status=404
-            )
+        blob_ids = [item["blob_id"] for item in items]
+        blobs = {blob.id: blob for blob in Blob.objects.filter(id__in=blob_ids)}
 
-        s3_size = head.get("ContentLength")
-        s3_ct = head.get("ContentType")
+        for item in items:
+            blob_id = item["blob_id"]
+            claimed_size = item["size"]
+            content_type = item["content_type"]
 
-        # enforce size sanity if provided
-        if size is not None and int(size) != int(s3_size):
-            # optional cleanup: delete mismatched object
+            blob = blobs.get(blob_id)
+            if not blob:
+                results.append(
+                    {
+                        "blob_id": blob_id,
+                        "success": False,
+                        "error": "blob_not_found",
+                    }
+                )
+                continue
+
+            # Skip if already marked uploaded
+            if blob.uploaded:
+                results.append(
+                    {
+                        "blob_id": blob_id,
+                        "success": True,
+                        "already_uploaded": True,
+                    }
+                )
+                continue
+
+            # Verify object exists and check size
             try:
-                s3_internal.delete_object(Bucket=bucket, Key=blob.key)
-            except Exception:
-                pass
-            return Response(
-                {"detail": "size_mismatch", "expected": size, "actual": s3_size},
-                status=400,
+                head = s3_internal.head_object(Bucket=bucket, Key=blob.key)
+            except botocore.exceptions.ClientError:
+                results.append(
+                    {
+                        "blob_id": blob_id,
+                        "success": False,
+                        "error": "object_not_found_on_s3",
+                    }
+                )
+                continue
+
+            s3_size = head.get("ContentLength")
+
+            # Verify size matches
+            if int(claimed_size) != int(s3_size):
+                try:
+                    s3_internal.delete_object(Bucket=bucket, Key=blob.key)
+                except Exception:
+                    pass
+
+                results.append(
+                    {
+                        "blob_id": blob_id,
+                        "success": False,
+                        "error": "size_mismatch",
+                        "expected": claimed_size,
+                        "actual": s3_size,
+                    }
+                )
+                continue
+
+            # Update blob metadata and mark uploaded
+            blob.size = s3_size
+            blob.content_type = head.get("ContentType", content_type)
+            blob.uploaded = True
+            blob.save(update_fields=["size", "content_type", "uploaded"])
+
+            # Create ownership link
+            BlobOwner.objects.get_or_create(blob=blob, owner_id=owner_id)
+
+            results.append(
+                {
+                    "blob_id": blob_id,
+                    "success": True,
+                    "key": blob.key,
+                }
             )
 
-        # optional: enforce content-type match
-        if content_type and s3_ct != content_type:
-            # not fatal; update DB with server-observed type
-            content_type = s3_ct
+        all_success = all(r["success"] for r in results)
+        status_code = 200 if all_success else 207
 
-        # quota check placeholder
-        if not self._check_quota_allow(owner, int(s3_size)):
-            return Response({"detail": "quota_exceeded"}, status=403)
-
-        # mark uploaded and create owner link
-        blob.size = s3_size
-        blob.content_type = s3_ct
-        blob.uploaded = True
-        blob.save(update_fields=["size", "content_type", "uploaded"])
-
-        BlobOwner.objects.get_or_create(blob=blob, owner_id=owner)
-
-        return Response({"ok": True, "blob_id": blob.id, "key": blob.key}, status=200)
-
-    def _check_quota_allow(self, owner_id: str, delta_bytes: int) -> bool:
-        """
-        Implement per-user quota lookup and enforcement here.
-        Return True to allow the upload. False to reject.
-        Example implementation should consult billing / tier tables.
-        """
-        # TODO: integrate with your tiering/usage model. Example stub:
-        # current_usage = BlobOwner.objects.filter(owner_id=owner_id).aggregate(Sum("blob__size"))...
-        # quota_bytes = get_quota_for_owner(owner_id)
-        # return (current_usage + delta_bytes) <= quota_bytes
-        return True
+        return Response({"results": results}, status=status_code)
 
 
 class BlobDownloadUrlView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    """Generate presigned GET URL for downloading a blob."""
+
+    permission_classes = [IsAuthenticated]
 
     def get(self, request, blob_id):
-        """
-        Generate presigned download URL for blob only if user owns it.
-        Returns: download_url (presigned GET with 1-hour expiry)
-        """
         try:
             blob = Blob.objects.get(id=blob_id, uploaded=True)
         except Blob.DoesNotExist:
             return Response({"detail": "blob_not_found"}, status=404)
 
         claims = getattr(request, "auth_claims", {}) or {}
-        owner = claims.get("sub") or claims.get("user_id") or "anonymous"
+        owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
 
-        # verify ownership
-        if not BlobOwner.objects.filter(blob=blob, owner_id=owner).exists():
-            return Response({"detail": "blob_not_owned"}, status=403)
+        # Check ownership
+        if not BlobOwner.objects.filter(blob=blob, owner_id=owner_id).exists():
+            return Response({"detail": "not_authorized"}, status=403)
 
-        # generate presigned GET URL
         external_endpoint = getattr(settings, "AWS_S3_EXTERNAL_ENDPOINT_URL")
         s3_client = boto3.client(
             "s3",
@@ -232,251 +346,132 @@ class BlobDownloadUrlView(APIView):
             presigned_url = s3_client.generate_presigned_url(
                 "get_object",
                 Params={"Bucket": bucket, "Key": blob.key},
-                ExpiresIn=3600,  # 1 hour
+                ExpiresIn=3600,
                 HttpMethod="GET",
             )
         except Exception as e:
             return Response(
-                {"detail": "failed_to_generate_download_url", "error": str(e)},
+                {"detail": "download_url_generation_failed", "error": str(e)},
                 status=500,
             )
 
         return Response({"download_url": presigned_url}, status=200)
 
 
-@method_decorator(csrf_exempt, name="dispatch")
 class CreateSceneView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+    """Create a new scene."""
+
+    permission_classes = [IsAuthenticated]
 
     def post(self, request):
         serializer = CreateSceneSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         name = serializer.validated_data.get("name", "Untitled")
-        claims = getattr(request, "auth_claims", {}) or {}
-        owner = claims.get("sub") or claims.get("user_id") or "anonymous"
-        head = SceneHead.objects.create(owner_id=owner, name=name)
-        return Response(
-            {"scene_id": str(head.scene_id), "head_commit": head.head_commit}
-        )
-
-
-class CreateCommitView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
-
-    def get(self, request, scene_id):
-        """
-        List commits for a scene (only if requester owns the scene).
-        """
-        claims = getattr(request, "auth_claims", {}) or {}
-        owner = claims.get("sub") or claims.get("user_id") or "anonymous"
-
-        try:
-            scene = SceneHead.objects.get(scene_id=scene_id, owner_id=owner)
-        except SceneHead.DoesNotExist:
-            return Response({"detail": "scene_not_found_or_forbidden"}, status=404)
-
-        commits = (
-            Commit.objects.filter(scene=scene)
-            .order_by("-created_at")
-            .values("id", "snapshot_id", "parent", "author_id", "message", "created_at")
-        )
-        return Response(list(commits))
-
-    @transaction.atomic
-    def post(self, request, scene_id):
-        """
-        Create a commit that references an existing Snapshot.
-        """
-        serializer = CreateCommitSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-        snapshot_id = serializer.validated_data["snapshot_id"]
-        message = serializer.validated_data.get("message", "")
 
         claims = getattr(request, "auth_claims", {}) or {}
-        author = claims.get("sub") or claims.get("user_id") or "anonymous"
+        owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
 
-        # lock scene row and ensure ownership
-        try:
-            scene = SceneHead.objects.select_for_update().get(
-                scene_id=scene_id, owner_id=author
-            )
-        except SceneHead.DoesNotExist:
-            return Response({"detail": "scene_not_found_or_forbidden"}, status=404)
-
-        # ensure snapshot exists
-        try:
-            snapshot_obj = Snapshot.objects.get(id=snapshot_id)
-        except Snapshot.DoesNotExist:
-            return Response({"detail": "snapshot_not_found"}, status=404)
-
-        # build deterministic commit id
-        commit_payload = f"{scene.head_commit or ''}|{snapshot_id}|{author}|{json.dumps({'msg': message})}"
-        commit_id = compute_sha256_bytes(commit_payload.encode("utf-8"))
-
-        commit_obj, created = Commit.objects.get_or_create(
-            id=commit_id,
-            defaults={
-                "snapshot": snapshot_obj,
-                "parent": scene.head_commit,
-                "author_id": author,
-                "message": message,
-                "scene": scene,
-            },
-        )
-
-        # update scene head if this is a new commit
-        if created or scene.head_commit != commit_id:
-            scene.head_commit = commit_id
-            scene.save(update_fields=["head_commit", "updated_at"])
-
+        scene = SceneHead.objects.create(owner_id=owner_id, name=name)
         return Response(
-            {"commit_id": commit_id, "snapshot_id": snapshot_id},
-            status=201 if created else 200,
-        )
-
-
-class CommitWorkingSnapshotView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
-
-    @transaction.atomic
-    def post(self, request, scene_id):
-        """Commit a working snapshot to become the new head"""
-        serializer = CommitWorkingSnapshotSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
-
-        working_snapshot_id = serializer.validated_data["working_snapshot_id"]
-        message = serializer.validated_data.get("message", "")
-
-        try:
-            scene = SceneHead.objects.select_for_update().get(scene_id=scene_id)
-        except SceneHead.DoesNotExist:
-            return Response({"detail": "scene_not_found"}, status=404)
-
-        try:
-            working_snapshot = WorkingSnapshot.objects.get(
-                id=working_snapshot_id, scene=scene
-            )
-        except WorkingSnapshot.DoesNotExist:
-            return Response({"detail": "working_snapshot_not_found"}, status=404)
-
-        # Create or get canonical snapshot
-        if working_snapshot.data_blob:
-            # Large snapshot stored as blob
-            snapshot_obj, _ = Snapshot.objects.get_or_create(
-                id=working_snapshot_id,
-                defaults={"data": {"blob_ref": working_snapshot.data_blob.id}},
-            )
-        else:
-            # Small snapshot stored as JSON
-            snapshot_obj, _ = Snapshot.objects.get_or_create(
-                id=working_snapshot_id, defaults={"data": working_snapshot.data_json}
-            )
-
-        author = (
-            getattr(request, "auth_claims", {}).get("sub")
-            or getattr(request, "auth_claims", {}).get("user_id")
-            or "anonymous"
-        )
-
-        commit_payload = f"{scene.head_commit or ''}|{working_snapshot_id}|{author}|{json.dumps({'msg': message})}"
-        commit_id = compute_sha256_bytes(commit_payload.encode("utf-8"))
-
-        commit_obj, _ = Commit.objects.get_or_create(
-            id=commit_id,
-            defaults={
-                "snapshot": snapshot_obj,
-                "parent": scene.head_commit,
-                "author_id": author,
-                "message": message,
-                "scene": scene,
-            },
-        )
-
-        # Update head commit
-        scene.head_commit = commit_id
-        scene.save(update_fields=["head_commit", "updated_at"])
-
-        return Response(
-            {"commit_id": commit_id, "snapshot_id": working_snapshot_id}, status=201
+            {"scene_id": str(scene.scene_id), "head_commit": scene.head_commit},
+            status=201,
         )
 
 
 class WorkingSnapshotView(APIView):
+    """Get or save working snapshot (draft) for a scene."""
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request, scene_id):
         claims = getattr(request, "auth_claims", {}) or {}
-        owner = claims.get("sub") or claims.get("user_id") or "anonymous"
+        owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
 
         try:
-            scene = SceneHead.objects.get(scene_id=scene_id, owner_id=owner)
+            scene = SceneHead.objects.get(scene_id=scene_id, owner_id=owner_id)
         except SceneHead.DoesNotExist:
             return Response({"detail": "scene_not_found"}, status=404)
 
-        working_snapshots = WorkingSnapshot.objects.filter(scene=scene).order_by(
-            "-created_at"
+        draft = (
+            WorkingSnapshot.objects.filter(scene=scene).order_by("-created_at").first()
         )
 
-        data = []
-        for ws in working_snapshots:
-            data.append(
-                {
-                    "id": ws.id,
-                    "size_bytes": ws.size_bytes,
-                    "stored_as": "blob" if ws.data_blob else "json",
-                    "created_at": ws.created_at.isoformat(),
-                }
-            )
+        if not draft:
+            return Response(None)
 
-        return Response(data)
+        return Response(
+            {
+                "id": str(draft.id),
+                "content_id": draft.content_id,
+                "size_bytes": draft.size_bytes,
+                "stored_as": "blob" if draft.data_blob else "json",
+                "created_at": draft.created_at.isoformat(),
+            }
+        )
 
     @transaction.atomic
     def post(self, request, scene_id):
-        """
-        Create or return existing working snapshot for the scene.
-        Enforces ownership. Stores large JSON in S3 as a blob.
-        """
+        """Save changes to working snapshot."""
         serializer = WorkingSnapshotSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         snapshot_json = serializer.validated_data["snapshot"]
-        # message currently unused for working snapshots storage
-        _message = serializer.validated_data.get("message", "")
 
         claims = getattr(request, "auth_claims", {}) or {}
-        owner = claims.get("sub") or claims.get("user_id") or "anonymous"
+        owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
 
         try:
             scene = SceneHead.objects.select_for_update().get(
-                scene_id=scene_id, owner_id=owner
+                scene_id=scene_id, owner_id=owner_id
             )
         except SceneHead.DoesNotExist:
             return Response({"detail": "scene_not_found"}, status=404)
 
-        # Canonicalize and hash
-        canon = json.dumps(snapshot_json, sort_keys=True, separators=(",", ":")).encode(
-            "utf-8"
-        )
-        snapshot_id = compute_sha256_bytes(canon)
+        # Validate structure
+        is_valid, error_msg = validate_snapshot_structure(snapshot_json)
+        if not is_valid:
+            return Response(
+                {"detail": "invalid_snapshot", "error": error_msg}, status=400
+            )
+
+        # Extract and resolve blob placeholders
+        placeholder_shas = extract_blob_placeholders(snapshot_json)
+
+        if placeholder_shas:
+            blobs = Blob.objects.filter(id__in=placeholder_shas, uploaded=True)
+            existing_shas = {blob.id for blob in blobs}
+            missing_shas = set(placeholder_shas) - existing_shas
+
+            if missing_shas:
+                return Response(
+                    {"detail": "missing_blobs", "missing_shas": list(missing_shas)},
+                    status=400,
+                )
+
+            sha_to_blob_id = {blob.id: blob.id for blob in blobs}
+            resolve_blob_placeholders(snapshot_json, sha_to_blob_id)
+
+        # Canonicalize and compute content ID
+        canon = canonicalize_json(snapshot_json)
+        content_id = compute_sha256_bytes(canon)
         size_bytes = len(canon)
 
-        # Threshold for storing in S3 vs DB
         MAX_JSON_SIZE = 1024 * 1024  # 1MB
 
         blob_obj = None
         json_data = None
 
         if size_bytes > MAX_JSON_SIZE:
-            # Store large snapshots as blobs
-            blob_id = snapshot_id
-            blob_key = f"snapshots/{blob_id[:2]}/{blob_id}.json"
+            # Store in S3
+            blob_id = content_id
+            blob_key = snapshot_blob_key(blob_id)
 
-            blob_obj, _ = Blob.objects.get_or_create(
+            blob_obj, created = Blob.objects.get_or_create(
                 id=blob_id,
                 defaults={
                     "key": blob_key,
                     "size": size_bytes,
                     "content_type": "application/json",
-                    "uploaded": True,
+                    "uploaded": False,
                 },
             )
 
@@ -496,42 +491,73 @@ class WorkingSnapshotView(APIView):
                     Body=canon,
                     ContentType="application/json",
                 )
+
+                # Mark uploaded only after successful S3 write
+                blob_obj.uploaded = True
+                blob_obj.size = size_bytes
+                blob_obj.save(update_fields=["uploaded", "size"])
+
+                # Create ownership link for snapshot blob
+                BlobOwner.objects.get_or_create(blob=blob_obj, owner_id=owner_id)
+
             except Exception as e:
                 return Response(
-                    {"detail": "snapshot_upload_failed", "error": str(e)}, status=500
+                    {"detail": "snapshot_upload_failed", "error": str(e)},
+                    status=500,
                 )
         else:
             json_data = snapshot_json
 
-        working_snapshot, created = WorkingSnapshot.objects.get_or_create(
-            id=snapshot_id,
+        # Check if draft with same content exists
+        existing_draft = WorkingSnapshot.objects.filter(
+            scene=scene, content_id=content_id
+        ).first()
+
+        if existing_draft:
+            # Content unchanged, return existing
+            return Response(
+                {
+                    "working_snapshot_id": str(existing_draft.id),
+                    "content_id": content_id,
+                    "size_bytes": existing_draft.size_bytes,
+                    "stored_as": "blob" if existing_draft.data_blob else "json",
+                    "already_exists": True,
+                },
+                status=200,
+            )
+
+        # Create new draft (keep PK immutable)
+        working_snapshot = WorkingSnapshot.objects.create(
             scene=scene,
-            defaults={
-                "data_blob": blob_obj,
-                "data_json": json_data,
-                "size_bytes": size_bytes,
-            },
+            content_id=content_id,
+            data_blob=blob_obj,
+            data_json=json_data,
+            size_bytes=size_bytes,
         )
 
         return Response(
             {
-                "working_snapshot_id": snapshot_id,
+                "working_snapshot_id": str(working_snapshot.id),
+                "content_id": content_id,
                 "size_bytes": size_bytes,
                 "stored_as": "blob" if blob_obj else "json",
+                "created": True,
             },
-            status=201 if created else 200,
+            status=201,
         )
 
 
 class WorkingSnapshotDetailView(APIView):
+    """Retrieve full working snapshot data."""
+
     permission_classes = [IsAuthenticated]
 
     def get(self, request, scene_id, working_snapshot_id):
         claims = getattr(request, "auth_claims", {}) or {}
-        owner = claims.get("sub") or claims.get("user_id") or "anonymous"
+        owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
 
         try:
-            scene = SceneHead.objects.get(scene_id=scene_id, owner_id=owner)
+            scene = SceneHead.objects.get(scene_id=scene_id, owner_id=owner_id)
             working_snapshot = WorkingSnapshot.objects.get(
                 id=working_snapshot_id, scene=scene
             )
@@ -553,25 +579,16 @@ class WorkingSnapshotDetailView(APIView):
                     Key=working_snapshot.data_blob.key,
                 )
 
-                # Check if it's a geometry blob (binary data) or regular JSON
-                content_type = response.get("ContentType", "application/octet-stream")
-                if content_type == "application/json":
-                    data = json.loads(response["Body"].read().decode("utf-8"))
-                else:
-                    # Return binary data as base64 for geometry blobs
-                    binary_data = response["Body"].read()
-                    data = {
-                        "binary_data": base64.b64encode(binary_data).decode("utf-8"),
-                        "content_type": content_type,
-                    }
-            except Exception as e:
+                data = json.loads(response["Body"].read().decode("utf-8"))
+            except Exception:
                 return Response({"detail": "snapshot_retrieval_failed"}, status=500)
         else:
             data = working_snapshot.data_json
 
         return Response(
             {
-                "id": working_snapshot.id,
+                "id": str(working_snapshot.id),
+                "content_id": working_snapshot.content_id,
                 "data": data,
                 "size_bytes": working_snapshot.size_bytes,
                 "created_at": working_snapshot.created_at.isoformat(),
@@ -579,10 +596,151 @@ class WorkingSnapshotDetailView(APIView):
         )
 
 
+class CommitWorkingSnapshotView(APIView):
+    """Commit the current draft working snapshot to become immutable."""
+
+    permission_classes = [IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request, scene_id):
+        serializer = CommitWorkingSnapshotSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        working_snapshot_id = serializer.validated_data["working_snapshot_id"]
+        message = serializer.validated_data.get("message", "")
+
+        try:
+            scene = SceneHead.objects.select_for_update().get(scene_id=scene_id)
+        except SceneHead.DoesNotExist:
+            return Response({"detail": "scene_not_found"}, status=404)
+
+        claims = getattr(request, "auth_claims", {}) or {}
+        author_id = claims.get("sub") or claims.get("user_id") or "anonymous"
+
+        # Ownership check
+        if scene.owner_id != author_id:
+            return Response({"detail": "not_authorized"}, status=403)
+
+        try:
+            working_snapshot = WorkingSnapshot.objects.get(
+                id=working_snapshot_id, scene=scene
+            )
+        except WorkingSnapshot.DoesNotExist:
+            return Response({"detail": "working_snapshot_not_found"}, status=404)
+
+        # Create immutable snapshot from the draft using content_id as snapshot ID
+        snapshot_id = working_snapshot.content_id
+
+        if working_snapshot.data_blob:
+            snapshot_obj, _ = Snapshot.objects.get_or_create(
+                id=snapshot_id,
+                defaults={"data": {"blob_ref": working_snapshot.data_blob.id}},
+            )
+        else:
+            snapshot_obj, _ = Snapshot.objects.get_or_create(
+                id=snapshot_id, defaults={"data": working_snapshot.data_json}
+            )
+
+        # Build deterministic commit ID
+        commit_payload = f"{scene.head_commit or ''}|{snapshot_id}|{author_id}|{json.dumps({'msg': message})}"
+        commit_id = compute_sha256_bytes(commit_payload.encode("utf-8"))
+
+        commit_obj, created = Commit.objects.get_or_create(
+            id=commit_id,
+            defaults={
+                "snapshot": snapshot_obj,
+                "parent": scene.head_commit,
+                "author_id": author_id,
+                "message": message,
+                "scene": scene,
+            },
+        )
+
+        # Update scene head
+        scene.head_commit = commit_id
+        scene.save(update_fields=["head_commit", "updated_at"])
+
+        return Response(
+            {
+                "commit_id": commit_id,
+                "snapshot_id": snapshot_id,
+                "created": created,
+            },
+            status=201 if created else 200,
+        )
+
+
+class CreateCommitView(APIView):
+    """List commits or create a commit from an existing snapshot."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request, scene_id):
+        """List commits for a scene."""
+        claims = getattr(request, "auth_claims", {}) or {}
+        owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
+
+        try:
+            scene = SceneHead.objects.get(scene_id=scene_id, owner_id=owner_id)
+        except SceneHead.DoesNotExist:
+            return Response({"detail": "scene_not_found"}, status=404)
+
+        commits = (
+            Commit.objects.filter(scene=scene)
+            .order_by("-created_at")
+            .values("id", "snapshot_id", "parent", "author_id", "message", "created_at")
+        )
+        return Response(list(commits))
+
+    @transaction.atomic
+    def post(self, request, scene_id):
+        """Create a commit referencing an existing snapshot."""
+        serializer = CreateCommitSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        snapshot_id = serializer.validated_data["snapshot_id"]
+        message = serializer.validated_data.get("message", "")
+
+        claims = getattr(request, "auth_claims", {}) or {}
+        author_id = claims.get("sub") or claims.get("user_id") or "anonymous"
+
+        try:
+            scene = SceneHead.objects.select_for_update().get(
+                scene_id=scene_id, owner_id=author_id
+            )
+        except SceneHead.DoesNotExist:
+            return Response({"detail": "scene_not_found"}, status=404)
+
+        try:
+            snapshot_obj = Snapshot.objects.get(id=snapshot_id)
+        except Snapshot.DoesNotExist:
+            return Response({"detail": "snapshot_not_found"}, status=404)
+
+        commit_payload = f"{scene.head_commit or ''}|{snapshot_id}|{author_id}|{json.dumps({'msg': message})}"
+        commit_id = compute_sha256_bytes(commit_payload.encode("utf-8"))
+
+        commit_obj, created = Commit.objects.get_or_create(
+            id=commit_id,
+            defaults={
+                "snapshot": snapshot_obj,
+                "parent": scene.head_commit,
+                "author_id": author_id,
+                "message": message,
+                "scene": scene,
+            },
+        )
+
+        if created or scene.head_commit != commit_id:
+            scene.head_commit = commit_id
+            scene.save(update_fields=["head_commit", "updated_at"])
+
+        return Response(
+            {"commit_id": commit_id, "snapshot_id": snapshot_id},
+            status=201 if created else 200,
+        )
+
+
 class CommitDetailView(generics.RetrieveAPIView):
-    """
-    Retrieve a single commit by id, only if commit.scene exists and scene is owned by the requester.
-    """
+    """Retrieve a single commit by ID."""
 
     serializer_class = CommitSerializer
     permission_classes = [IsAuthenticated]
@@ -591,30 +749,24 @@ class CommitDetailView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         claims = getattr(self.request, "auth_claims", {}) or {}
-        owner = claims.get("sub") or claims.get("user_id") or "anonymous"
-
-        # only commits linked to a scene owned by this user
-        return Commit.objects.filter(scene__owner_id=owner)
+        owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
+        return Commit.objects.filter(scene__owner_id=owner_id)
 
 
 class SceneListView(generics.ListAPIView):
-    """
-    List all scenes owned by the current user.
-    """
+    """List all scenes owned by the current user."""
 
     serializer_class = SceneHeadSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
         claims = getattr(self.request, "auth_claims", {}) or {}
-        owner = claims.get("sub") or claims.get("user_id") or "anonymous"
-        return SceneHead.objects.filter(owner_id=owner).order_by("-updated_at")
+        owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
+        return SceneHead.objects.filter(owner_id=owner_id).order_by("-updated_at")
 
 
 class SceneDetailView(generics.RetrieveAPIView):
-    """
-    Get details of a single scene, only if owned by the user.
-    """
+    """Get details of a single scene."""
 
     serializer_class = SceneHeadSerializer
     permission_classes = [IsAuthenticated]
@@ -623,15 +775,12 @@ class SceneDetailView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         claims = getattr(self.request, "auth_claims", {}) or {}
-        owner = claims.get("sub") or claims.get("user_id") or "anonymous"
-        return SceneHead.objects.filter(owner_id=owner)
+        owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
+        return SceneHead.objects.filter(owner_id=owner_id)
 
 
 class SnapshotDetailView(generics.RetrieveAPIView):
-    """
-    Return a Snapshot only if it is referenced by at least one Commit whose commit-id
-    is currently the head_commit of a SceneHead owned by the requesting user.
-    """
+    """Retrieve a snapshot only if authorized."""
 
     serializer_class = SnapshotModelSerializer
     permission_classes = [IsAuthenticated]
@@ -645,22 +794,19 @@ class SnapshotDetailView(generics.RetrieveAPIView):
         except Snapshot.DoesNotExist:
             raise Http404("snapshot_not_found")
 
-        # commits referencing this snapshot
         commit_ids = list(
             Commit.objects.filter(snapshot=snapshot).values_list("id", flat=True)
         )
         if not commit_ids:
-            # snapshot exists but is not referenced by any commit
             raise Http404("snapshot_unreferenced")
 
         claims = getattr(self.request, "auth_claims", {}) or {}
-        owner = claims.get("sub") or claims.get("user_id") or "anonymous"
+        owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
 
-        # check if any SceneHead owned by user has head_commit in these commits
         owns = SceneHead.objects.filter(
-            owner_id=owner, head_commit__in=commit_ids
+            owner_id=owner_id, head_commit__in=commit_ids
         ).exists()
         if not owns:
-            raise PermissionDenied("not_authorized_for_snapshot")
+            raise PermissionDenied("not_authorized")
 
         return snapshot

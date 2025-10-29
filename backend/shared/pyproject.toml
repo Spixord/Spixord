@@ -1,7 +1,7 @@
 [tool.poetry]
 name = "backend_shared"
 version = "0.1.0"
-description = "Internal shared utilities for Schwarz backend"
+description = "Internal shared utilities for Spixord backend"
 authors = ["Neeraj Belsare <belsareneeraj@gmail.com>"]
 packages = [{ include = "backend_shared", from = "src" }]
 

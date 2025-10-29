@@ -10,11 +10,13 @@
 
 # production
 /frontend/build
+/frontend/dist-waitlist
 
 # misc
 .DS_Store
 .env
 .env.local
+.env.global.local
 .env.development.local
 .env.test.local
 .env.production.local
@@ -41,7 +43,6 @@ yarn-error.log*
 /backend/auth/accounts/__pycache__/
 /backend/local_settings.py
 /backend/db.sqlite3
-/backend/.env.global
 db.sqlite3-journal
 media
 

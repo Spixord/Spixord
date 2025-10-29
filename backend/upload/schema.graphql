@@ -4,7 +4,6 @@ directive @specifiedBy(
   url: String!
 ) on SCALAR
 
-"""A generic JSON result for model analysis."""
 type AnalysisResultType {
   json: JSONString
 }
@@ -63,6 +62,8 @@ type AssetType {
   mainModelFile: FileType
   previewImage: FileType
   assetType: String
+  downloadType: DownloadTypeEnum
+  licenseDetails: LicenseDetailsType
 }
 
 input CompleteAssetUploadMutationInput {
@@ -98,6 +99,12 @@ type DeleteAssetMutationPayload {
   success: Boolean
   error: String
   clientMutationId: String
+}
+
+enum DownloadTypeEnum {
+  NO
+  FREE
+  STORE
 }
 
 type FileType {
@@ -154,9 +161,48 @@ schema (one of the key benefits of GraphQL).
 """
 scalar JSONString
 
+input LicenseDetailsInput {
+  licenseType: LicenseTypeEnum!
+  customLicenseText: String
+  attributionRequired: Boolean = false
+  commercialUseAllowed: Boolean = false
+  modificationsAllowed: Boolean = false
+  redistributionAllowed: Boolean = false
+  restrictions: [String]
+}
+
+type LicenseDetailsType {
+  licenseType: LicenseTypeEnum!
+  customLicenseText: String
+  attributionRequired: Boolean!
+  commercialUseAllowed: Boolean!
+  modificationsAllowed: Boolean!
+  redistributionAllowed: Boolean!
+  restrictions: [String]
+}
+
+enum LicenseTypeEnum {
+  PERSONAL
+  PERSONAL_COMMERCIAL
+  EDITORIAL
+  ROYALTY_FREE_STANDARD
+  ROYALTY_FREE_EXTENDED
+  CC_BY
+  CC_BY_SA
+  CC_BY_ND
+  CC_BY_NC
+  CC_BY_NC_SA
+  CC_BY_NC_ND
+  CC0
+  CUSTOM
+}
+
 type Mutation {
   generateAssetUploadUrls(input: GenerateAssetUploadUrlsMutationInput!): GenerateAssetUploadUrlsMutationPayload
   completeAssetUpload(input: CompleteAssetUploadMutationInput!): CompleteAssetUploadMutationPayload
+
+  """Set or update licensing information for an asset"""
+  setAssetLicensing(input: SetAssetLicensingMutationInput!): SetAssetLicensingMutationPayload
   publishAsset(input: PublishAssetMutationInput!): PublishAssetMutationPayload
   deleteAssetFile(input: DeleteAssetFileMutationInput!): DeleteAssetFileMutationPayload
   deleteAsset(input: DeleteAssetMutationInput!): DeleteAssetMutationPayload
@@ -185,6 +231,8 @@ type Query {
   assetAnalytics(assetId: String!): AssetAnalyticsType
   assetMetrics(assetId: String!, startDate: String, endDate: String): [AssetMetricsType]
   assetsByType(assetType: String!): [AssetType]
+  assetsByLicense(licenseType: String!): [AssetType]
+  freeAssets: [AssetType]
 }
 
 input RecordAssetEventMutationInput {
@@ -196,6 +244,21 @@ input RecordAssetEventMutationInput {
 }
 
 type RecordAssetEventMutationPayload {
+  success: Boolean
+  error: String
+  clientMutationId: String
+}
+
+input SetAssetLicensingMutationInput {
+  assetId: String!
+  downloadType: DownloadTypeEnum!
+  licenseDetails: LicenseDetailsInput!
+  clientMutationId: String
+}
+
+"""Set or update licensing information for an asset"""
+type SetAssetLicensingMutationPayload {
+  asset: AssetType
   success: Boolean
   error: String
   clientMutationId: String

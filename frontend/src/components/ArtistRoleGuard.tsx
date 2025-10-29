@@ -11,12 +11,14 @@ interface ArtistRoleGuardProps {
 
 const hasArtistRole = (roles: any[] | null | undefined): boolean => {
     if (!roles || !Array.isArray(roles)) return false;
-    return roles.some((role: any) =>
-        role?.name?.toString().toLowerCase() === 'artist'
+    return roles.some(
+        (role: any) => role?.name?.toString().toLowerCase() === 'artist'
     );
 };
 
-export const ArtistRoleGuard: React.FC<ArtistRoleGuardProps> = ({ children }) => {
+export const ArtistRoleGuard: React.FC<ArtistRoleGuardProps> = ({
+    children,
+}) => {
     const navigate = useNavigate();
     const { user, isAuthenticated } = useAuthStore();
     const [showModal, setShowModal] = useState(false);
@@ -51,15 +53,19 @@ export const ArtistRoleGuard: React.FC<ArtistRoleGuardProps> = ({ children }) =>
         return (
             <>
                 {/* Backdrop */}
-                <div className="fixed inset-0 bg-black bg-opacity-50 z-40" />
+                <div className="bg-opacity-50 fixed inset-0 z-40 bg-black" />
 
                 {/* Modal */}
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    <div className="bg-white dark:bg-neutral-800 rounded-lg shadow-xl max-w-md w-full p-8 space-y-6">
-                        <div className="text-center space-y-2">
-                            <Heading text="Artist Access Required" classname="text-2xl" />
+                    <div className="w-full max-w-md space-y-6 rounded-lg bg-white p-8 shadow-xl dark:bg-neutral-800">
+                        <div className="space-y-2 text-center">
+                            <Heading
+                                text="Artist Access Required"
+                                classname="text-2xl"
+                            />
                             <Text classname="text-neutral-600 dark:text-neutral-300">
-                                You need to be an approved artist to access the Studio and publish 3D models on Schwarz.
+                                You need to be an approved artist to access the
+                                Studio and publish 3D models on Spixord.
                             </Text>
                         </div>
 
@@ -67,18 +73,19 @@ export const ArtistRoleGuard: React.FC<ArtistRoleGuardProps> = ({ children }) =>
                             <Button
                                 text="Apply for Artist Role"
                                 onClick={handleApply}
-                                classname="w-full bg-blue-500 text-white hover:bg-blue-600 py-3 rounded-lg font-medium transition-colors"
+                                classname="w-full rounded-lg bg-blue-500 py-3 font-medium text-white transition-colors hover:bg-blue-600"
                             />
                             <Button
                                 text="Go to Home"
                                 onClick={handleGoHome}
-                                classname="w-full bg-neutral-200 dark:bg-neutral-700 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-300 dark:hover:bg-neutral-600 py-3 rounded-lg font-medium transition-colors"
+                                classname="w-full rounded-lg bg-neutral-200 py-3 font-medium text-neutral-800 transition-colors hover:bg-neutral-300 dark:bg-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-600"
                             />
                         </div>
 
-                        <div className="pt-4 border-t border-neutral-200 dark:border-neutral-700">
-                            <Text classname="text-sm text-center text-neutral-500 dark:text-neutral-400">
-                                Already applied? Check your application status in your account settings.
+                        <div className="border-t border-neutral-200 pt-4 dark:border-neutral-700">
+                            <Text classname="text-center text-sm text-neutral-500 dark:text-neutral-400">
+                                Already applied? Check your application status
+                                in your account settings.
                             </Text>
                         </div>
                     </div>

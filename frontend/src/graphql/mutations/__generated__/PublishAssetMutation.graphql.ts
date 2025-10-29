@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<fa601ec6e1de583a34e45bf32f88f28a>>
+ * @generated SignedSource<<11dd0b89248037fd25047d32c82ce171>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -9,6 +9,8 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
+export type DownloadTypeEnum = "FREE" | "NO" | "STORE" | "%future added value";
+export type LicenseTypeEnum = "CC0" | "CC_BY" | "CC_BY_NC" | "CC_BY_NC_ND" | "CC_BY_NC_SA" | "CC_BY_ND" | "CC_BY_SA" | "CUSTOM" | "EDITORIAL" | "PERSONAL" | "PERSONAL_COMMERCIAL" | "ROYALTY_FREE_EXTENDED" | "ROYALTY_FREE_STANDARD" | "%future added value";
 export type PublishAssetMutationInput = {
   assetId: string;
   clientMutationId?: string | null | undefined;
@@ -21,8 +23,10 @@ export type PublishAssetMutation$data = {
   readonly publishAsset: {
     readonly asset: {
       readonly assetId: string;
+      readonly assetType: string | null | undefined;
       readonly category: string | null | undefined;
       readonly description: string | null | undefined;
+      readonly downloadType: DownloadTypeEnum | null | undefined;
       readonly files: ReadonlyArray<{
         readonly contentType: string;
         readonly downloadUrl: string | null | undefined;
@@ -38,6 +42,15 @@ export type PublishAssetMutation$data = {
       } | null | undefined> | null | undefined;
       readonly format: string | null | undefined;
       readonly isPublished: boolean | null | undefined;
+      readonly licenseDetails: {
+        readonly attributionRequired: boolean;
+        readonly commercialUseAllowed: boolean;
+        readonly customLicenseText: string | null | undefined;
+        readonly licenseType: LicenseTypeEnum;
+        readonly modificationsAllowed: boolean;
+        readonly redistributionAllowed: boolean;
+        readonly restrictions: ReadonlyArray<string | null | undefined> | null | undefined;
+      } | null | undefined;
       readonly mainModelFile: {
         readonly contentType: string;
         readonly downloadUrl: string | null | undefined;
@@ -291,6 +304,80 @@ v3 = [
             "alias": null,
             "args": null,
             "kind": "ScalarField",
+            "name": "assetType",
+            "storageKey": null
+          },
+          {
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
+            "name": "downloadType",
+            "storageKey": null
+          },
+          {
+            "alias": null,
+            "args": null,
+            "concreteType": "LicenseDetailsType",
+            "kind": "LinkedField",
+            "name": "licenseDetails",
+            "plural": false,
+            "selections": [
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "licenseType",
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "customLicenseText",
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "attributionRequired",
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "commercialUseAllowed",
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "modificationsAllowed",
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "redistributionAllowed",
+                "storageKey": null
+              },
+              {
+                "alias": null,
+                "args": null,
+                "kind": "ScalarField",
+                "name": "restrictions",
+                "storageKey": null
+              }
+            ],
+            "storageKey": null
+          },
+          {
+            "alias": null,
+            "args": null,
+            "kind": "ScalarField",
             "name": "totalFiles",
             "storageKey": null
           },
@@ -363,16 +450,16 @@ return {
     "selections": (v3/*: any*/)
   },
   "params": {
-    "cacheID": "63c3a29cf28e6034c5f0e0c82bc23b6c",
+    "cacheID": "ef7f329ecda37417529df14dd74fc71d",
     "id": null,
     "metadata": {},
     "name": "PublishAssetMutation",
     "operationKind": "mutation",
-    "text": "mutation PublishAssetMutation(\n  $input: PublishAssetMutationInput!\n) {\n  publishAsset(input: $input) {\n    asset {\n      assetId\n      title\n      description\n      format\n      polyCount\n      resolution\n      status\n      uploadedBy\n      uploadedAt\n      updatedAt\n      isPublished\n      price\n      tags\n      category\n      totalFiles\n      mainModelFile {\n        fileId\n        name\n        originalName\n        fileType\n        contentType\n        size\n        s3Key\n        s3Bucket\n        uploadedAt\n        isPrimary\n        downloadUrl\n      }\n      previewImage {\n        fileId\n        name\n        originalName\n        fileType\n        contentType\n        size\n        s3Key\n        s3Bucket\n        uploadedAt\n        isPrimary\n        downloadUrl\n      }\n      files {\n        fileId\n        name\n        originalName\n        fileType\n        contentType\n        size\n        s3Key\n        s3Bucket\n        uploadedAt\n        isPrimary\n        downloadUrl\n      }\n    }\n    success\n    error\n  }\n}\n"
+    "text": "mutation PublishAssetMutation(\n  $input: PublishAssetMutationInput!\n) {\n  publishAsset(input: $input) {\n    asset {\n      assetId\n      title\n      description\n      format\n      polyCount\n      resolution\n      status\n      uploadedBy\n      uploadedAt\n      updatedAt\n      isPublished\n      price\n      tags\n      category\n      assetType\n      downloadType\n      licenseDetails {\n        licenseType\n        customLicenseText\n        attributionRequired\n        commercialUseAllowed\n        modificationsAllowed\n        redistributionAllowed\n        restrictions\n      }\n      totalFiles\n      mainModelFile {\n        fileId\n        name\n        originalName\n        fileType\n        contentType\n        size\n        s3Key\n        s3Bucket\n        uploadedAt\n        isPrimary\n        downloadUrl\n      }\n      previewImage {\n        fileId\n        name\n        originalName\n        fileType\n        contentType\n        size\n        s3Key\n        s3Bucket\n        uploadedAt\n        isPrimary\n        downloadUrl\n      }\n      files {\n        fileId\n        name\n        originalName\n        fileType\n        contentType\n        size\n        s3Key\n        s3Bucket\n        uploadedAt\n        isPrimary\n        downloadUrl\n      }\n    }\n    success\n    error\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "e9dda48cc9392156fc38d2e2ea8ed62d";
+(node as any).hash = "9d092a583624cdce1e9ccc70ff0a3354";
 
 export default node;

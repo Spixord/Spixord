@@ -58,7 +58,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ classname = '' }) => {
                         }
                     >
                         <Logo width={'24px'} classname="mr-4" />
-                        Schwarz
+                        Spixord
                     </Link>
                     <ul className="menu-items hidden items-center no-underline md:flex md:flex-row dark:text-neutral-100">
                         <li className="list-none transition-all duration-300 ease-in-out">
