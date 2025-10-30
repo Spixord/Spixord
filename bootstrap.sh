@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e  # Exit on error
 
-echo "Schwarz Bootstrap Utility"
+echo "Spixord Bootstrap Utility"
 
 # Detect OS
 OS="$(uname -s)"

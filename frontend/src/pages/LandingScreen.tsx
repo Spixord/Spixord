@@ -27,7 +27,7 @@ const HeroSection = () => {
                     >
                         <Logo width={'20px'} classname="sm:w-6" />
                         <span className="bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 bg-clip-text text-sm font-bold tracking-[0.2em] text-transparent sm:text-xl sm:tracking-[0.5em] lg:text-2xl">
-                            SCHWARZ
+                            Spixord
                         </span>
                     </Link>
 

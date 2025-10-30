@@ -31,7 +31,7 @@ tests = ["mypy (>=1.14.0)", "pytest", "pytest-asyncio"]
 [[package]]
 name = "backend-shared"
 version = "0.1.0"
-description = "Internal shared utilities for Schwarz backend"
+description = "Internal shared utilities for Spixord backend"
 optional = false
 python-versions = "^3.12"
 files = []

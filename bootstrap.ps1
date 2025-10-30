@@ -1,7 +1,7 @@
 # Enable TLS for secure downloads
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-Write-Host "Schwarz Bootstrap Utility for Windows" -ForegroundColor Cyan
+Write-Host "Spixord Bootstrap Utility for Windows" -ForegroundColor Cyan
 
 # Detect Windows Version
 $OS = (Get-CimInstance Win32_OperatingSystem).Caption

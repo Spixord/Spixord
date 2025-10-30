@@ -98,7 +98,7 @@ visualize = ["Twisted (>=16.1.1)", "graphviz (>0.5.1)"]
 [[package]]
 name = "backend-shared"
 version = "0.1.0"
-description = "Internal shared utilities for Schwarz backend"
+description = "Internal shared utilities for Spixord backend"
 optional = false
 python-versions = "^3.12"
 groups = ["main"]

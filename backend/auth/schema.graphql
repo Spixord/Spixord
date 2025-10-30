@@ -79,6 +79,18 @@ String, Boolean, Int, Float, List or Object.
 """
 scalar GenericScalar
 
+input JoinWaitlistInput {
+  email: String!
+  clientMutationId: String
+}
+
+"""Sends a 6-digit verification code to join the waitlist."""
+type JoinWaitlistPayload {
+  success: Boolean
+  errors: [String]
+  clientMutationId: String
+}
+
 """
 Allows use of a JSON String for input / output from the GraphQL schema.
 
@@ -105,6 +117,12 @@ type Mutation {
 
   """Verifies the user's email using the 6-digit code."""
   verifyEmail(input: VerifyEmailWithCodeInput!): VerifyEmailWithCodePayload
+
+  """Sends a 6-digit verification code to join the waitlist."""
+  joinWaitlist(input: JoinWaitlistInput!): JoinWaitlistPayload
+
+  """Verifies the email and adds to waitlist."""
+  verifyWaitlistEmail(input: VerifyWaitlistEmailInput!): VerifyWaitlistEmailPayload
   createUser(input: CreateUserInput!): CreateUserPayload
   updateUserDetails(input: UpdateUserDetailsInput!): UpdateUserDetailsPayload
   updatePreferences(input: UpdatePreferencesInput!): UpdatePreferencesPayload
@@ -158,6 +176,12 @@ type Query {
   allUsers(offset: Int, before: String, after: String, first: Int, last: Int, email: String, firstName: String, lastName: String): UserNodeConnection
   me: UserNode
   isAuthenticated: Boolean
+  waitlist(
+    """The ID of the object"""
+    id: ID!
+  ): WaitlistNode
+  allWaitlist(offset: Int, before: String, after: String, first: Int, last: Int, email: String, isVerified: Boolean): WaitlistNodeConnection
+  waitlistCount: Int
 }
 
 input RefreshInput {
@@ -300,7 +324,7 @@ type UserNode implements Node {
   jobTitle: String!
   industry: String!
   experience: Int!
-  roles: [RoleNode]
+  roles: [RoleNode!]!
   isActive: Boolean!
   isVerified: Boolean!
   isAdmin: Boolean!
@@ -367,5 +391,44 @@ input VerifyInput {
 type VerifyPayload {
   payload: GenericScalar!
   clientMutationId: String
+}
+
+input VerifyWaitlistEmailInput {
+  email: String!
+  code: String!
+  clientMutationId: String
+}
+
+"""Verifies the email and adds to waitlist."""
+type VerifyWaitlistEmailPayload {
+  success: Boolean
+  errors: [String]
+  clientMutationId: String
+}
+
+type WaitlistNode implements Node {
+  """The ID of the object"""
+  id: ID!
+  email: String!
+  isVerified: Boolean!
+  createdAt: DateTime!
+  verifiedAt: DateTime
+}
+
+type WaitlistNodeConnection {
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+
+  """Contains the nodes in this connection."""
+  edges: [WaitlistNodeEdge]!
+}
+
+"""A Relay edge containing a `WaitlistNode` and its cursor."""
+type WaitlistNodeEdge {
+  """The item at the end of the edge"""
+  node: WaitlistNode
+
+  """A cursor for use in pagination"""
+  cursor: String!
 }
 

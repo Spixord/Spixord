@@ -5,7 +5,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     env_file:
-      - ./backend/.env.global
+      - ./backend/.env.global.local
     ports:
       - "5432:5432"
     healthcheck:
@@ -87,17 +87,22 @@ services:
     volumes:
       - ./backend/auth:/app
     env_file:
-      - ./backend/.env.global
-      - ./backend/auth/.env
+      - ./backend/.env.global.local
+      - ./backend/auth/.env.local
     ports:
       - "8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
-      - DJANGO_SETTINGS_MODULE=auth.settings
+      - DJANGO_ENV=local
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
     command: >
-      bash -c "cd poetry-auth && poetry install --no-interaction && poetry run python ../manage.py runserver 0.0.0.0:8000"
+      bash -c "cd poetry-auth && poetry install --no-interaction && cd .. && 
+               daphne -b 0.0.0.0 -p 8000 auth.asgi:application"
     networks:
       - app-network
     healthcheck:
@@ -116,8 +121,8 @@ services:
       - ./backend/applications:/app
       - ./backend/shared:/app/../shared
     env_file:
-      - ./backend/.env.global
-      - ./backend/applications/.env
+      - ./backend/.env.global.local
+      - ./backend/applications/.env.local
     ports:
       - "8001:8000"
     depends_on:
@@ -146,8 +151,8 @@ services:
       - ./backend/admin:/app
       - ./backend/shared:/app/../shared
     env_file:
-      - ./backend/.env.global
-      - ./backend/admin/.env
+      - ./backend/.env.global.local
+      - ./backend/admin/.env.local
     ports:
       - "8002:8000"
     depends_on:
@@ -180,8 +185,8 @@ services:
       - ./backend/upload:/app
       - ./backend/shared:/app/../shared
     env_file:
-      - ./backend/.env.global
-      - ./backend/upload/.env
+      - ./backend/.env.global.local
+      - ./backend/upload/.env.local
     ports:
       - "8003:8000"                      # <-- expose Daphne port 8003
     depends_on:
@@ -214,8 +219,8 @@ services:
       - ./backend/editor:/app
       - ./backend/shared:/app/../shared
     env_file:
-      - ./backend/.env.global
-      - ./backend/editor/.env
+      - ./backend/.env.global.local
+      - ./backend/editor/.env.local
     ports:
       - "8004:8000"
     depends_on:
@@ -244,13 +249,11 @@ services:
       - ./backend/auth:/app
       - ./backend/shared:/app/../shared
     env_file:
-      - ./backend/.env.global
-      - ./backend/auth/.env
+      - ./backend/.env.global.local
+      - ./backend/auth/.env.local
     depends_on:
       postgres:
         condition: service_healthy
-    environment:
-      - DJANGO_SETTINGS_MODULE=auth.settings
     command: >
       bash -c "cd poetry-auth && poetry install --no-interaction &&
               cd .. && celery -A auth worker --loglevel=info --hostname=auth_worker@%h"
@@ -265,8 +268,8 @@ services:
       - ./backend/applications:/app
       - ./backend/shared:/app/../shared
     env_file:
-      - ./backend/.env.global
-      - ./backend/applications/.env
+      - ./backend/.env.global.local
+      - ./backend/applications/.env.local
     depends_on:
       postgres:
         condition: service_healthy
@@ -288,8 +291,8 @@ services:
       - ./backend/admin:/app
       - ./backend/shared:/app/../shared
     env_file:
-      - ./backend/.env.global
-      - ./backend/admin/.env
+      - ./backend/.env.global.local
+      - ./backend/admin/.env.local
     depends_on:
       postgres:
         condition: service_healthy
@@ -311,8 +314,8 @@ services:
       - ./backend/admin:/app
       - ./backend/shared:/app/../shared
     env_file:
-      - ./backend/.env.global
-      - ./backend/admin/.env
+      - ./backend/.env.global.local
+      - ./backend/admin/.env.local
     depends_on:
       postgres:
         condition: service_healthy
@@ -332,12 +335,12 @@ services:
       dockerfile: Dockerfile
     container_name: fusion-gateway
     volumes:
-      - ./gateway:/app/gateway       # mount for dev. In CI/prod prefer COPY-only image builds.
-      - ./backend:/app/backend      # schemas and subgraph packing expect backend/* paths
+      - ./gateway:/app/gateway
+      - ./backend:/app/backend
     ports:
       - "5098:5098"
     env_file:
-      - ./backend/.env.global
+      - ./backend/.env.global.local
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - DOTNET_USE_POLLING_FILE_WATCHER=true
@@ -364,12 +367,13 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      target: local
     volumes:
       - ./frontend:/app/frontend
       - ./gateway:/app/gateway
       - /app/frontend/node_modules
     env_file:
-      - ./frontend/.env
+      - ./frontend/.env.local
     environment:
       - CHOKIDAR_USEPOLLING=true
       - CHOKIDAR_INTERVAL=300
@@ -413,12 +417,13 @@ services:
 
   nginx:
     image: nginx:alpine
-    container_name: nginx-proxy
+    container_name: nginx-reverse-proxy
     ports:
       - "80:80"
       - "443:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/upstreams/upstreams.local.conf:/etc/nginx/upstreams/upstreams.conf
       - ./nginx/conf.d:/etc/nginx/conf.d
     depends_on:
       - frontend

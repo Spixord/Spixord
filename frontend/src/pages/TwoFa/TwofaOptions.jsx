@@ -9,13 +9,13 @@ const TwofaForm = () => {
     return (
         <div
             className={
-                'parent-container m-auto grid grid-cols-2 max-md:grid-cols-1 h-screen'
+                'parent-container m-auto grid h-screen grid-cols-2 max-md:grid-cols-1'
             }
         >
             <div className={'tile h-full'}>
                 <div
                     className={
-                        'flex flex-col items-center justify-center h-full'
+                        'flex h-full flex-col items-center justify-center'
                     }
                 >
                     <Logo width={'24px'} classname="mb-4" />
@@ -24,42 +24,42 @@ const TwofaForm = () => {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.5, duration: 0.5 }}
                         text={'Welcome Back'}
-                        classname={'text-2xl max-md:text-xl text-center'}
+                        classname={'text-center text-2xl max-md:text-xl'}
                     />
 
                     <SubHeading
-                        classname={'text-neutral-400 text-center'}
+                        classname={'text-center text-neutral-400'}
                         initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.8, duration: 0.5 }}
                         text={
-                            'Choose from the available 2FA Methods to log in to your Schwarz ID'
+                            'Choose from the available 2FA Methods to log in to your Spixord ID'
                         }
                     />
 
                     <div
                         className={
-                            'border-2 border-neutral-400 hover:border-blue-400 rounded-lg w-1/2 mb-6 flex items-center justify-center duration-150'
+                            'mb-6 flex w-1/2 items-center justify-center rounded-lg border-2 border-neutral-400 duration-150 hover:border-blue-400'
                         }
                     >
                         <div
                             className={
-                                'flex-auto flex-col items-start text-start w-5/6'
+                                'w-5/6 flex-auto flex-col items-start text-start'
                             }
                         >
-                            <p className={'text-base font-bold px-4 mt-[8px]'}>
+                            <p className={'mt-[8px] px-4 text-base font-bold'}>
                                 Email Authentication
                             </p>
                             <span
                                 className={
-                                    'bg-red-100 text-red-500 text-xs font-medium mr-2 px-4 py-0.5 rounded-full ml-[8px] mt-[1px]'
+                                    'mt-[1px] mr-2 ml-[8px] rounded-full bg-red-100 px-4 py-0.5 text-xs font-medium text-red-500'
                                 }
                             >
                                 Low Security
                             </span>
                             <p
                                 className={
-                                    'text-xs font-medium text-neutral-400 px-4 mt-[8px] mb-[8px] w-full'
+                                    'mt-[8px] mb-[8px] w-full px-4 text-xs font-medium text-neutral-400'
                                 }
                             >
                                 A verification code will be sent to your
@@ -68,7 +68,7 @@ const TwofaForm = () => {
                         </div>
                         <div
                             className={
-                                'flex-auto flex-col items-center justify-center w-1/6'
+                                'w-1/6 flex-auto flex-col items-center justify-center'
                             }
                         >
                             <input
@@ -76,34 +76,34 @@ const TwofaForm = () => {
                                 type="radio"
                                 value=""
                                 name="radio"
-                                className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 dark:bg-gray-700 dark:border-gray-600"
+                                className="h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:ring-offset-gray-800 dark:focus:ring-blue-600"
                             />
                         </div>
                     </div>
 
                     <div
                         className={
-                            'border-2 border-neutral-400 hover:border-blue-400 rounded-lg w-1/2 mb-6 flex items-center justify-center duration-150'
+                            'mb-6 flex w-1/2 items-center justify-center rounded-lg border-2 border-neutral-400 duration-150 hover:border-blue-400'
                         }
                     >
                         <div
                             className={
-                                'flex-auto flex-col items-start text-start w-5/6'
+                                'w-5/6 flex-auto flex-col items-start text-start'
                             }
                         >
-                            <p className={'text-base font-bold px-4 mt-[8px]'}>
+                            <p className={'mt-[8px] px-4 text-base font-bold'}>
                                 Text Authentication
                             </p>
                             <span
                                 className={
-                                    'bg-orange-100 text-orange-500 text-xs font-medium mr-2 px-4 py-0.5 rounded-full ml-[8px] mt-[1px]'
+                                    'mt-[1px] mr-2 ml-[8px] rounded-full bg-orange-100 px-4 py-0.5 text-xs font-medium text-orange-500'
                                 }
                             >
                                 Medium Security
                             </span>
                             <p
                                 className={
-                                    'text-xs font-medium text-neutral-400 px-4 mt-[8px] mb-[8px] w-full'
+                                    'mt-[8px] mb-[8px] w-full px-4 text-xs font-medium text-neutral-400'
                                 }
                             >
                                 A verification code will be sent to your
@@ -112,7 +112,7 @@ const TwofaForm = () => {
                         </div>
                         <div
                             className={
-                                'flex-auto flex-col items-center justify-center w-1/6'
+                                'w-1/6 flex-auto flex-col items-center justify-center'
                             }
                         >
                             <input
@@ -120,34 +120,34 @@ const TwofaForm = () => {
                                 type="radio"
                                 value=""
                                 name="radio"
-                                className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 dark:bg-gray-700 dark:border-gray-600"
+                                className="h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:ring-offset-gray-800 dark:focus:ring-blue-600"
                             />
                         </div>
                     </div>
 
                     <div
                         className={
-                            'border-2 border-neutral-400 hover:border-blue-400 rounded-lg w-1/2 mb-4 flex items-center justify-center duration-150'
+                            'mb-4 flex w-1/2 items-center justify-center rounded-lg border-2 border-neutral-400 duration-150 hover:border-blue-400'
                         }
                     >
                         <div
                             className={
-                                'flex-auto flex-col items-start text-start w-5/6'
+                                'w-5/6 flex-auto flex-col items-start text-start'
                             }
                         >
-                            <p className={'text-base font-bold px-4 mt-[8px]'}>
+                            <p className={'mt-[8px] px-4 text-base font-bold'}>
                                 Mobile Authenticator Application
                             </p>
                             <span
                                 className={
-                                    'bg-green-100 text-green-500 text-xs font-medium mr-2 px-4 py-0.5 rounded-full ml-[8px] mt-[1px]'
+                                    'mt-[1px] mr-2 ml-[8px] rounded-full bg-green-100 px-4 py-0.5 text-xs font-medium text-green-500'
                                 }
                             >
                                 Highest Security
                             </span>
                             <p
                                 className={
-                                    'text-xs font-medium text-neutral-400 px-4 mt-[8px] mb-[8px] w-full'
+                                    'mt-[8px] mb-[8px] w-full px-4 text-xs font-medium text-neutral-400'
                                 }
                             >
                                 Verify your identity with the Google
@@ -156,7 +156,7 @@ const TwofaForm = () => {
                         </div>
                         <div
                             className={
-                                'flex-auto flex-col items-center justify-center w-1/6'
+                                'w-1/6 flex-auto flex-col items-center justify-center'
                             }
                         >
                             <input
@@ -164,14 +164,14 @@ const TwofaForm = () => {
                                 type="radio"
                                 value=""
                                 name="radio"
-                                className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500 dark:focus:ring-blue-600 dark:ring-offset-gray-800 dark:bg-gray-700 dark:border-gray-600"
+                                className="h-4 w-4 border-gray-300 text-blue-600 focus:ring-blue-500 dark:border-gray-600 dark:bg-gray-700 dark:ring-offset-gray-800 dark:focus:ring-blue-600"
                             />
                         </div>
                     </div>
 
                     <div
                         className={
-                            'w-1/2 flex flex-col items-end justify-center mb-6'
+                            'mb-6 flex w-1/2 flex-col items-end justify-center'
                         }
                     >
                         <Button
@@ -184,7 +184,7 @@ const TwofaForm = () => {
                     </div>
                 </div>
             </div>
-            <div className="bg-neutral-300 h-full block max-md:hidden">
+            <div className="block h-full bg-neutral-300 max-md:hidden">
                 <h1 className="tile-marker h-full">
                     Looping Simulation from Blender
                 </h1>

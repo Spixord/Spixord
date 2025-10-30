@@ -53,7 +53,7 @@ const LoginScreen: React.FC = () => {
     const [showLoginTab2, setShowLoginTab2] = useState<boolean>(false);
 
     useEffect(() => {
-        document.title = 'Access your Schwarz ID | Schwarz';
+        document.title = 'Access your Spixord ID | Spixord';
 
         // Redirect if already authenticated
         if (isAuthenticated) {
@@ -154,7 +154,7 @@ const LoginScreen: React.FC = () => {
                         initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.8, duration: 0.5 }}
-                        text="Reconnect with your Schwarz ID for seamless access."
+                        text="Reconnect with your Spixord ID for seamless access."
                     />
 
                     {serverError && (

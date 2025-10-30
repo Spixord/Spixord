@@ -3,18 +3,43 @@ from rest_framework import serializers
 from .models import SceneHead, Snapshot, Commit
 
 
-class BlobPresignSerializer(serializers.Serializer):
-    filename = serializers.CharField()
-    content_type = serializers.CharField()
-    size = serializers.IntegerField()
+class BlobCheckItemSerializer(serializers.Serializer):
+    sha = serializers.CharField(max_length=64)
+    size = serializers.IntegerField(min_value=0)
+    content_type = serializers.CharField(max_length=128)
+    filename = serializers.CharField(max_length=255)
+
+
+class BlobCheckSerializer(serializers.Serializer):
+    items = BlobCheckItemSerializer(many=True)
+
+
+class BlobPresignBatchItemSerializer(serializers.Serializer):
+    sha = serializers.CharField(max_length=64)
+    filename = serializers.CharField(max_length=255)
+    content_type = serializers.CharField(max_length=128)
+    size = serializers.IntegerField(min_value=0)
+
+
+class BlobPresignBatchSerializer(serializers.Serializer):
+    items = BlobPresignBatchItemSerializer(many=True)
+
+
+class BlobCompleteBatchItemSerializer(serializers.Serializer):
+    blob_id = serializers.CharField(max_length=128)
+    size = serializers.IntegerField(min_value=0)
+    content_type = serializers.CharField(max_length=128)
+
+
+class BlobCompleteBatchSerializer(serializers.Serializer):
+    items = BlobCompleteBatchItemSerializer(many=True)
 
 
 class CreateSceneSerializer(serializers.Serializer):
-    name = serializers.CharField(required=False, allow_blank=True)
+    name = serializers.CharField(required=False, allow_blank=True, max_length=255)
 
 
 class SnapshotSerializer(serializers.Serializer):
-    # input serializer for commit creation
     snapshot = serializers.JSONField()
     parent_commit = serializers.CharField(required=False, allow_null=True)
     message = serializers.CharField(required=False, allow_blank=True)
@@ -27,13 +52,10 @@ class SceneHeadSerializer(serializers.ModelSerializer):
 
 
 class SnapshotModelSerializer(serializers.ModelSerializer):
-    """
-    Model serializer used for returning Snapshot instances in GET detail responses.
-    """
-
     class Meta:
         model = Snapshot
         fields = ["id", "data", "created_at"]
+
 
 class CommitSerializer(serializers.ModelSerializer):
     snapshot_id = serializers.CharField(source="snapshot.id", read_only=True)
@@ -51,3 +73,18 @@ class CommitSerializer(serializers.ModelSerializer):
             "scene_id",
         ]
         read_only_fields = fields
+
+
+class CreateCommitSerializer(serializers.Serializer):
+    snapshot_id = serializers.CharField(max_length=64)
+    message = serializers.CharField(required=False, allow_blank=True)
+
+
+class WorkingSnapshotSerializer(serializers.Serializer):
+    snapshot = serializers.JSONField()
+    message = serializers.CharField(required=False, allow_blank=True)
+
+
+class CommitWorkingSnapshotSerializer(serializers.Serializer):
+    working_snapshot_id = serializers.CharField(max_length=64)
+    message = serializers.CharField(required=False, allow_blank=True)

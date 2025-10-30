@@ -162,7 +162,7 @@ def main():
     # Database configuration
     db_user = "postgres"
     db_password = "root"
-    db_name = "local-rds-schwarz"
+    db_name = "local-rds-spixord"
     db_host = "postgres"
     db_port = "5432"
 
@@ -170,14 +170,6 @@ def main():
     frontend_url = "http://localhost:5173"
     playground_url = "http://playground:4200"
     cors_allowed_origins = "http://frontend:5173,http://localhost:5173,http://127.0.0.1:5173,http://playground:4200,http://localhost:4200,http://127.0.0.1:4200,http://localhost,http://127.0.0.1"
-
-    # AWS/LocalStack configuration
-    aws_access_key = "test"
-    aws_secret_key = "test"
-    aws_bucket = "applications-gov-ids-dev"
-    aws_region = "us-east-1"
-    aws_endpoint = "http://127.0.0.1:4566"
-    aws_external_endpoint = "http://127.0.0.1:4566"
 
     # Email configuration
     email_user = "schwarzstudios@gmail.com"
@@ -201,7 +193,9 @@ def main():
         "PLAYGROUND_URL": playground_url,
         "CORS_ALLOWED_ORIGINS": cors_allowed_origins,
     }
-    process_env_file("backend/.env.example", "backend/.env.global", backend_defaults)
+    process_env_file(
+        "backend/.env.example", "backend/.env.global.local", backend_defaults
+    )
 
     # Process auth service env
     auth_defaults = {
@@ -216,7 +210,9 @@ def main():
         "EMAIL_HOST_PASSWORD": email_password,
         "DEFAULT_FROM_EMAIL": default_from_email,
     }
-    process_env_file("backend/auth/.env.example", "backend/auth/.env", auth_defaults)
+    process_env_file(
+        "backend/auth/.env.example", "backend/auth/.env.local", auth_defaults
+    )
 
     # Process applications service env
     applications_defaults = {
@@ -225,18 +221,12 @@ def main():
         "JWT_ISSUER": jwt_issuer,
         "JWT_LEEWAY_SECONDS": "30",
         "APPL_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
-        "AWS_ACCESS_KEY_ID": aws_access_key,
-        "AWS_SECRET_ACCESS_KEY": aws_secret_key,
-        "AWS_STORAGE_BUCKET_NAME": aws_bucket,
-        "AWS_S3_REGION_NAME": aws_region,
-        "AWS_S3_ENDPOINT_URL": aws_endpoint,
-        "AWS_S3_EXTERNAL_ENDPOINT_URL": aws_external_endpoint,
         # service auth bearer for this service
         "AUTH_SERVICE_GRAPHQL_URL": auth_url,
     }
     process_env_file(
         "backend/applications/.env.example",
-        "backend/applications/.env",
+        "backend/applications/.env.local",
         applications_defaults,
     )
 
@@ -247,16 +237,10 @@ def main():
         "JWT_ISSUER": jwt_issuer,
         "JWT_LEEWAY_SECONDS": "30",
         "UPL_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
-        "AWS_ACCESS_KEY_ID": aws_access_key,
-        "AWS_SECRET_ACCESS_KEY": aws_secret_key,
-        "AWS_STORAGE_BUCKET_NAME": aws_bucket,
-        "AWS_S3_REGION_NAME": aws_region,
-        "AWS_S3_ENDPOINT_URL": aws_endpoint,
-        "AWS_S3_EXTERNAL_ENDPOINT_URL": aws_external_endpoint,
         "AUTH_SERVICE_GRAPHQL_URL": auth_url,
     }
     process_env_file(
-        "backend/upload/.env.example", "backend/upload/.env", upload_defaults
+        "backend/upload/.env.example", "backend/upload/.env.local", upload_defaults
     )
 
     # Process editor service env
@@ -266,17 +250,11 @@ def main():
         "JWT_ISSUER": jwt_issuer,
         "JWT_LEEWAY_SECONDS": "30",
         "EDITOR_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
-        "AWS_ACCESS_KEY_ID": aws_access_key,
-        "AWS_SECRET_ACCESS_KEY": aws_secret_key,
-        "AWS_STORAGE_BUCKET_NAME": aws_bucket,
-        "AWS_S3_REGION_NAME": aws_region,
-        "AWS_S3_ENDPOINT_URL": aws_endpoint,
-        "AWS_S3_EXTERNAL_ENDPOINT_URL": aws_external_endpoint,
         "AUTH_SERVICE_GRAPHQL_URL": auth_url,
     }
 
     process_env_file(
-        "backend/editor/.env.example", "backend/editor/.env", editor_defaults
+        "backend/editor/.env.example", "backend/editor/.env.local", editor_defaults
     )
 
     # Process admin service env
@@ -284,11 +262,13 @@ def main():
         "ADMIN_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
         "AUTH_SERVICE_GRAPHQL_URL": auth_url,
     }
-    process_env_file("backend/admin/.env.example", "backend/admin/.env", admin_defaults)
+    process_env_file(
+        "backend/admin/.env.example", "backend/admin/.env.local", admin_defaults
+    )
 
     # Copy frontend env file
     frontend_example = "frontend/.env.example"
-    frontend_env = "frontend/.env"
+    frontend_env = "frontend/.env.local"
     if os.path.exists(frontend_example):
         os.makedirs(os.path.dirname(frontend_env), exist_ok=True)
         shutil.copy(frontend_example, frontend_env)

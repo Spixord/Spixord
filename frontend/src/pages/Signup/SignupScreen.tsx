@@ -56,7 +56,7 @@ const SignupScreen: React.FC = () => {
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
     useEffect(() => {
-        document.title = 'Create a Schwarz ID | Schwarz';
+        document.title = 'Create a Spixord ID | Spixord';
     }, []);
 
     const handleTransition1 = () => {
@@ -163,7 +163,7 @@ const SignupScreen: React.FC = () => {
                                 <>
                                     Create your{' '}
                                     <Link to="" className="text-blue">
-                                        Schwarz ID
+                                        Spixord ID
                                     </Link>{' '}
                                     and unlock a world of possibilities.
                                 </>

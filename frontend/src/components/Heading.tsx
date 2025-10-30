@@ -1,13 +1,9 @@
 import React from 'react';
-import { motion, Target, Transition, VariantLabels } from 'motion/react';
+import { motion, MotionProps } from 'motion/react';
 
-interface HeadingProps {
+interface HeadingProps extends MotionProps {
     text: string;
-    initial?: boolean | Target | VariantLabels;
-    animate?: boolean | Target | VariantLabels;
-    transition?: Transition;
     classname?: string;
-    [key: string]: unknown;
 }
 
 export const Heading: React.FC<HeadingProps> = ({
