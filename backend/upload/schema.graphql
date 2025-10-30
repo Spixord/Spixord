@@ -4,21 +4,18 @@ directive @specifiedBy(
   url: String!
 ) on SCALAR
 
-"""A generic JSON result for model analysis."""
 type AnalysisResultType {
-  json: JSONString
+  json: JSON!
 }
 
-input AnalyzeAssetMutationInput {
+input AnalyzeAssetInput {
   assetId: String!
-  clientMutationId: String
 }
 
-type AnalyzeAssetMutationPayload {
+type AnalyzeAssetResponse {
   result: AnalysisResultType
-  success: Boolean
+  success: Boolean!
   error: String
-  clientMutationId: String
 }
 
 type AssetAnalyticsType {
@@ -27,7 +24,7 @@ type AssetAnalyticsType {
   totalDownloads: Int
   totalPurchases: Int
   totalRevenue: Float
-  dailyMetrics: [AssetMetricsType]
+  dailyMetrics: [AssetMetricsType!]
   performanceScore: Float
 }
 
@@ -56,48 +53,89 @@ type AssetType {
   updatedAt: String
   isPublished: Boolean
   price: Float
-  tags: [String]
+  tags: [String!]
   category: String
-  files: [FileType]
-  totalFiles: Int
+  files: [FileType!]
+  assetType: String
+  PreviewImageData: JSON
+  totalFiles: Int!
   mainModelFile: FileType
   previewImage: FileType
-  assetType: String
 }
 
-input CompleteAssetUploadMutationInput {
+type CommentConnection {
+  edges: [CommentEdge!]!
+  pageInfo: PageInfoType!
+}
+
+type CommentEdge {
+  node: CommentType!
+  cursor: String!
+}
+
+type CommentType {
+  commentId: String!
   assetId: String!
-  clientMutationId: String
+  userId: String
+  authorDisplayName: String
+  content: String
+  createdAt: String
+  editedAt: String
+  parentId: String
+  status: String
+  reports: [String!]
 }
 
-type CompleteAssetUploadMutationPayload {
+input CompleteAssetUploadInput {
+  assetId: String!
+}
+
+type CompleteAssetUploadResponse {
   asset: AssetType
-  success: Boolean
+  success: Boolean!
   error: String
-  clientMutationId: String
 }
 
-input DeleteAssetFileMutationInput {
+input CreateCommentInput {
+  assetId: String!
+  content: String!
+  authorDisplayName: String!
+  parentId: String = null
+}
+
+type CreateCommentResponse {
+  success: Boolean!
+  error: String
+  comment: CommentType
+}
+
+input DeleteAssetFileInput {
   assetId: String!
   fileId: String!
-  clientMutationId: String
 }
 
-type DeleteAssetFileMutationPayload {
-  success: Boolean
+type DeleteAssetFileResponse {
+  success: Boolean!
   error: String
-  clientMutationId: String
 }
 
-input DeleteAssetMutationInput {
+input DeleteAssetInput {
   assetId: String!
-  clientMutationId: String
 }
 
-type DeleteAssetMutationPayload {
-  success: Boolean
+type DeleteAssetResponse {
+  success: Boolean!
   error: String
-  clientMutationId: String
+}
+
+input DeleteCommentInput {
+  commentId: String!
+}
+
+type DeleteCommentResponse {
+  success: Boolean!
+  error: String
+  deletedCommentId: String
 }
 
 type FileType {
@@ -118,86 +156,109 @@ input FileUploadInput {
   filename: String!
   contentType: String!
   size: Int!
-  isPrimary: Boolean = false
+  isPrimary: Boolean! = false
   purpose: String!
 }
 
-input GenerateAssetUploadUrlsMutationInput {
+input GenerateAssetUploadUrlsInput {
   title: String!
-  description: String
-  format: String
+  description: String = null
+  format: String = null
   assetType: String!
-  polyCount: Int
-  resolution: String
-  category: String
-  tags: [String]
-  files: [FileUploadInput]!
+  polyCount: Int = null
+  resolution: String = null
+  category: String = null
+  tags: [String!] = null
+  files: [FileUploadInput!]!
   previewImage: FileUploadInput!
-  clientMutationId: String
 }
 
-type GenerateAssetUploadUrlsMutationPayload {
+type GenerateAssetUploadUrlsResponse {
   assetId: String
-  uploadUrls: [String]
-  fileKeys: [String]
+  uploadUrls: [String!]
+  fileKeys: [String!]
   error: String
   previewUploadUrl: String
   previewFileKey: String
-  clientMutationId: String
 }
 
 """
-Allows use of a JSON String for input / output from the GraphQL schema.
-
-Use of this type is *not recommended* as you lose the benefits of having a defined, static
-schema (one of the key benefits of GraphQL).
+The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
 """
-scalar JSONString
+scalar JSON
 
 type Mutation {
-  generateAssetUploadUrls(input: GenerateAssetUploadUrlsMutationInput!): GenerateAssetUploadUrlsMutationPayload
-  completeAssetUpload(input: CompleteAssetUploadMutationInput!): CompleteAssetUploadMutationPayload
-  publishAsset(input: PublishAssetMutationInput!): PublishAssetMutationPayload
-  deleteAssetFile(input: DeleteAssetFileMutationInput!): DeleteAssetFileMutationPayload
-  deleteAsset(input: DeleteAssetMutationInput!): DeleteAssetMutationPayload
-  analyzeAsset(input: AnalyzeAssetMutationInput!): AnalyzeAssetMutationPayload
-  recordAssetEvent(input: RecordAssetEventMutationInput!): RecordAssetEventMutationPayload
+  generateAssetUploadUrls(input: GenerateAssetUploadUrlsInput!): GenerateAssetUploadUrlsResponse!
+  completeAssetUpload(input: CompleteAssetUploadInput!): CompleteAssetUploadResponse!
+  publishAsset(input: PublishAssetInput!): PublishAssetResponse!
+  deleteAssetFile(input: DeleteAssetFileInput!): DeleteAssetFileResponse!
+  analyzeAsset(input: AnalyzeAssetInput!): AnalyzeAssetResponse!
+  recordAssetEvent(input: RecordAssetEventInput!): RecordAssetEventResponse!
+  deleteAsset(input: DeleteAssetInput!): DeleteAssetResponse!
+  createComment(input: CreateCommentInput!): CreateCommentResponse!
+  updateComment(input: UpdateCommentInput!): UpdateCommentResponse!
+  deleteComment(input: DeleteCommentInput!): DeleteCommentResponse!
+  reportComment(input: ReportCommentInput!): ReportCommentResponse!
 }
 
-input PublishAssetMutationInput {
+type PageInfoType {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+input PublishAssetInput {
   assetId: String!
-  price: Float
-  clientMutationId: String
+  price: Float = null
 }
 
-type PublishAssetMutationPayload {
+type PublishAssetResponse {
   asset: AssetType
-  success: Boolean
+  success: Boolean!
   error: String
-  clientMutationId: String
 }
 
 type Query {
+  assetComments(assetId: String!, first: Int! = 10, after: String = null): CommentConnection!
   asset(assetId: String!): AssetType
-  allAssets: [AssetType]
-  myAssets: [AssetType]
-  marketplaceAssets: [AssetType]
-  assetAnalytics(assetId: String!): AssetAnalyticsType
-  assetMetrics(assetId: String!, startDate: String, endDate: String): [AssetMetricsType]
-  assetsByType(assetType: String!): [AssetType]
+  allAssets: [AssetType!]!
+  myAssets: [AssetType!]!
+  marketplaceAssets: [AssetType!]!
+  assetAnalytics(assetId: String!): AssetAnalyticsType!
+  assetMetrics(assetId: String!, startDate: String = null, endDate: String = null): [AssetMetricsType!]!
+  assetsByType(assetType: String!): [AssetType!]!
+  currentUser: String
 }
 
-input RecordAssetEventMutationInput {
+input RecordAssetEventInput {
   assetId: String!
   eventType: String!
-  userId: String
-  metadata: JSONString
-  clientMutationId: String
+  userId: String = null
+  metadata: JSON = null
 }
 
-type RecordAssetEventMutationPayload {
-  success: Boolean
+type RecordAssetEventResponse {
+  success: Boolean!
   error: String
-  clientMutationId: String
+}
+
+input ReportCommentInput {
+  commentId: String!
+  reason: String = null
+}
+
+type ReportCommentResponse {
+  success: Boolean!
+  error: String
+}
+
+input UpdateCommentInput {
+  commentId: String!
+  content: String!
+}
+
+type UpdateCommentResponse {
+  success: Boolean!
+  error: String
+  comment: CommentType
 }
 

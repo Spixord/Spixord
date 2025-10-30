@@ -12,7 +12,7 @@ from graphql import GraphQLError
 import boto3.dynamodb.conditions
 import base64
 from typing import List, Optional, AsyncGenerator, Any
-from .middleware import login_required
+from backend_shared import login_required_gql
 from .utils.obj_analyzer import OBJAnalyzer
 import json
 from channels.layers import get_channel_layer
@@ -558,7 +558,7 @@ def resolve_asset_comments(
 class Mutation:
 
     @strawberry.mutation
-    @login_required
+    @login_required_gql
     def generate_asset_upload_urls(
         self, info: Info, input: GenerateAssetUploadUrlsInput
     ) -> GenerateAssetUploadUrlsResponse:
@@ -710,7 +710,7 @@ class Mutation:
         )
 
     @strawberry.mutation
-    @login_required
+    @login_required_gql
     def complete_asset_upload(
         self, info: Info, input: CompleteAssetUploadInput
     ) -> CompleteAssetUploadResponse:
@@ -782,7 +782,7 @@ class Mutation:
             )
 
     @strawberry.mutation
-    @login_required
+    @login_required_gql
     def publish_asset(
         self, info: Info, input: PublishAssetInput
     ) -> PublishAssetResponse:
@@ -851,7 +851,7 @@ class Mutation:
             )
 
     @strawberry.mutation
-    @login_required
+    @login_required_gql
     def delete_asset_file(
         self, info: Info, input: DeleteAssetFileInput
     ) -> DeleteAssetFileResponse:
@@ -913,7 +913,7 @@ class Mutation:
         return DeleteAssetFileResponse(success=True)
 
     @strawberry.mutation
-    @login_required
+    @login_required_gql
     def analyze_asset(
         self, info: Info, input: AnalyzeAssetInput
     ) -> AnalyzeAssetResponse:
@@ -980,7 +980,7 @@ class Mutation:
         )
 
     @strawberry.mutation
-    @login_required
+    @login_required_gql
     def record_asset_event(
         self, info: Info, input: RecordAssetEventInput
     ) -> RecordAssetEventResponse:
@@ -1009,7 +1009,7 @@ class Mutation:
             return RecordAssetEventResponse(success=False, error=str(e))
 
     @strawberry.mutation
-    @login_required
+    @login_required_gql
     def delete_asset(self, info: Info, input: DeleteAssetInput) -> DeleteAssetResponse:
         user = info.context.user
         if not user or not user.is_authenticated:
@@ -1092,7 +1092,7 @@ class Mutation:
         return DeleteAssetResponse(success=True)
 
     @strawberry.mutation
-    @login_required
+    @login_required_gql
     def create_comment(
         self, info: Info, input: CreateCommentInput
     ) -> CreateCommentResponse:
@@ -1185,7 +1185,7 @@ class Mutation:
 
     # Fixed update_comment mutation
     @strawberry.mutation
-    @login_required
+    @login_required_gql
     def update_comment(
         self, info: Info, input: UpdateCommentInput
     ) -> UpdateCommentResponse:
@@ -1262,7 +1262,7 @@ class Mutation:
 
     # Delete comment mutation is fine, but make sure broadcast is called correctly
     @strawberry.mutation
-    @login_required
+    @login_required_gql
     def delete_comment(
         self, info: Info, input: DeleteCommentInput
     ) -> DeleteCommentResponse:
@@ -1307,7 +1307,7 @@ class Mutation:
         return DeleteCommentResponse(success=True, deleted_comment_id=input.comment_id)
 
     @strawberry.mutation
-    @login_required
+    @login_required_gql
     def report_comment(
         self, info: Info, input: ReportCommentInput
     ) -> ReportCommentResponse:
@@ -1374,7 +1374,7 @@ class Query:
         return [AssetType.from_dynamo_item(i) for i in items]
 
     @strawberry.field
-    @login_required
+    @login_required_gql
     def my_assets(self, info: Info) -> List[AssetType]:
         user = info.context.user
         if not user or not user.is_authenticated:
@@ -1406,7 +1406,7 @@ class Query:
         return [AssetType.from_dynamo_item(i) for i in items]
 
     @strawberry.field
-    @login_required
+    @login_required_gql
     def asset_analytics(self, info: Info, asset_id: str) -> AssetAnalyticsType:
         user = info.context.user
 
@@ -1462,7 +1462,7 @@ class Query:
             raise GraphQLError(f"Failed to fetch analytics: {str(e)}")
 
     @strawberry.field
-    @login_required
+    @login_required_gql
     def asset_metrics(
         self,
         info: Info,

@@ -195,7 +195,7 @@ const AssetDetailScreen: React.FC = () => {
     useEffect(() => {
         if (!id) return;
 
-        const wsUrl = `ws://localhost:8003/ws/comments/${id}/`;
+        const wsUrl = `ws://localhost:8000/ws/comments/${id}/`;
         const ws = new WebSocket(wsUrl);
 
         ws.onopen = () => {
