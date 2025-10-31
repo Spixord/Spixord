@@ -7,7 +7,7 @@ on:
       - 'backend/auth/**'
       - 'frontend/**'
       - 'nginx/**'
-      - 'environments/**'
+      - 'terraform/environments/**'
       - '.github/workflows/deploy-prod.yml'
   workflow_dispatch:
 
