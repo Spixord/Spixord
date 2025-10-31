@@ -23,7 +23,7 @@ module "s3_frontend" {
   app_name               = local.app_name
   environment            = local.environment
   bucket_name            = "${local.app_name}-frontend"
-  enable_versioning      = true
+  enable_versioning      = false
   block_public           = true
   server_side_encryption = "aws:kms"
   kms_key_id             = var.kms_key_id
@@ -45,7 +45,7 @@ module "s3_assets" {
   app_name               = local.app_name
   environment            = local.environment
   bucket_name            = "${local.app_name}-assets"
-  enable_versioning      = true
+  enable_versioning      = false
   block_public           = true
   server_side_encryption = "aws:kms"
   kms_key_id             = var.kms_key_id
