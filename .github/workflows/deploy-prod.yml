@@ -233,6 +233,14 @@ jobs:
             -backend-config="encrypt=true" \
             -backend-config="dynamodb_table=${{ secrets.TF_LOCK_TABLE }}"
 
+      - name: Import existing S3 buckets
+        working-directory: terraform/environments/prod
+        run: |
+          set -euo pipefail
+          terraform import -auto-approve module.s3_frontend.aws_s3_bucket.main spixord-prod-frontend || true
+          terraform import -auto-approve module.s3_assets.aws_s3_bucket.main spixord-prod-assets || true
+        continue-on-error: true
+
       - name: Download tfplan artifact
         uses: actions/download-artifact@v4
         with:
@@ -267,7 +275,7 @@ jobs:
             echo "infra-output.json missing; cannot update secret"
             exit 0
           fi
-
+          
           # preferred: get secret ARN/name from terraform outputs
           SECRETS_ARN=$(jq -r '.secrets_arn.value // .secret_arn.value // empty' "$INFRA" 2>/dev/null || echo "")
           if [ -z "$SECRETS_ARN" ]; then
@@ -281,24 +289,24 @@ jobs:
               SECRETS_ARN=$(aws secretsmanager list-secrets --region "${AWS_REGION}" --query "SecretList[?Name=='${NAME}'].ARN | [0]" --output text 2>/dev/null || true)
             fi
           fi
-
+          
           if [ -z "$SECRETS_ARN" ] || [ "$SECRETS_ARN" = "null" ]; then
             echo "Secrets Manager ARN/name not found in outputs or tfvars; skipping update"
             exit 0
           fi
-
+          
           DB_EP=$(jq -r '.db_endpoint.value // .db_address.value // empty' "$INFRA" 2>/dev/null || echo "")
           if [ -z "$DB_EP" ] || [ "$DB_EP" = "null" ]; then
             echo "db_endpoint not found in terraform output; skipping secret update"
             exit 0
           fi
-
+          
           echo "Merging db_endpoint into Secrets Manager secret: ${SECRETS_ARN}"
           CUR=$(aws secretsmanager get-secret-value --secret-id "${SECRETS_ARN}" --region "${AWS_REGION}" --query SecretString --output text || echo "{}")
           # Ensure CUR is valid JSON
           if [ -z "$CUR" ] || [ "$CUR" = "None" ]; then CUR="{}"; fi
           UPDATED=$(echo "${CUR}" | jq --arg db "${DB_EP}" '. + {db_endpoint:$db, postgres_host:$db}')
-          aws secretsmanager put-secret-value --secret-id "${SECRETS_ARN}" --secret-string "$UPDATED" --region "${AWS_REGION}"
+          aws secretsmanager put-secret-value --secret-id "${SECRETS_ARN}" --secret-string "$UPDATED" --region "${AWS_REGION}}"
           echo "Secrets Manager updated with db_endpoint"
 
   cloudfront-invalidate:
