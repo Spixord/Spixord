@@ -174,7 +174,6 @@ jobs:
       - name: Terraform Plan
         working-directory: terraform/environments/prod
         run: |
-          set -euo pipefail
           terraform plan \
             -var="aws_region=${{ env.AWS_REGION }}" \
             -var="kms_key_arn=${{ secrets.KMS_KEY_ARN }}" \
@@ -188,6 +187,7 @@ jobs:
             -var="s3_compose_key=${{ secrets.COMPOSE_KEY }}" \
             -var="app_name=spixord" \
             -var="environment=prod" \
+            -var="db_multi_az=false" \
             -var="create_root_domain_record=false" \
             -out=tfplan
 

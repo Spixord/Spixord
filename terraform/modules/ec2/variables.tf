@@ -44,11 +44,6 @@ variable "s3_frontend_bucket" {
   description = "S3 bucket for frontend assets"
 }
 
-variable "allowed_ssh_cidr" {
-  type        = string
-  description = "CIDR block allowed for SSH"
-}
-
 variable "certificate_arn" {
   type        = string
   description = "ACM certificate ARN"

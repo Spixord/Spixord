@@ -85,7 +85,6 @@ module "ec2" {
 
   vpc_id           = module.vpc.vpc_id
   public_subnets   = module.vpc.public_subnets
-  allowed_ssh_cidr = var.allowed_ssh_cidr
 
   domain_name         = var.domain_name
   docker_registry_url = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com"

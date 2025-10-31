@@ -33,11 +33,6 @@ variable "vpc_cidr_block" {
   default     = "10.10.0.0/16"
 }
 
-variable "allowed_ssh_cidr" {
-  type        = string
-  description = "CIDR block allowed for SSH (restrict in production)"
-}
-
 variable "db_allocated_storage" {
   type        = number
   description = "Database allocated storage in GB"
