@@ -53,7 +53,7 @@ module "s3_assets" {
   cors_rules = [
     {
       allowed_headers = ["*"]
-      allowed_methods = ["GET", "HEAD", "OPTIONS"]
+      allowed_methods = ["GET", "HEAD"]
       allowed_origins = ["https://${var.domain_name}", "https://www.${var.domain_name}"]
       expose_headers  = ["ETag", "x-amz-version-id"]
     }
