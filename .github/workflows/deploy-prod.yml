@@ -233,14 +233,6 @@ jobs:
             -backend-config="encrypt=true" \
             -backend-config="dynamodb_table=${{ secrets.TF_LOCK_TABLE }}"
 
-      - name: Import existing S3 buckets
-        working-directory: terraform/environments/prod
-        run: |
-          set -euo pipefail
-          terraform import -config=. -input=false module.s3_frontend.aws_s3_bucket.main spixord-prod-frontend || true
-          terraform import -config=. -input=false module.s3_assets.aws_s3_bucket.main spixord-prod-assets || true
-        continue-on-error: false
-
       - name: Download tfplan artifact
         uses: actions/download-artifact@v4
         with:
@@ -250,7 +242,7 @@ jobs:
       - name: Terraform Apply
         working-directory: terraform/environments/prod
         run: |
-          terraform apply -auto-approve tfplan
+          TF_LOG=DEBUG terraform apply -auto-approve tfplan
           echo "API endpoint: https://api.${DOMAIN_NAME}"
 
       - name: Terraform Output (JSON)

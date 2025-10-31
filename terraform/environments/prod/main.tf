@@ -20,10 +20,13 @@ module "vpc" {
 # ============================================================================
 module "s3_frontend" {
   source                 = "../../modules/s3"
+  providers = {
+    aws = aws
+  }
   app_name               = local.app_name
   environment            = local.environment
   bucket_name            = "${local.app_name}-frontend"
-  enable_versioning      = false
+  enable_versioning      = true
   block_public           = true
   server_side_encryption = "aws:kms"
   kms_key_id             = var.kms_key_id
@@ -42,10 +45,13 @@ module "s3_frontend" {
 # ============================================================================
 module "s3_assets" {
   source                 = "../../modules/s3"
+  providers = {
+    aws = aws
+  }
   app_name               = local.app_name
   environment            = local.environment
   bucket_name            = "${local.app_name}-assets"
-  enable_versioning      = false
+  enable_versioning      = true
   block_public           = true
   server_side_encryption = "aws:kms"
   kms_key_id             = var.kms_key_id
