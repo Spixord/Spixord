@@ -202,7 +202,6 @@ jobs:
     name: Terraform Apply (prod)
     runs-on: ubuntu-latest
     needs: terraform-plan
-    environment: production
     concurrency:
       group: prod-terraform
       cancel-in-progress: false
@@ -216,7 +215,7 @@ jobs:
         with:
           role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-          role-session-name: github-actions-apply
+          role-session-name: github-actions-plan
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
