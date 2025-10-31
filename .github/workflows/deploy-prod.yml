@@ -237,9 +237,9 @@ jobs:
         working-directory: terraform/environments/prod
         run: |
           set -euo pipefail
-          terraform import -auto-approve module.s3_frontend.aws_s3_bucket.main spixord-prod-frontend || true
-          terraform import -auto-approve module.s3_assets.aws_s3_bucket.main spixord-prod-assets || true
-        continue-on-error: true
+          terraform import -config=. -input=false module.s3_frontend.aws_s3_bucket.main spixord-prod-frontend || true
+          terraform import -config=. -input=false module.s3_assets.aws_s3_bucket.main spixord-prod-assets || true
+        continue-on-error: false
 
       - name: Download tfplan artifact
         uses: actions/download-artifact@v4
