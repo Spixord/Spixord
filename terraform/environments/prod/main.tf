@@ -8,69 +8,57 @@ locals {
 # ============================================================================
 # VPC Module - Network infrastructure
 # ============================================================================
-module "vpc" {
-  source      = "../../modules/vpc"
-  app_name    = local.app_name
-  environment = local.environment
-  cidr_block  = var.vpc_cidr_block
-}
+# module "vpc" {
+#   source      = "../../modules/vpc"
+#   app_name    = local.app_name
+#   environment = local.environment
+#   cidr_block  = var.vpc_cidr_block
+# }
 
 # ============================================================================
 # S3 Bucket - Frontend Assets (restricted to CloudFront)
 # ============================================================================
-module "s3_frontend" {
-  source                 = "../../modules/s3"
-  app_name               = local.app_name
-  environment            = local.environment
-  bucket_name            = "${local.app_name}-frontend"
-  enable_versioning      = true
-  block_public           = true
-  server_side_encryption = "aws:kms"
-  kms_key_id             = var.kms_key_id
-
-  cors_rules = [
-    {
-      allowed_headers = ["*"]
-      allowed_methods = ["GET", "HEAD"]
-      allowed_origins = ["https://${var.domain_name}", "https://www.${var.domain_name}"]
-    }
-  ]
-}
-
-# ============================================================================
-# S3 Bucket - Assets CDN
-# ============================================================================
-module "s3_assets" {
-  source                 = "../../modules/s3"
-  app_name               = local.app_name
-  environment            = local.environment
-  bucket_name            = "${local.app_name}-assets"
-  enable_versioning      = true
-  block_public           = true
-  server_side_encryption = "aws:kms"
-  kms_key_id             = var.kms_key_id
-
-  cors_rules = [
-    {
-      allowed_headers = ["*"]
-      allowed_methods = ["GET", "HEAD", "OPTIONS"]
-      allowed_origins = ["https://${var.domain_name}", "https://www.${var.domain_name}"]
-      expose_headers  = ["ETag", "x-amz-version-id"]
-    }
-  ]
-}
-
-module "ecr" {
-  source      = "../../modules/ecr"
-  app_name    = local.app_name
-  environment = local.environment
-  kms_key_id  = var.kms_key_id
-}
-
-# Pass repository URL to EC2 module or CI/CD
-output "ecr_repository_url" {
-  value = module.ecr.repository_url
-}
+# module "s3_frontend" {
+#   source                 = "../../modules/s3"
+#   app_name               = local.app_name
+#   environment            = local.environment
+#   bucket_name            = "${local.app_name}-frontend"
+#   enable_versioning      = true
+#   block_public           = true
+#   server_side_encryption = "aws:kms"
+#   kms_key_id             = var.kms_key_id
+#
+#   cors_rules = [
+#     {
+#       allowed_headers = ["*"]
+#       allowed_methods = ["GET", "HEAD"]
+#       allowed_origins = ["https://${var.domain_name}", "https://www.${var.domain_name}"]
+#     }
+#   ]
+# }
+#
+# # ============================================================================
+# # S3 Bucket - Assets CDN
+# # ============================================================================
+# module "s3_assets" {
+#   source                 = "../../modules/s3"
+#   app_name               = local.app_name
+#   environment            = local.environment
+#   bucket_name            = "${local.app_name}-assets"
+#   enable_versioning      = true
+#   block_public           = true
+#   server_side_encryption = "aws:kms"
+#   kms_key_id             = var.kms_key_id
+#
+#   cors_rules = [
+#     {
+#       allowed_headers = ["*"]
+#       allowed_methods = ["GET", "HEAD", "OPTIONS"]
+#       allowed_origins = ["https://${var.domain_name}", "https://www.${var.domain_name}"]
+#       expose_headers  = ["ETag", "x-amz-version-id"]
+#     }
+#   ]
+# }
 
 # ============================================================================
 # EC2 + ALB Module
