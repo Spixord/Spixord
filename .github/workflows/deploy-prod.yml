@@ -153,7 +153,7 @@ jobs:
           terraform_version: 1.5.0
 
       - name: Terraform Init
-        working-directory: ./environments/prod
+        working-directory: terraform/environments/prod
         run: |
           set -euo pipefail
           terraform init \
@@ -164,15 +164,15 @@ jobs:
             -backend-config="dynamodb_table=${{ secrets.TF_LOCK_TABLE }}"
 
       - name: Terraform Format Check
-        working-directory: ./environments/prod
+        working-directory: terraform/environments/prod
         run: terraform fmt -check -recursive
 
       - name: Terraform Validate
-        working-directory: ./environments/prod
+        working-directory: terraform/environments/prod
         run: terraform validate
 
       - name: Terraform Plan
-        working-directory: ./environments/prod
+        working-directory: terraform/environments/prod
         run: |
           set -euo pipefail
           terraform plan \
@@ -195,7 +195,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: tfplan-prod
-          path: ./environments/prod/tfplan
+          path: terraform/environments/prod/tfplan
           retention-days: 1
 
   terraform-apply:
@@ -224,7 +224,7 @@ jobs:
           terraform_version: 1.5.0
 
       - name: Terraform Init
-        working-directory: ./environments/prod
+        working-directory: terraform/environments/prod
         run: |
           set -euo pipefail
           terraform init \
@@ -238,27 +238,27 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: tfplan-prod
-          path: ./environments/prod/
+          path: terraform/environments/prod
 
       - name: Terraform Apply
-        working-directory: ./environments/prod
+        working-directory: terraform/environments/prod
         run: |
           terraform apply -auto-approve tfplan
           echo "API endpoint: https://api.${DOMAIN_NAME}"
 
       - name: Terraform Output (JSON)
-        working-directory: ./environments/prod
+        working-directory: terraform/environments/prod
         run: terraform output -json > infra-output.json
 
       - name: Upload infra output artifact
         uses: actions/upload-artifact@v4
         with:
           name: infra-output-prod
-          path: ./environments/prod/infra-output.json
+          path: terraform/environments/prod/infra-output.json
           retention-days: 30
 
       - name: Update Secrets Manager with RDS endpoint (merge)
-        working-directory: ./environments/prod
+        working-directory: terraform/environments/prod
         env:
           AWS_REGION: ${{ env.AWS_REGION }}
         run: |
