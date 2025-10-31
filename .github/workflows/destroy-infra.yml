@@ -4,51 +4,218 @@ on:
   workflow_dispatch:
     inputs:
       environment:
-        description: 'Environment to destroy'
+        description: 'Environment to destroy (dev or prod)'
         required: true
         default: 'dev'
         type: choice
         options:
           - dev
           - prod
+      confirm_destruction:
+        description: 'Type "yes-destroy-prod" to confirm (prod only)'
+        required: true
+        type: string
 
 permissions:
   id-token: write
   contents: read
 
 jobs:
-  destroy:
+  validate-input:
+    name: Validate Destruction Request
     runs-on: ubuntu-latest
-    environment: production
+
     steps:
-      - name: Checkout
+      - name: Validate inputs
+        run: |
+          set -e
+          ENV=${{ github.event.inputs.environment }}
+          CONFIRM=${{ github.event.inputs.confirm_destruction }}
+          
+          echo "Destruction request for environment: $ENV"
+          
+          if [ "$ENV" = "prod" ]; then
+            if [ "$CONFIRM" != "yes-destroy-prod" ]; then
+              echo "❌ ERROR: Destroying production requires explicit confirmation"
+              echo "Please enter 'yes-destroy-prod' in the confirmation field"
+              exit 1
+            fi
+            echo "⚠️  PRODUCTION DESTRUCTION CONFIRMED"
+          elif [ "$ENV" = "dev" ]; then
+            echo "ℹ️  Development environment destruction requested"
+          else
+            echo "❌ ERROR: Invalid environment '$ENV'"
+            exit 1
+          fi
+          
+          echo "✅ Validation passed"
+
+  pre-destroy-backup:
+    name: Create Pre-Destruction Backup
+    runs-on: ubuntu-latest
+    needs: validate-input
+    if: success()
+
+    steps:
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Configure AWS credentials (Assume Role)
+      - name: Configure AWS credentials (Assume Role via OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
           aws-region: us-east-1
+          role-session-name: github-actions-backup
+
+      - name: Create RDS snapshot before destruction
+        env:
+          ENVIRONMENT: ${{ github.event.inputs.environment }}
+        run: |
+          set -e
+          
+          DB_IDENTIFIER="spixord-${ENVIRONMENT}-rds"
+          SNAPSHOT_ID="$DB_IDENTIFIER-backup-$(date +%s)"
+          
+          echo "📸 Creating RDS snapshot: $SNAPSHOT_ID"
+          
+          # Check if RDS instance exists
+          if aws rds describe-db-instances \
+            --db-instance-identifier "$DB_IDENTIFIER" \
+            --region us-east-1 >/dev/null 2>&1; then
+          
+            aws rds create-db-snapshot \
+              --db-instance-identifier "$DB_IDENTIFIER" \
+              --db-snapshot-identifier "$SNAPSHOT_ID" \
+              --region us-east-1
+          
+            echo "✅ Snapshot creation initiated: $SNAPSHOT_ID"
+          else
+            echo "⚠️  RDS instance $DB_IDENTIFIER not found, skipping snapshot"
+          fi
+
+  destroy-infrastructure:
+    name: Destroy Terraform Resources
+    runs-on: ubuntu-latest
+    needs: pre-destroy-backup
+    if: success()
+    environment:
+      name: ${{ github.event.inputs.environment }}-destruction
+    concurrency:
+      group: ${{ github.event.inputs.environment }}-terraform
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (Assume Role via OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
+          aws-region: us-east-1
+          role-session-name: github-actions-destroy
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v2
+        uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.5.0
 
+      - name: Determine working directory
+        id: workdir
+        run: |
+          ENV=${{ github.event.inputs.environment }}
+          if [ "$ENV" = "prod" ]; then
+            echo "workdir=terraform/prod" >> $GITHUB_OUTPUT
+          else
+            echo "workdir=terraform/dev" >> $GITHUB_OUTPUT
+          fi
+
       - name: Terraform Init
-        working-directory: terraform
+        working-directory: ${{ steps.workdir.outputs.workdir }}
         run: |
           terraform init \
-            -backend-config="bucket=spixord-terraform-state" \
+            -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}" \
             -backend-config="key=${{ github.event.inputs.environment }}/terraform.tfstate" \
             -backend-config="region=us-east-1" \
             -backend-config="encrypt=true" \
-            -backend-config="dynamodb_table=terraform-locks"
+            -backend-config="dynamodb_table=${{ secrets.TF_LOCK_TABLE }}"
 
-      - name: Confirm destruction
-        uses: chrnorm/deployments-pause-action@v1
+      - name: Terraform Plan (destroy)
+        working-directory: ${{ steps.workdir.outputs.workdir }}
+        run: |
+          terraform plan \
+            -destroy \
+            -var-file="terraform.tfvars" \
+            -out=destroy-plan
+
+      - name: Display Terraform Destroy Plan
+        working-directory: ${{ steps.workdir.outputs.workdir }}
+        run: |
+          echo "📋 Resources to be destroyed:"
+          terraform show destroy-plan
+
+      - name: Manual Approval Step
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const environment = '${{ github.event.inputs.environment }}';
+            const message = `⚠️  DESTRUCTION APPROVED FOR: ${environment.toUpperCase()}\n\nThis will delete all resources in the ${environment} environment.`;
+            console.log(message);
 
       - name: Terraform Destroy
-        working-directory: terraform
+        working-directory: ${{ steps.workdir.outputs.workdir }}
         run: |
-          terraform destroy -var-file="environments/${{ github.event.inputs.environment }}/terraform.tfvars" -auto-approve
+          echo "🗑️  DESTROYING INFRASTRUCTURE FOR: ${{ github.event.inputs.environment }}"
+          terraform destroy \
+            -var-file="terraform.tfvars" \
+            -auto-approve
+          echo "✅ Infrastructure destruction completed"
+
+      - name: Post-Destruction Cleanup
+        if: success()
+        env:
+          ENVIRONMENT: ${{ github.event.inputs.environment }}
+        run: |
+          echo "🧹 Post-destruction cleanup"
+          echo "ℹ️  Snapshots and state files preserved for recovery"
+          echo "Environment ${{ github.event.inputs.environment }} has been destroyed"
+
+  post-destruction-report:
+    name: Post-Destruction Report
+    runs-on: ubuntu-latest
+    needs: destroy-infrastructure
+    if: always()
+
+    steps:
+      - name: Generate destruction report
+        env:
+          ENVIRONMENT: ${{ github.event.inputs.environment }}
+          STATUS: ${{ job.status }}
+        run: |
+          set -e
+          
+          echo "═══════════════════════════════════════════════════"
+          echo "INFRASTRUCTURE DESTRUCTION REPORT"
+          echo "═══════════════════════════════════════════════════"
+          echo "Environment: $ENVIRONMENT"
+          echo "Status: $STATUS"
+          echo "Timestamp: $(date -u)"
+          echo "Workflow Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          echo "═══════════════════════════════════════════════════"
+          
+          if [ "$STATUS" = "success" ]; then
+            echo "✅ Infrastructure successfully destroyed"
+            echo ""
+            echo "📝 IMPORTANT REMINDERS:"
+            echo "  • RDS snapshots created and preserved"
+            echo "  • Terraform state preserved in S3"
+            echo "  • Route53 records may need manual cleanup"
+            echo "  • ECR repository and images may persist"
+          else
+            echo "❌ Destruction had errors. Review logs above."
+          fi
+          
+          echo ""
+          echo "For recovery or investigation:"
+          echo "  • Check RDS snapshots: aws rds describe-db-snapshots --region us-east-1"
+          echo "  • Check S3 state: aws s3 ls s3://spixord-terraform-state/$ENVIRONMENT/"

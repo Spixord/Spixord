@@ -25,6 +25,7 @@ pyjwt = "^2.10.1"
 channels = {extras = ["daphne"], version = "^4.3.1"}
 channels-redis = "^4.3.0"
 django-redis = "^6.0.0"
+django-anymail = "^13.1"
 
 
 [tool.poetry.group.dev.dependencies]

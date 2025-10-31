@@ -7,7 +7,7 @@ on:
       - 'backend/auth/**'
       - 'frontend/**'
       - 'nginx/**'
-      - 'terraform/**'
+      - 'environments/**'
       - '.github/workflows/deploy-prod.yml'
   workflow_dispatch:
 
@@ -19,113 +19,338 @@ permissions:
   id-token: write
   contents: read
 
+########################################################################
+# Required repo secrets (create in Settings -> Secrets):
+# - GH_ACTIONS_ASSUME_ROLE_ARN       (OIDC role in prod account)
+# - TF_STATE_BUCKET                 (S3 bucket for terraform state)
+# - TF_LOCK_TABLE                   (DynamoDB table for terraform locks)
+# - COMPOSE_BUCKET                  (S3 bucket where compose will be uploaded)
+# - COMPOSE_KEY                     (S3 key/path e.g. compose/docker-compose.prod.yaml)
+# - DOMAIN_NAME                     (spixord.com)
+# Optional: you may store sensitive override values as secrets; terraform will read environments/prod/terraform.tfvars if committed.
+########################################################################
+
 jobs:
   build-and-push:
-    name: Build and Push to ECR
     runs-on: ubuntu-latest
     outputs:
-      image_tag: ${{ steps.meta.outputs.tags }}
-
+      image_tag: ${{ steps.push.outputs.image_tag }}
+      image_uri: ${{ steps.push.outputs.image_uri }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Configure AWS credentials (Assume Role)
+      - name: Configure AWS credentials (Assume Role via OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-build
 
       - name: Login to Amazon ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
-      - name: Build, tag, and push image to Amazon ECR
-        id: meta
+      - name: Ensure ECR repository exists
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          set -euo pipefail
+          if aws ecr describe-repositories --repository-names "${IMAGE_NAME}" --region "${{ env.AWS_REGION }}" >/dev/null 2>&1; then
+            echo "ECR repo exists"
+          else
+            aws ecr create-repository --repository-name "${IMAGE_NAME}" --image-scanning-configuration scanOnPush=true --region "${{ env.AWS_REGION }}"
+          fi
+
+      - name: Build image
+        id: build
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
-          docker build -f backend/auth/Dockerfile -t $ECR_REGISTRY/${IMAGE_NAME}:$IMAGE_TAG ./backend/auth
-          docker push $ECR_REGISTRY/${IMAGE_NAME}:$IMAGE_TAG
-          docker tag $ECR_REGISTRY/${IMAGE_NAME}:$IMAGE_TAG $ECR_REGISTRY/${IMAGE_NAME}:latest
-          docker push $ECR_REGISTRY/${IMAGE_NAME}:latest
-          echo "tags=$ECR_REGISTRY/${IMAGE_NAME}:$IMAGE_TAG" >> $GITHUB_OUTPUT
+          set -euo pipefail
+          docker build -f backend/auth/Dockerfile -t $ECR_REGISTRY/${IMAGE_NAME}:${IMAGE_TAG} ./backend/auth
+          docker tag $ECR_REGISTRY/${IMAGE_NAME}:${IMAGE_TAG} $ECR_REGISTRY/${IMAGE_NAME}:latest
 
-  terraform-deploy:
-    name: Terraform apply (prod)
+      - name: Push image
+        id: push
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          docker push $ECR_REGISTRY/${IMAGE_NAME}:${IMAGE_TAG}
+          docker push $ECR_REGISTRY/${IMAGE_NAME}:latest
+          echo "image_tag=${IMAGE_TAG}" >> $GITHUB_OUTPUT
+          echo "image_uri=${ECR_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}" >> $GITHUB_OUTPUT
+
+  upload-compose:
+    name: Upload docker-compose to S3
     runs-on: ubuntu-latest
     needs: build-and-push
-    environment: production
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Configure AWS credentials (Assume Role)
+      - name: Configure AWS credentials (Assume Role via OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-compose
+
+      - name: Locate compose file in repo
+        id: locate_compose
+        run: |
+          set -euo pipefail
+          CANDIDATES=(
+            "./docker-compose.prod.yaml"
+            "./docker-config/docker-compose.prod.yaml"
+            "./compose/docker-compose.prod.yaml"
+            "./docker/docker-compose.prod.yaml"
+            "./backend/auth/docker-compose.prod.yaml"
+          )
+          FOUND=""
+          for p in "${CANDIDATES[@]}"; do
+            if [ -f "$p" ]; then
+              FOUND="$p"
+              break
+            fi
+          done
+          if [ -z "$FOUND" ]; then
+            echo "No docker-compose.prod.yaml found in repo paths. Exiting."
+            exit 1
+          fi
+          echo "compose_path=$FOUND" >> $GITHUB_OUTPUT
+
+      - name: Upload compose to S3
+        env:
+          COMPOSE_BUCKET: ${{ secrets.COMPOSE_BUCKET }}
+          COMPOSE_KEY: ${{ secrets.COMPOSE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${COMPOSE_BUCKET:-}" ] || [ -z "${COMPOSE_KEY:-}" ]; then
+            echo "COMPOSE_BUCKET or COMPOSE_KEY missing in secrets"
+            exit 1
+          fi
+          aws s3 cp "${{ steps.locate_compose.outputs.compose_path }}" "s3://${COMPOSE_BUCKET}/${COMPOSE_KEY}" --region "${{ env.AWS_REGION }}"
+
+  terraform-plan:
+    name: Terraform Plan (prod)
+    runs-on: ubuntu-latest
+    needs: upload-compose
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (Assume Role via OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-plan
 
       - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v2
+        uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.5.0
 
       - name: Terraform Init
-        working-directory: terraform
+        working-directory: ./environments/prod
         run: |
+          set -euo pipefail
           terraform init \
-            -backend-config="bucket=spixord-terraform-state" \
-            -backend-config="key=prod/terraform.tfstate" \
+            -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}" \
+            -backend-config="key=${{ secrets.TF_STATE_BUCKET_KEY }}" \
             -backend-config="region=${{ env.AWS_REGION }}" \
             -backend-config="encrypt=true" \
-            -backend-config="dynamodb_table=terraform-locks"
+            -backend-config="dynamodb_table=${{ secrets.TF_LOCK_TABLE }}"
 
-      - name: Terraform Format & Validate
-        working-directory: terraform
-        run: |
-          terraform fmt -check
-          terraform validate
+      - name: Terraform Format Check
+        working-directory: ./environments/prod
+        run: terraform fmt -check -recursive
+
+      - name: Terraform Validate
+        working-directory: ./environments/prod
+        run: terraform validate
 
       - name: Terraform Plan
-        working-directory: terraform
+        working-directory: ./environments/prod
         run: |
-          terraform plan -var-file="environments/prod/terraform.tfvars" -out=tfplan
+          set -euo pipefail
+          terraform plan \
+            -var="aws_region=${{ env.AWS_REGION }}" \
+            -var="kms_key_arn=${{ secrets.KMS_KEY_ARN }}" \
+            -var="kms_key_id=${{ secrets.KMS_KEY_ID }}" \
+            -var="acm_certificate_arn=${{ secrets.ACM_CERTIFICATE_ARN }}" \
+            -var="secrets_manager_arn=${{ secrets.SECRETS_MANAGER_ARN }}" \
+            -var="secrets_manager_name=${{ secrets.SECRETS_MANAGER_NAME }}" \
+            -var="mgmt_route53_role_arn=${{ secrets.MGMT_ROUTE53_ROLE_ARN }}" \
+            -var="domain_name=${{ secrets.DOMAIN_NAME }}" \
+            -var="s3_compose_bucket=${{ secrets.COMPOSE_BUCKET }}" \
+            -var="s3_compose_key=${{ secrets.COMPOSE_KEY }}" \
+            -var="app_name=spixord" \
+            -var="environment=prod" \
+            -var="create_root_domain_record=false" \
+            -out=tfplan
 
-      - name: Request manual approval for prod
-        uses: chrnorm/deployments-pause-action@v1
+      - name: Upload tfplan artifact
+        uses: actions/upload-artifact@v4
         with:
-          timeout_minutes: 120
-        if: github.ref == 'refs/heads/main'
+          name: tfplan-prod
+          path: ./environments/prod/tfplan
+          retention-days: 1
 
-      - name: Terraform Apply
-        working-directory: terraform
-        run: |
-          terraform apply -auto-approve tfplan
-
-      - name: Terraform Output
-        working-directory: terraform
-        run: terraform output -json > infra-output.json
-
-  invalidate-cloudfront:
-    name: CloudFront Invalidate
+  terraform-apply:
+    name: Terraform Apply (prod)
     runs-on: ubuntu-latest
-    needs: terraform-deploy
+    needs: terraform-plan
+    environment:
+      name: production
+      url: https://api.${{ secrets.DOMAIN_NAME }}
+    concurrency:
+      group: prod-terraform
+      cancel-in-progress: false
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Configure AWS credentials (Assume Role)
+      - name: Configure AWS credentials (Assume Role via OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-apply
 
-      - name: Invalidate CloudFront (if exists)
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.5.0
+
+      - name: Terraform Init
+        working-directory: ./environments/prod
         run: |
-          DIST_ID=$(jq -r '.cloudfront_distribution_id.value // empty' terraform/infra-output.json 2>/dev/null || true)
-          if [ -n "$DIST_ID" ]; then
-            aws cloudfront create-invalidation --distribution-id $DIST_ID --paths "/*"
+          set -euo pipefail
+          terraform init \
+            -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}" \
+            -backend-config="key=prod/terraform.tfstate" \
+            -backend-config="region=${{ env.AWS_REGION }}" \
+            -backend-config="encrypt=true" \
+            -backend-config="dynamodb_table=${{ secrets.TF_LOCK_TABLE }}"
+
+      - name: Download tfplan artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: tfplan-prod
+          path: ./environments/prod/
+
+      - name: Terraform Apply
+        working-directory: ./environments/prod
+        run: |
+          set -euo pipefail
+          terraform apply -auto-approve tfplan
+
+      - name: Terraform Output (JSON)
+        working-directory: ./environments/prod
+        run: terraform output -json > infra-output.json
+
+      - name: Upload infra output artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: infra-output-prod
+          path: ./environments/prod/infra-output.json
+          retention-days: 30
+
+      - name: Update Secrets Manager with RDS endpoint (merge)
+        working-directory: ./environments/prod
+        env:
+          AWS_REGION: ${{ env.AWS_REGION }}
+        run: |
+          set -euo pipefail
+          INFRA="./infra-output.json"
+          if [ ! -f "$INFRA" ]; then
+            echo "infra-output.json missing; cannot update secret"
+            exit 0
           fi
+
+          # preferred: get secret ARN/name from terraform outputs
+          SECRETS_ARN=$(jq -r '.secrets_arn.value // .secret_arn.value // empty' "$INFRA" 2>/dev/null || echo "")
+          if [ -z "$SECRETS_ARN" ]; then
+            # fallback: parse terraform.tfvars for secrets_manager_arn or secrets_manager_name
+            TFV=terraform.tfvars
+            if grep -q "secrets_manager_arn" "$TFV" 2>/dev/null; then
+              SECRETS_ARN=$(grep '^secrets_manager_arn' "$TFV" | sed -E 's/^[^=]*=[[:space:]]*"?([^"]+)"?/\1/' | tr -d '[:space:]')
+            elif grep -q "secrets_manager_name" "$TFV" 2>/dev/null; then
+              NAME=$(grep '^secrets_manager_name' "$TFV" | sed -E 's/^[^=]*=[[:space:]]*"?([^"]+)"?/\1/' | tr -d '[:space:]')
+              # attempt to resolve name->arn
+              SECRETS_ARN=$(aws secretsmanager list-secrets --region "${AWS_REGION}" --query "SecretList[?Name=='${NAME}'].ARN | [0]" --output text 2>/dev/null || true)
+            fi
+          fi
+
+          if [ -z "$SECRETS_ARN" ] || [ "$SECRETS_ARN" = "null" ]; then
+            echo "Secrets Manager ARN/name not found in outputs or tfvars; skipping update"
+            exit 0
+          fi
+
+          DB_EP=$(jq -r '.db_endpoint.value // .db_address.value // empty' "$INFRA" 2>/dev/null || echo "")
+          if [ -z "$DB_EP" ] || [ "$DB_EP" = "null" ]; then
+            echo "db_endpoint not found in terraform output; skipping secret update"
+            exit 0
+          fi
+
+          echo "Merging db_endpoint into Secrets Manager secret: ${SECRETS_ARN}"
+          CUR=$(aws secretsmanager get-secret-value --secret-id "${SECRETS_ARN}" --region "${AWS_REGION}" --query SecretString --output text || echo "{}")
+          # Ensure CUR is valid JSON
+          if [ -z "$CUR" ] || [ "$CUR" = "None" ]; then CUR="{}"; fi
+          UPDATED=$(echo "${CUR}" | jq --arg db "${DB_EP}" '. + {db_endpoint:$db, postgres_host:$db}')
+          aws secretsmanager put-secret-value --secret-id "${SECRETS_ARN}" --secret-string "$UPDATED" --region "${AWS_REGION}"
+          echo "Secrets Manager updated with db_endpoint"
+
+  cloudfront-invalidate:
+    name: CloudFront Invalidate (optional)
+    runs-on: ubuntu-latest
+    needs: terraform-apply
+    if: success()
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-cf
+
+      - name: Download infra-output
+        uses: actions/download-artifact@v4
+        with:
+          name: infra-output-prod
+          path: ./artifact/
+
+      - name: Invalidate CloudFront if distribution exists
+        run: |
+          set -euo pipefail
+          INFRA="./artifact/infra-output.json"
+          if [ ! -f "$INFRA" ]; then exit 0; fi
+          DIST_ID=$(jq -r '(.distribution_id.value // .cloudfront_distribution_id.value // empty)' "$INFRA" 2>/dev/null || echo "")
+          if [ -z "$DIST_ID" ]; then echo "No CloudFront distro found; skip"; exit 0; fi
+          aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/*" --region "${{ env.AWS_REGION }}"
+
+  post-deploy-check:
+    name: Post-deploy Health Check
+    runs-on: ubuntu-latest
+    needs: terraform-apply
+    if: success()
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: infra-output-prod
+          path: ./artifact/
+
+      - name: ALB Health Check
+        run: |
+          set -euo pipefail
+          INFRA="./artifact/infra-output.json"
+          ALB=$(jq -r '.alb_dns_name.value // empty' "$INFRA" 2>/dev/null || echo "")
+          if [ -z "$ALB" ]; then echo "No ALB DNS in infra; skipping"; exit 0; fi
+          for i in $(seq 1 30); do
+            if curl -fsS "http://$ALB/health" >/dev/null 2>&1; then
+              echo "Health OK"; exit 0
+            fi
+            sleep 10
+          done
+          echo "Health check failed"; exit 1

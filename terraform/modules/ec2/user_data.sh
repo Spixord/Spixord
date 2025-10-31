@@ -1,99 +1,123 @@
 #!/bin/bash
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+LOG=/var/log/user-data.log
+exec > >(tee -a "$LOG") 2>&1
 
-# Basic updates and tools
-apt-get update
-apt-get install -y unzip jq curl apt-transport-https ca-certificates gnupg lsb-release software-properties-common
+# Terraform template variables (these are replaced by templatefile)
+aws_region="${aws_region}"
+app_name="${app_name}"
+environment="${environment}"
+secrets_name="${secrets_name}"
+domain_name="${domain_name}"
+docker_registry_url="${docker_registry_url}"
+s3_frontend_bucket="${s3_frontend_bucket}"
+s3_compose_bucket="${s3_compose_bucket}"
+s3_compose_key="${s3_compose_key}"
 
-# Install Docker & docker-compose plugin
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --dearmor -o /usr/share/keyrings/docker-archive-keyring.gpg
-echo "deb [arch=amd64 signed-by=/usr/share/keyrings/docker-archive-keyring.gpg] https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" > /etc/apt/sources.list.d/docker.list
-apt-get update
-apt-get install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+echo "$(date -u) starting user-data for $${app_name}-$${environment}"
 
-# Install AWS CLI v2
-curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "/tmp/awscliv2.zip"
-unzip -q /tmp/awscliv2.zip -d /tmp
-/tmp/aws/install -i /usr/local/aws-cli -b /usr/local/bin || true
+# ---------- prerequisites ----------
+apt-get update -qq
+apt-get install -y -qq jq unzip curl apt-transport-https ca-certificates gnupg lsb-release awscli || true
 
-# Create app dir
-mkdir -p /app /var/www/frontend /etc/nginx/ssl
-
-# Fetch secrets from Secrets Manager
-SECRETS_JSON=$(aws secretsmanager get-secret-value \
-  --secret-id ${app_name}-${environment}-secrets \
-  --region ${region} \
-  --query SecretString --output text)
-
-echo "${SECRETS_JSON}" > /tmp/secrets.json
-
-export AUTH_DJANGO_SECRET_KEY=$(jq -r '.auth_django_secret_key' /tmp/secrets.json)
-export POSTGRES_PASSWORD=$(jq -r '.db_password' /tmp/secrets.json)
-
-# Sync frontend static from S3 (if provided)
-if [ -n "${s3_frontend_bucket}" ]; then
-  aws s3 sync s3://${s3_frontend_bucket} /var/www/frontend --region ${region} || true
+# install docker and compose plugin if missing
+if ! command -v docker >/dev/null 2>&1; then
+  apt-get install -y -qq docker.io
+fi
+if ! docker compose version >/dev/null 2>&1; then
+  apt-get install -y -qq docker-compose-plugin || true
 fi
 
-# Create docker-compose file (production)
-cat > /app/docker-compose.prod.yaml <<'EOF'
-version: '3.8'
-services:
-  auth:
-    image: ${docker_registry_url}:latest
-    container_name: auth
-    ports:
-      - "127.0.0.1:8000:8000"
-    environment:
-      - DJANGO_ENV=production
-      - DJANGO_SETTINGS_MODULE=auth.settings.prod
-      - DEBUG=False
-      - ALLOWED_HOSTS=${domain_name},www.${domain_name},auth.${domain_name}
-      - AUTH_DJANGO_SECRET_KEY=${AUTH_DJANGO_SECRET_KEY}
-      - POSTGRES_DB=spixord_prod
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
-      - POSTGRES_HOST=${db_endpoint}
-      - POSTGRES_PORT=5432
-    restart: always
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 60s
-    networks:
-      - app-network
+# create runtime dirs
+mkdir -p /run/"$${app_name}" /app /var/www/frontend /app/nginx/conf.d /app/ssl
+chmod 700 /run/"$${app_name}"
 
-  nginx:
-    image: nginx:alpine
-    container_name: nginx-reverse-proxy
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - /var/www/frontend:/var/www/frontend:ro
-      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-      - ./nginx/conf.d/default.prod.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./ssl:/etc/nginx/ssl:ro
-    depends_on:
-      - auth
-    restart: always
-    networks:
-      - app-network
+# ---------- fetch secrets ----------
+echo "$(date -u) fetching secrets $${secrets_name}"
+secret_json=$(aws secretsmanager get-secret-value \
+  --secret-id "$${secrets_name}" \
+  --region "$${aws_region}" \
+  --query SecretString \
+  --output text) || {
+  echo "$(date -u) ERROR: cannot read secrets $${secrets_name}"
+  exit 1
+}
 
-networks:
-  app-network:
-    driver: bridge
-EOF
+# create .env lines: KEY=VALUE with \n preserved as literal \\n
+echo "$${secret_json}" | jq -r 'to_entries | map("\(.key)=\(.value | gsub("\n"; "\\\\n"))") | .[]' > /run/"$${app_name}"/.env
+chmod 600 /run/"$${app_name}"/.env
+echo "$(date -u) wrote /run/$${app_name}/.env"
 
-# Login to ECR (if image present) and start services
-if aws ecr describe-repositories --repository-names "${app_name}-${environment}" --region ${region} >/dev/null 2>&1; then
-  aws ecr get-login-password --region ${region} | docker login --username AWS --password-stdin ${docker_registry_url}
+# write JWT PEM files if present
+jwt_priv=$(echo "$${secret_json}" | jq -r '.JWT_PRIVATE_KEY // empty')
+jwt_pub=$(echo "$${secret_json}" | jq -r '.JWT_PUBLIC_KEY // empty')
+
+if [ -n "$${jwt_priv}" ]; then
+  printf '%b\n' "$${jwt_priv}" > /run/"$${app_name}"/jwt_private.pem
+  chmod 600 /run/"$${app_name}"/jwt_private.pem
+  echo "$(date -u) jwt_private.pem written"
 fi
 
-docker compose -f /app/docker-compose.prod.yaml up -d --remove-orphans
+if [ -n "$${jwt_pub}" ]; then
+  printf '%b\n' "$${jwt_pub}" > /run/"$${app_name}"/jwt_public.pem
+  chmod 644 /run/"$${app_name}"/jwt_public.pem
+  echo "$(date -u) jwt_public.pem written"
+fi
 
-rm -f /tmp/secrets.json
-echo "user-data complete"
+# ---------- sync frontend ----------
+if [ -n "$${s3_frontend_bucket}" ]; then
+  if aws s3 ls "s3://$${s3_frontend_bucket}" --region "$${aws_region}" >/dev/null 2>&1; then
+    echo "$(date -u) syncing frontend from s3://$${s3_frontend_bucket}"
+    aws s3 sync "s3://$${s3_frontend_bucket}" /var/www/frontend \
+      --region "$${aws_region}" \
+      --delete || echo "$(date -u) warning: s3 sync failed"
+  else
+    echo "$(date -u) warning: s3 bucket $${s3_frontend_bucket} not accessible"
+  fi
+fi
+
+# ---------- docker-compose: obtain from S3 ----------
+compose_dest="/app/docker-compose.prod.yaml"
+if [ -n "$${s3_compose_bucket}" ] && [ -n "$${s3_compose_key}" ]; then
+  echo "$(date -u) downloading compose from s3://$${s3_compose_bucket}/$${s3_compose_key}"
+  aws s3 cp "s3://$${s3_compose_bucket}/$${s3_compose_key}" "$${compose_dest}" \
+    --region "$${aws_region}" || {
+    echo "$(date -u) ERROR: failed to download compose file"
+    exit 1
+  }
+else
+  echo "$(date -u) ERROR: s3_compose_bucket and s3_compose_key required"
+  exit 1
+fi
+chmod 644 "$${compose_dest}"
+
+# ---------- ECR login ----------
+if [ -n "$${docker_registry_url}" ]; then
+  registry=$(echo "$${docker_registry_url}" | cut -d'/' -f1)
+  echo "$(date -u) logging into ECR $${registry}"
+  aws ecr get-login-password --region "$${aws_region}" | \
+    docker login --username AWS --password-stdin "$${registry}" || {
+    echo "$(date -u) warning: ecr login failed"
+  }
+fi
+
+# ---------- start containers ----------
+cd /app
+echo "$(date -u) pulling container images from ECR"
+docker compose -f "$${compose_dest}" pull --quiet || {
+  echo "$(date -u) warning: docker compose pull had issues"
+}
+
+echo "$(date -u) starting docker-compose services"
+docker compose -f "$${compose_dest}" up -d --remove-orphans
+
+echo "$(date -u) verifying containers are running"
+if docker compose -f "$${compose_dest}" ps | grep -q "Up"; then
+  echo "$(date -u) ✅ containers started successfully"
+else
+  echo "$(date -u) ⚠️  containers may not have started correctly, check logs"
+  docker compose -f "$${compose_dest}" logs --tail=50
+fi
+
+echo "$(date -u) user-data completed"

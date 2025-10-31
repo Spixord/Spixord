@@ -1,35 +1,50 @@
 from .base import *
 
-# production behaviour
 DEBUG = False
 
-# require secret key
+# enforce key
 SECRET_KEY = os.getenv("AUTH_DJANGO_SECRET_KEY", "")
 if not SECRET_KEY:
-    raise RuntimeError("AUTH_DJANGO_SECRET_KEY must be set in production environment")
+    raise RuntimeError("AUTH_DJANGO_SECRET_KEY must be set in production")
 
 # hosts and security
 ALLOWED_HOSTS = os.getenv(
-    "ALLOWED_HOSTS", "spixord.com,www.spixord.com,api.spixord.com,auth.spixord.com"
+    "ALLOWED_HOSTS",
+    "",
 ).split(",")
+
 CSRF_TRUSTED_ORIGINS = os.getenv(
     "CSRF_TRUSTED_ORIGINS",
-    "https://spixord.com,https://www.spixord.com,https://api.spixord.com",
+    "",
 ).split(",")
+
 CORS_ALLOWED_ORIGINS = os.getenv(
     "CORS_ALLOWED_ORIGINS",
-    "https://spixord.com,https://www.spixord.com,https://api.spixord.com",
+    "",
 ).split(",")
 
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 JWT_COOKIE_SECURE = True
-
 SECURE_SSL_REDIRECT = True
-SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "63072000"))  # 2 years
+SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "63072000"))
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 
-# DB, Redis, Celery are read from env (already configured in base via env)
-# Logging level higher in prod
+# override base.py key-loading logic
+JWT_PRIVATE_KEY = os.getenv("JWT_PRIVATE_KEY", "").strip()
+JWT_PUBLIC_KEY = os.getenv("JWT_PUBLIC_KEY", "").strip()
+
+if not JWT_PRIVATE_KEY or not JWT_PUBLIC_KEY:
+    raise RuntimeError("JWT_PRIVATE_KEY and JWT_PUBLIC_KEY must be set in production")
+
+GRAPHQL_JWT.update(
+    {
+        "JWT_PRIVATE_KEY": JWT_PRIVATE_KEY,
+        "JWT_PUBLIC_KEY": JWT_PUBLIC_KEY,
+        "JWT_ALGORITHM": os.getenv("JWT_ALGORITHM", "RS256"),
+        "JWT_ISSUER": os.getenv("JWT_ISSUER", "https://auth.spixord.com"),
+    }
+)
+
 LOGGING["root"]["level"] = "WARNING"
