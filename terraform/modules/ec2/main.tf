@@ -10,12 +10,12 @@ data "aws_ami" "ubuntu" {
 data "aws_caller_identity" "current" {}
 
 # ============================================================================
-# Security Group
+# Security Groups
 # ============================================================================
 
 resource "aws_security_group" "ec2_sg" {
   name        = "${var.app_name}-ec2-sg"
-  description = "EC2 instances - allow HTTP/HTTPS and SSH"
+  description = "EC2 instances - allow HTTP/HTTPS and SSH (Instance Connect)"
   vpc_id      = var.vpc_id
 
   ingress {
@@ -34,6 +34,7 @@ resource "aws_security_group" "ec2_sg" {
     description = "HTTPS from internet"
   }
 
+  # SSH port remains open here. Use a restricted CIDR in production.
   ingress {
     from_port   = 22
     to_port     = 22
@@ -52,8 +53,31 @@ resource "aws_security_group" "ec2_sg" {
   tags = { Name = "${var.app_name}-ec2-sg" }
 }
 
+resource "aws_security_group" "rds_sg" {
+  name        = "${var.app_name}-rds-sg"
+  description = "RDS PostgreSQL - allow only from EC2"
+  vpc_id      = var.vpc_id
+
+  ingress {
+    from_port       = 5432
+    to_port         = 5432
+    protocol        = "tcp"
+    security_groups = [aws_security_group.ec2_sg.id]
+    description     = "PostgreSQL from EC2"
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = { Name = "${var.app_name}-rds-sg" }
+}
+
 # ============================================================================
-# IAM Role for EC2 with Instance Connect
+# IAM Role for EC2
 # ============================================================================
 
 resource "aws_iam_role" "ec2_role" {
@@ -71,7 +95,6 @@ resource "aws_iam_role" "ec2_role" {
   tags = { Name = "${var.app_name}-ec2-role" }
 }
 
-# Attach custom policy (ECR, S3, CloudWatch, etc.)
 resource "aws_iam_policy" "ec2_policy" {
   name_prefix = "${var.app_name}-ec2-policy-"
 
@@ -142,12 +165,12 @@ resource "aws_iam_policy" "ec2_policy" {
   })
 }
 
-# Attach both custom policy and EC2 Instance Connect managed policy
 resource "aws_iam_role_policy_attachment" "ec2_policy_attach" {
   role       = aws_iam_role.ec2_role.name
   policy_arn = aws_iam_policy.ec2_policy.arn
 }
 
+# Attach the managed Instance Connect policy so SendSSHPublicKey is allowed
 resource "aws_iam_role_policy_attachment" "instance_connect_attach" {
   role       = aws_iam_role.ec2_role.name
   policy_arn = "arn:aws:iam::aws:policy/AmazonEC2InstanceConnect"
@@ -159,7 +182,28 @@ resource "aws_iam_instance_profile" "ec2_profile" {
 }
 
 # ============================================================================
-# EC2 Instance (no key_name)
+# Pre-user-data fragment to install/ensure ec2-instance-connect on Ubuntu
+# ============================================================================
+locals {
+  # Installs ec2-instance-connect if not present and restarts ssh
+  ec2_instance_connect_boot = <<-EOT
+    #!/bin/bash
+    set -e
+
+    if ! command -v ec2-instance-connect >/dev/null 2>&1; then
+      apt-get update -y
+      DEBIAN_FRONTEND=noninteractive apt-get install -y ec2-instance-connect || true
+    fi
+
+    # ensure sshd is running and enabled
+    systemctl enable ssh || true
+    systemctl restart ssh || true
+
+  EOT
+}
+
+# ============================================================================
+# EC2 Instance
 # ============================================================================
 
 resource "aws_instance" "main" {
@@ -178,21 +222,22 @@ resource "aws_instance" "main" {
     kms_key_id            = var.kms_key_arn
   }
 
-  # Instance Connect doesn’t require key_name
-  # key_name omitted
+  # prepend Instance Connect installation to existing user_data
+  user_data_base64 = base64encode(
+    "${local.ec2_instance_connect_boot}\n${templatefile("${path.module}/user_data.sh", {
+      aws_region          = var.aws_region
+      app_name            = var.app_name
+      environment         = var.environment
+      secrets_name        = var.secrets_name
+      domain_name         = var.domain_name
+      docker_registry_url = var.docker_registry_url
+      s3_frontend_bucket  = var.s3_frontend_bucket
+      s3_compose_bucket   = var.s3_compose_bucket
+      s3_compose_key      = var.s3_compose_key
+    })}"
+  )
 
-  user_data_base64 = base64encode(templatefile("${path.module}/user_data.sh", {
-    aws_region          = var.aws_region
-    app_name            = var.app_name
-    environment         = var.environment
-    secrets_name        = var.secrets_name
-    domain_name         = var.domain_name
-    docker_registry_url = var.docker_registry_url
-    s3_frontend_bucket  = var.s3_frontend_bucket
-    s3_compose_bucket   = var.s3_compose_bucket
-    s3_compose_key      = var.s3_compose_key
-  }))
-
+  # No key_name. Instance Connect will be used for SSH.
   monitoring = true
 
   tags = { Name = "${var.app_name}-${var.environment}-instance" }
@@ -204,7 +249,7 @@ resource "aws_instance" "main" {
 }
 
 # ============================================================================
-# CloudWatch Alarm
+# CloudWatch Monitoring
 # ============================================================================
 
 resource "aws_cloudwatch_metric_alarm" "ec2_cpu_high" {
@@ -216,7 +261,8 @@ resource "aws_cloudwatch_metric_alarm" "ec2_cpu_high" {
   period              = 120
   statistic           = "Average"
   threshold           = 80
-  dimensions          = { InstanceId = aws_instance.main.id }
+
+  dimensions = { InstanceId = aws_instance.main.id }
 
   tags = { Name = "${var.app_name}-cpu-alarm" }
 }
