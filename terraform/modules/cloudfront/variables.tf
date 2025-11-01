@@ -28,3 +28,21 @@ variable "create_cdn_record" {
   description = "Whether to create cdn.domain Route53 record"
   default     = false
 }
+
+variable "api_origin_domain_name" {
+  type        = string
+  description = "Optional: API origin domain name (EC2 public DNS or IP). If empty, API distribution is not created."
+  default     = ""
+}
+
+variable "api_origin_protocol" {
+  type        = string
+  description = "Protocol CloudFront uses to contact API origin: 'http' or 'https'"
+  default     = "http"
+}
+
+variable "create_api_cdn" {
+  type        = bool
+  description = "Whether to create a CloudFront distribution that fronts the API origin"
+  default     = false
+}

@@ -84,3 +84,55 @@ resource "aws_s3_bucket_policy" "cloudfront_oai_policy" {
     ]
   })
 }
+
+resource "aws_cloudfront_distribution" "api" {
+  count   = var.create_api_cdn ? 1 : 0
+  enabled = true
+  comment = "${var.domain_name} API via CloudFront"
+
+  origin {
+    domain_name = var.api_origin_domain_name
+    origin_id   = "apiOrigin"
+
+    custom_origin_config {
+      http_port              = 80
+      https_port             = 443
+      origin_protocol_policy = var.api_origin_protocol == "https" ? "https-only" : "http-only"
+      origin_ssl_protocols   = ["TLSv1.2"]
+    }
+  }
+
+  default_cache_behavior {
+    target_origin_id       = "apiOrigin"
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET","HEAD","OPTIONS","PUT","POST","PATCH","DELETE"]
+    cached_methods         = ["GET","HEAD"]
+    compress               = true
+
+    forwarded_values {
+      query_string = true
+      cookies { forward = "all" }
+      headers = ["Host", "Authorization", "Origin", "User-Agent", "Accept"]
+    }
+
+    min_ttl     = 0
+    default_ttl = 0
+    max_ttl     = 0
+  }
+
+  restrictions {
+    geo_restriction { restriction_type = "none" }
+  }
+
+  viewer_certificate {
+    acm_certificate_arn      = var.acm_certificate_arn
+    ssl_support_method       = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2021"
+  }
+
+  tags = {
+    Name = "${var.domain_name}-api-cdn"
+  }
+
+  depends_on = [aws_cloudfront_origin_access_identity.s3_oai] # harmless if OAI exists
+}

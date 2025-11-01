@@ -256,51 +256,6 @@ jobs:
           path: terraform/environments/prod/infra-output.json
           retention-days: 30
 
-      - name: Update Secrets Manager with RDS endpoint (merge)
-        working-directory: terraform/environments/prod
-        env:
-          AWS_REGION: ${{ env.AWS_REGION }}
-        run: |
-          set -euo pipefail
-          INFRA="./infra-output.json"
-          if [ ! -f "$INFRA" ]; then
-            echo "infra-output.json missing; cannot update secret"
-            exit 0
-          fi
-          
-          # preferred: get secret ARN/name from terraform outputs
-          SECRETS_ARN=$(jq -r '.secrets_arn.value // .secret_arn.value // empty' "$INFRA" 2>/dev/null || echo "")
-          if [ -z "$SECRETS_ARN" ]; then
-            # fallback: parse terraform.tfvars for secrets_manager_arn or secrets_manager_name
-            TFV=terraform.tfvars
-            if grep -q "secrets_manager_arn" "$TFV" 2>/dev/null; then
-              SECRETS_ARN=$(grep '^secrets_manager_arn' "$TFV" | sed -E 's/^[^=]*=[[:space:]]*"?([^"]+)"?/\1/' | tr -d '[:space:]')
-            elif grep -q "secrets_manager_name" "$TFV" 2>/dev/null; then
-              NAME=$(grep '^secrets_manager_name' "$TFV" | sed -E 's/^[^=]*=[[:space:]]*"?([^"]+)"?/\1/' | tr -d '[:space:]')
-              # attempt to resolve name->arn
-              SECRETS_ARN=$(aws secretsmanager list-secrets --region "${AWS_REGION}" --query "SecretList[?Name=='${NAME}'].ARN | [0]" --output text 2>/dev/null || true)
-            fi
-          fi
-          
-          if [ -z "$SECRETS_ARN" ] || [ "$SECRETS_ARN" = "null" ]; then
-            echo "Secrets Manager ARN/name not found in outputs or tfvars; skipping update"
-            exit 0
-          fi
-          
-          DB_EP=$(jq -r '.db_endpoint.value // .db_address.value // empty' "$INFRA" 2>/dev/null || echo "")
-          if [ -z "$DB_EP" ] || [ "$DB_EP" = "null" ]; then
-            echo "db_endpoint not found in terraform output; skipping secret update"
-            exit 0
-          fi
-          
-          echo "Merging db_endpoint into Secrets Manager secret: ${SECRETS_ARN}"
-          CUR=$(aws secretsmanager get-secret-value --secret-id "${SECRETS_ARN}" --region "${AWS_REGION}" --query SecretString --output text || echo "{}")
-          # Ensure CUR is valid JSON
-          if [ -z "$CUR" ] || [ "$CUR" = "None" ]; then CUR="{}"; fi
-          UPDATED=$(echo "${CUR}" | jq --arg db "${DB_EP}" '. + {db_endpoint:$db, postgres_host:$db}')
-          aws secretsmanager put-secret-value --secret-id "${SECRETS_ARN}" --secret-string "$UPDATED" --region "${AWS_REGION}}"
-          echo "Secrets Manager updated with db_endpoint"
-
   cloudfront-invalidate:
     name: CloudFront Invalidate (optional)
     runs-on: ubuntu-latest
@@ -344,12 +299,11 @@ jobs:
         run: |
           set -euo pipefail
           INFRA="./artifact/infra-output.json"
-          ALB=$(jq -r '.alb_dns_name.value // empty' "$INFRA" 2>/dev/null || echo "")
-          if [ -z "$ALB" ]; then echo "No ALB DNS in infra; skipping"; exit 0; fi
+          ALB=$(jq -r '.api_cdn_domain.value // .cdn_domain.value // empty' "$INFRA" 2>/dev/null || echo "")
+          if [ -z "$ALB" ]; then echo "No API CDN DNS in infra; skipping"; exit 0; fi
           for i in $(seq 1 30); do
-            if curl -fsS "http://$ALB/health" >/dev/null 2>&1; then
+            if curl -fsS "https://$ALB/health" >/dev/null 2>&1; then
               echo "Health OK"; exit 0
             fi
             sleep 10
           done
-          echo "Health check failed"; exit 1

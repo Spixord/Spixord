@@ -13,19 +13,9 @@ output "instance_public_ip" {
   description = "EC2 public IP"
 }
 
-output "alb_dns_name" {
-  value       = aws_lb.main.dns_name
-  description = "ALB DNS name"
-}
-
-output "alb_arn" {
-  value       = aws_lb.main.arn
-  description = "ALB ARN"
-}
-
-output "target_group_arn" {
-  value       = aws_lb_target_group.main.arn
-  description = "Target group ARN"
+output "instance_public_dns" {
+  value       = aws_instance.main.public_dns
+  description = "EC2 public DNS"
 }
 
 output "ec2_sg_id" {

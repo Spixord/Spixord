@@ -61,7 +61,7 @@ module "s3_assets" {
 }
 
 # ============================================================================
-# EC2 + ALB Module
+# EC2 Module
 # ============================================================================
 module "ec2" {
   source = "../../modules/ec2"
@@ -121,7 +121,12 @@ module "cloudfront" {
   acm_certificate_arn     = var.acm_certificate_arn
   create_cdn_record       = false
 
-  depends_on = [module.s3_assets]
+  # NEW: API CloudFront
+  create_api_cdn          = true
+  api_origin_domain_name  = module.ec2.instance_public_dns
+  api_origin_protocol     = "http"
+
+  depends_on = [module.s3_assets, module.ec2]
 }
 
 # ============================================================================
@@ -154,21 +159,21 @@ data "aws_route53_zone" "main" {
   name = var.domain_name
 }
 
-# API endpoint -> ALB
+# API endpoint -> Cloudfront
 resource "aws_route53_record" "api" {
   provider = aws.mgmt_dns
-  zone_id = data.aws_route53_zone.main.zone_id
-  name    = "api.${var.domain_name}"
-  type    = "A"
+  zone_id  = data.aws_route53_zone.main.zone_id
+  name     = "api.${var.domain_name}"
+  type     = "A"
 
   alias {
-    name                   = module.ec2.alb_dns_name
-    zone_id                = "Z35SXDOTRQ7X7K" # ALB zone for us-east-1
-    evaluate_target_health = true
+    name                   = module.cloudfront.api_domain_name
+    zone_id                = module.cloudfront.api_hosted_zone_id
+    evaluate_target_health = false
   }
 }
 
-# Optional: Create root domain record pointing to ALB
+# Optional: Create root domain record pointing to Cloudfront
 resource "aws_route53_record" "root" {
   provider = aws.mgmt_dns
   count   = var.create_root_domain_record ? 1 : 0
@@ -177,9 +182,9 @@ resource "aws_route53_record" "root" {
   type    = "A"
 
   alias {
-    name                   = module.ec2.alb_dns_name
-    zone_id                = "Z35SXDOTRQ7X7K"
-    evaluate_target_health = true
+    name                   = module.cloudfront.domain_name
+    zone_id                = module.cloudfront.hosted_zone_id
+    evaluate_target_health = false
   }
 }
 
