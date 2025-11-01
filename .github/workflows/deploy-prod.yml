@@ -244,7 +244,7 @@ jobs:
       - name: Terraform Apply
         working-directory: terraform/environments/prod
         run: |
-          TF_LOG=DEBUG terraform apply -auto-approve tfplan
+          terraform apply -auto-approve tfplan
           echo "API endpoint: https://api.${DOMAIN_NAME}"
 
       - name: Terraform Output (JSON)

@@ -173,7 +173,7 @@ resource "aws_iam_role_policy_attachment" "ec2_policy_attach" {
 # Attach the managed Instance Connect policy so SendSSHPublicKey is allowed
 resource "aws_iam_role_policy_attachment" "instance_connect_attach" {
   role       = aws_iam_role.ec2_role.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonEC2InstanceConnect"
+  policy_arn = "arn:aws:iam::aws:policy/EC2InstanceConnect"
 }
 
 resource "aws_iam_instance_profile" "ec2_profile" {
