@@ -44,12 +44,6 @@ variable "s3_frontend_bucket" {
   description = "S3 bucket for frontend assets"
 }
 
-variable "certificate_arn" {
-  type        = string
-  description = "ACM certificate ARN"
-  default     = null
-}
-
 variable "kms_key_arn" {
   type        = string
   description = "KMS key ARN for encryption"

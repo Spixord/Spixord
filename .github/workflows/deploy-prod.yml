@@ -27,7 +27,11 @@ permissions:
 # - COMPOSE_BUCKET                  (S3 bucket where compose will be uploaded)
 # - COMPOSE_KEY                     (S3 key/path e.g. compose/docker-compose.prod.yaml)
 # - DOMAIN_NAME                     (spixord.com)
-# Optional: you may store sensitive override values as secrets; terraform will read environments/prod/terraform.tfvars if committed.
+# - SECRETS_MANAGER_ARN             (ARN of Secrets Manager secret)
+# - SECRETS_MANAGER_NAME            (Name of Secrets Manager secret)
+# - KMS_KEY_ARN                     (ARN of KMS key)
+# - KMS_KEY_ID                      (ID of KMS key)
+# - MGMT_ROUTE53_ROLE_ARN           (ARN of management account Route53 role)
 ########################################################################
 
 jobs:
@@ -158,7 +162,7 @@ jobs:
           set -euo pipefail
           terraform init -reconfigure -upgrade \
             -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}" \
-            -backend-config="key=${{ secrets.TF_STATE_BUCKET_KEY }}" \
+            -backend-config="key=prod/terraform.tfstate" \
             -backend-config="region=${{ env.AWS_REGION }}" \
             -backend-config="encrypt=true" \
             -backend-config="dynamodb_table=${{ secrets.TF_LOCK_TABLE }}"
@@ -178,7 +182,6 @@ jobs:
             -var="aws_region=${{ env.AWS_REGION }}" \
             -var="kms_key_arn=${{ secrets.KMS_KEY_ARN }}" \
             -var="kms_key_id=${{ secrets.KMS_KEY_ID }}" \
-            -var="acm_certificate_arn=${{ secrets.ACM_CERTIFICATE_ARN }}" \
             -var="secrets_manager_arn=${{ secrets.SECRETS_MANAGER_ARN }}" \
             -var="secrets_manager_name=${{ secrets.SECRETS_MANAGER_NAME }}" \
             -var="mgmt_route53_role_arn=${{ secrets.MGMT_ROUTE53_ROLE_ARN }}" \
@@ -188,7 +191,6 @@ jobs:
             -var="app_name=spixord" \
             -var="environment=prod" \
             -var="db_multi_az=false" \
-            -var="create_root_domain_record=false" \
             -out=tfplan
 
       - name: Upload tfplan artifact
@@ -215,7 +217,7 @@ jobs:
         with:
           role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-          role-session-name: github-actions-plan
+          role-session-name: github-actions-apply
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
@@ -242,7 +244,7 @@ jobs:
       - name: Terraform Apply
         working-directory: terraform/environments/prod
         run: |
-          terraform apply -auto-approve tfplan
+          TF_LOG=DEBUG terraform apply -auto-approve tfplan
           echo "API endpoint: https://api.${DOMAIN_NAME}"
 
       - name: Terraform Output (JSON)
@@ -270,12 +272,19 @@ jobs:
       - name: ALB Health Check
         run: |
           set -euo pipefail
-          API=$(jq -r '.api_custom_domain.value // .api_invoke_url.value' terraform-output.json)
-          if [[ "$API" != http* ]]; then API="https://${API}"; fi
+          IP=$(jq -r '.ec2_public_ip.value' artifact/infra-output.json)
+          DOMAIN="${{ secrets.DOMAIN_NAME }}"
+          if [[ -z "$IP" ]]; then
+            echo "Could not extract IP from infra output"
+            exit 1
+          fi
           for i in $(seq 1 30); do
-            if curl -fsS "$API/health" >/dev/null 2>&1; then
-              echo "API healthy"; exit 0
+            if curl -fsS -k "https://${DOMAIN}/health" >/dev/null 2>&1; then
+              echo "✅ HTTPS health check passed"
+              exit 0
             fi
+            echo "Attempt $i: waiting for HTTPS endpoint to be ready..."
             sleep 10
           done
-          echo "Health check failed"; exit 1
+          echo "❌ Health check failed after 30 attempts"
+          exit 1

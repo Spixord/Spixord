@@ -10,12 +10,12 @@ data "aws_ami" "ubuntu" {
 data "aws_caller_identity" "current" {}
 
 # ============================================================================
-# Security Groups
+# Security Group
 # ============================================================================
 
 resource "aws_security_group" "ec2_sg" {
   name        = "${var.app_name}-ec2-sg"
-  description = "EC2 instances - allow traffic from internet for HTTP and SSH"
+  description = "EC2 instances - allow HTTP/HTTPS and SSH"
   vpc_id      = var.vpc_id
 
   ingress {
@@ -26,13 +26,20 @@ resource "aws_security_group" "ec2_sg" {
     description = "HTTP from internet"
   }
 
-  # SSH - tighten this CIDR in production
+  ingress {
+    from_port   = 443
+    to_port     = 443
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+    description = "HTTPS from internet"
+  }
+
   ingress {
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
-    description = "SSH from admin"
+    description = "SSH for EC2 Instance Connect"
   }
 
   egress {
@@ -45,31 +52,8 @@ resource "aws_security_group" "ec2_sg" {
   tags = { Name = "${var.app_name}-ec2-sg" }
 }
 
-resource "aws_security_group" "rds_sg" {
-  name        = "${var.app_name}-rds-sg"
-  description = "RDS PostgreSQL - allow only from EC2"
-  vpc_id      = var.vpc_id
-
-  ingress {
-    from_port       = 5432
-    to_port         = 5432
-    protocol        = "tcp"
-    security_groups = [aws_security_group.ec2_sg.id]
-    description     = "PostgreSQL from EC2"
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = { Name = "${var.app_name}-rds-sg" }
-}
-
 # ============================================================================
-# IAM Role for EC2
+# IAM Role for EC2 with Instance Connect
 # ============================================================================
 
 resource "aws_iam_role" "ec2_role" {
@@ -87,6 +71,7 @@ resource "aws_iam_role" "ec2_role" {
   tags = { Name = "${var.app_name}-ec2-role" }
 }
 
+# Attach custom policy (ECR, S3, CloudWatch, etc.)
 resource "aws_iam_policy" "ec2_policy" {
   name_prefix = "${var.app_name}-ec2-policy-"
 
@@ -157,9 +142,15 @@ resource "aws_iam_policy" "ec2_policy" {
   })
 }
 
+# Attach both custom policy and EC2 Instance Connect managed policy
 resource "aws_iam_role_policy_attachment" "ec2_policy_attach" {
   role       = aws_iam_role.ec2_role.name
   policy_arn = aws_iam_policy.ec2_policy.arn
+}
+
+resource "aws_iam_role_policy_attachment" "instance_connect_attach" {
+  role       = aws_iam_role.ec2_role.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonEC2InstanceConnect"
 }
 
 resource "aws_iam_instance_profile" "ec2_profile" {
@@ -168,7 +159,7 @@ resource "aws_iam_instance_profile" "ec2_profile" {
 }
 
 # ============================================================================
-# EC2 Instance
+# EC2 Instance (no key_name)
 # ============================================================================
 
 resource "aws_instance" "main" {
@@ -187,6 +178,9 @@ resource "aws_instance" "main" {
     kms_key_id            = var.kms_key_arn
   }
 
+  # Instance Connect doesn’t require key_name
+  # key_name omitted
+
   user_data_base64 = base64encode(templatefile("${path.module}/user_data.sh", {
     aws_region          = var.aws_region
     app_name            = var.app_name
@@ -203,11 +197,14 @@ resource "aws_instance" "main" {
 
   tags = { Name = "${var.app_name}-${var.environment}-instance" }
 
-  depends_on = [aws_iam_role_policy_attachment.ec2_policy_attach]
+  depends_on = [
+    aws_iam_role_policy_attachment.ec2_policy_attach,
+    aws_iam_role_policy_attachment.instance_connect_attach
+  ]
 }
 
 # ============================================================================
-# CloudWatch Monitoring
+# CloudWatch Alarm
 # ============================================================================
 
 resource "aws_cloudwatch_metric_alarm" "ec2_cpu_high" {
@@ -219,8 +216,7 @@ resource "aws_cloudwatch_metric_alarm" "ec2_cpu_high" {
   period              = 120
   statistic           = "Average"
   threshold           = 80
-
-  dimensions = { InstanceId = aws_instance.main.id }
+  dimensions          = { InstanceId = aws_instance.main.id }
 
   tags = { Name = "${var.app_name}-cpu-alarm" }
 }

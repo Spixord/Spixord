@@ -69,11 +69,6 @@ variable "kms_key_id" {
   description = "ID of existing KMS key"
 }
 
-variable "acm_certificate_arn" {
-  type        = string
-  description = "ARN of existing ACM certificate (us-east-1)"
-}
-
 variable "secrets_manager_arn" {
   type        = string
   description = "ARN of existing Secrets Manager secret"
@@ -84,20 +79,14 @@ variable "secrets_manager_name" {
   description = "Name of existing Secrets Manager secret"
 }
 
-variable "create_root_domain_record" {
-  type        = bool
-  description = "Whether to create Route53 record for root domain"
-  default     = false
+variable "mgmt_route53_role_arn" {
+  type        = string
+  description = "ARN of the management-account role Terraform will assume to manage Route53"
+  default     = ""
 }
 
 variable "tags" {
   type        = map(string)
   description = "Additional tags for all resources"
   default     = {}
-}
-
-variable "mgmt_route53_role_arn" {
-  type        = string
-  description = "ARN of the management-account role Terraform will assume to manage Route53"
-  default     = ""  # set in tfvars
 }

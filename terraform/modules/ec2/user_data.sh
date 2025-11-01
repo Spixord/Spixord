@@ -4,7 +4,7 @@ export DEBIAN_FRONTEND=noninteractive
 LOG=/var/log/user-data.log
 exec > >(tee -a "$LOG") 2>&1
 
-# Terraform template variables (these are replaced by templatefile)
+# Terraform template variables
 aws_region="${aws_region}"
 app_name="${app_name}"
 environment="${environment}"
@@ -19,7 +19,7 @@ echo "$(date -u) starting user-data for $${app_name}-$${environment}"
 
 # ---------- prerequisites ----------
 apt-get update -qq
-apt-get install -y -qq jq unzip curl apt-transport-https ca-certificates gnupg lsb-release awscli || true
+apt-get install -y -qq jq unzip curl apt-transport-https ca-certificates gnupg lsb-release awscli certbot python3-certbot-nginx || true
 
 # install docker and compose plugin if missing
 if ! command -v docker >/dev/null 2>&1; then
@@ -30,7 +30,7 @@ if ! docker compose version >/dev/null 2>&1; then
 fi
 
 # create runtime dirs
-mkdir -p /run/"$${app_name}" /app /var/www/frontend /app/nginx/conf.d /app/ssl
+mkdir -p /run/"$${app_name}" /app /var/www/frontend /var/www/certbot /app/nginx/conf.d /app/ssl
 chmod 700 /run/"$${app_name}"
 
 # ---------- fetch secrets ----------
@@ -44,7 +44,7 @@ secret_json=$(aws secretsmanager get-secret-value \
   exit 1
 }
 
-# create .env lines: KEY=VALUE with \n preserved as literal \\n
+# create .env lines
 echo "$${secret_json}" | jq -r 'to_entries | map("\(.key)=\(.value | gsub("\n"; "\\\\n"))") | .[]' > /run/"$${app_name}"/.env
 chmod 600 /run/"$${app_name}"/.env
 echo "$(date -u) wrote /run/$${app_name}/.env"
@@ -101,6 +101,25 @@ if [ -n "$${docker_registry_url}" ]; then
     echo "$(date -u) warning: ecr login failed"
   }
 fi
+
+# ---------- certbot setup for Let's Encrypt ----------
+echo "$(date -u) setting up certbot and Let's Encrypt"
+# Note: Copy your pre-generated certs to /etc/letsencrypt/live/api.spixord.com/ manually first time
+# Then certbot will manage renewal
+
+# Create renewal hook for docker restart
+mkdir -p /etc/letsencrypt/renewal-hooks/post
+cat > /etc/letsencrypt/renewal-hooks/post/docker-restart.sh <<'HOOK'
+#!/bin/bash
+cd /app
+docker compose -f docker-compose.prod.yaml exec -T nginx nginx -s reload || true
+HOOK
+chmod +x /etc/letsencrypt/renewal-hooks/post/docker-restart.sh
+
+# Add certbot renewal to crontab
+(crontab -l 2>/dev/null | grep -v "certbot renew"; echo "0 3 * * * /usr/bin/certbot renew --quiet") | crontab -
+
+echo "$(date -u) certbot setup completed"
 
 # ---------- start containers ----------
 cd /app
