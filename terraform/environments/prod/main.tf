@@ -16,7 +16,7 @@ module "vpc" {
 }
 
 # ============================================================================
-# S3 Bucket - Frontend Assets (restricted to CloudFront)
+# S3 Bucket - Frontend Assets (backend will place static files on EC2)
 # ============================================================================
 module "s3_frontend" {
   source                 = "../../modules/s3"
@@ -37,9 +37,9 @@ module "s3_frontend" {
   ]
 }
 
-# # ============================================================================
-# # S3 Bucket - Assets CDN
-# # ============================================================================
+# ============================================================================
+# S3 Bucket - Assets (kept for object storage; no CloudFront)
+# ============================================================================
 module "s3_assets" {
   source                 = "../../modules/s3"
   app_name               = local.app_name
@@ -88,6 +88,59 @@ module "ec2" {
   depends_on = [module.vpc, module.s3_frontend]
 }
 
+# -----------------------
+# API Gateway (HTTP API) - HTTPS termination here
+# -----------------------
+
+resource "aws_apigatewayv2_api" "http_api" {
+  name          = "${local.app_name}-http-api"
+  protocol_type = "HTTP"
+  tags = { Name = "${local.app_name}-http-api" }
+}
+
+# Integration: proxy to EC2 public DNS (nginx)
+resource "aws_apigatewayv2_integration" "http_integration" {
+  api_id                 = aws_apigatewayv2_api.http_api.id
+  integration_type       = "HTTP_PROXY"
+  integration_uri        = "http://${module.ec2.instance_public_dns}"
+  integration_method     = "ANY"
+  payload_format_version = "1.0"
+
+  depends_on = [module.ec2]
+}
+
+resource "aws_apigatewayv2_route" "default" {
+  api_id    = aws_apigatewayv2_api.http_api.id
+  route_key = "$default"
+  target    = "integrations/${aws_apigatewayv2_integration.http_integration.id}"
+}
+
+resource "aws_apigatewayv2_stage" "default" {
+  api_id      = aws_apigatewayv2_api.http_api.id
+  name        = "$default"
+  auto_deploy = true
+  tags = { Name = "${local.app_name}-http-api-stage" }
+}
+
+# Regional custom domain for API (uses ACM cert in us-east-1)
+resource "aws_apigatewayv2_domain_name" "api_domain" {
+  domain_name = "api.${var.domain_name}"
+
+  domain_name_configuration {
+    certificate_arn = var.acm_certificate_arn
+    endpoint_type   = "REGIONAL"
+    security_policy = "TLS_1_2"
+  }
+
+  tags = { Name = "${local.app_name}-api-domain" }
+}
+
+resource "aws_apigatewayv2_api_mapping" "api_map" {
+  api_id      = aws_apigatewayv2_api.http_api.id
+  domain_name = aws_apigatewayv2_domain_name.api_domain.domain_name
+  stage       = aws_apigatewayv2_stage.default.name
+}
+
 # ============================================================================
 # RDS Database Module
 # ============================================================================
@@ -105,35 +158,11 @@ module "db" {
   vpc_security_group_ids = [module.ec2.rds_sg_id]
 
   depends_on = [module.ec2, module.vpc]
-
-}
-
-# ============================================================================
-# CloudFront Distribution (S3 assets)
-# ============================================================================
-module "cloudfront" {
-  source = "../../modules/cloudfront"
-
-  environment             = local.environment
-  domain_name             = var.domain_name
-  s3_bucket_id            = module.s3_assets.bucket_id
-  s3_bucket_regional_name = module.s3_assets.bucket_regional_domain_name
-  acm_certificate_arn     = var.acm_certificate_arn
-  create_cdn_record       = false
-
-  # NEW: API CloudFront
-  create_api_cdn          = true
-  api_origin_domain_name  = module.ec2.instance_public_dns
-  api_origin_protocol     = "http"
-
-  depends_on = [module.s3_assets, module.ec2]
 }
 
 # ============================================================================
 # Data sources for existing resources
 # ============================================================================
-
-# Fetch existing secret version (contains DB password)
 data "aws_secretsmanager_secret" "main" {
   arn = var.secrets_manager_arn
 }
@@ -142,7 +171,6 @@ data "aws_secretsmanager_secret_version" "main" {
   secret_id = data.aws_secretsmanager_secret.main.id
 }
 
-# Extract DB password from secret JSON
 data "aws_secretsmanager_secret_version" "db_password" {
   secret_id = data.aws_secretsmanager_secret.main.id
 }
@@ -156,10 +184,11 @@ locals {
 # ============================================================================
 data "aws_route53_zone" "main" {
   provider = aws.mgmt_dns
-  name = var.domain_name
+  name     = var.domain_name
 }
 
-# API endpoint -> Cloudfront
+# API record -> API Gateway regional custom domain
+# API endpoint -> API Gateway custom domain
 resource "aws_route53_record" "api" {
   provider = aws.mgmt_dns
   zone_id  = data.aws_route53_zone.main.zone_id
@@ -167,37 +196,20 @@ resource "aws_route53_record" "api" {
   type     = "A"
 
   alias {
-    name                   = module.cloudfront.api_domain_name
-    zone_id                = module.cloudfront.api_hosted_zone_id
+    name                   = aws_apigatewayv2_domain_name.api_domain.domain_name_configuration[0].target_domain_name
+    zone_id                = aws_apigatewayv2_domain_name.api_domain.domain_name_configuration[0].hosted_zone_id
     evaluate_target_health = false
   }
 }
 
-# Optional: Create root domain record pointing to Cloudfront
+# Optional: root domain -> point to EC2 public IP (if requested)
 resource "aws_route53_record" "root" {
   provider = aws.mgmt_dns
-  count   = var.create_root_domain_record ? 1 : 0
-  zone_id = data.aws_route53_zone.main.zone_id
-  name    = var.domain_name
-  type    = "A"
+  count    = var.create_root_domain_record ? 1 : 0
+  zone_id  = data.aws_route53_zone.main.zone_id
+  name     = var.domain_name
+  type     = "A"
 
-  alias {
-    name                   = module.cloudfront.domain_name
-    zone_id                = module.cloudfront.hosted_zone_id
-    evaluate_target_health = false
-  }
-}
-
-# CDN subdomain -> CloudFront
-resource "aws_route53_record" "cdn" {
-  provider = aws.mgmt_dns
-  zone_id = data.aws_route53_zone.main.zone_id
-  name    = "cdn.${var.domain_name}"
-  type    = "A"
-
-  alias {
-    name                   = module.cloudfront.domain_name
-    zone_id                = module.cloudfront.hosted_zone_id
-    evaluate_target_health = false
-  }
+  records = [module.ec2.instance_public_ip]
+  ttl     = 300
 }

@@ -256,34 +256,6 @@ jobs:
           path: terraform/environments/prod/infra-output.json
           retention-days: 30
 
-  cloudfront-invalidate:
-    name: CloudFront Invalidate (optional)
-    runs-on: ubuntu-latest
-    needs: terraform-apply
-    if: success()
-    steps:
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-          role-session-name: github-actions-cf
-
-      - name: Download infra-output
-        uses: actions/download-artifact@v4
-        with:
-          name: infra-output-prod
-          path: ./artifact/
-
-      - name: Invalidate CloudFront if distribution exists
-        run: |
-          set -euo pipefail
-          INFRA="./artifact/infra-output.json"
-          if [ ! -f "$INFRA" ]; then exit 0; fi
-          DIST_ID=$(jq -r '(.distribution_id.value // .cloudfront_distribution_id.value // empty)' "$INFRA" 2>/dev/null || echo "")
-          if [ -z "$DIST_ID" ]; then echo "No CloudFront distro found; skip"; exit 0; fi
-          aws cloudfront create-invalidation --distribution-id "$DIST_ID" --paths "/*" --region "${{ env.AWS_REGION }}"
-
   post-deploy-check:
     name: Post-deploy Health Check
     runs-on: ubuntu-latest
@@ -298,12 +270,12 @@ jobs:
       - name: ALB Health Check
         run: |
           set -euo pipefail
-          INFRA="./artifact/infra-output.json"
-          ALB=$(jq -r '.api_cdn_domain.value // .cdn_domain.value // empty' "$INFRA" 2>/dev/null || echo "")
-          if [ -z "$ALB" ]; then echo "No API CDN DNS in infra; skipping"; exit 0; fi
+          API=$(jq -r '.api_custom_domain.value // .api_invoke_url.value' terraform-output.json)
+          if [[ "$API" != http* ]]; then API="https://${API}"; fi
           for i in $(seq 1 30); do
-            if curl -fsS "https://$ALB/health" >/dev/null 2>&1; then
-              echo "Health OK"; exit 0
+            if curl -fsS "$API/health" >/dev/null 2>&1; then
+              echo "API healthy"; exit 0
             fi
             sleep 10
           done
+          echo "Health check failed"; exit 1

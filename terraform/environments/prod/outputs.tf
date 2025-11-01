@@ -1,16 +1,11 @@
-output "api_cdn_domain" {
-  value       = module.cloudfront.api_domain_name    # API distribution
-  description = "CloudFront domain for API"
+output "api_custom_domain" {
+  value       = aws_apigatewayv2_domain_name.api_domain.domain_name
+  description = "Custom API domain (api.<domain>)"
 }
 
-output "api_endpoint" {
-  value       = "https://api.${var.domain_name}"
-  description = "API endpoint URL"
-}
-
-output "cdn_domain" {
-  value       = module.cloudfront.domain_name       # S3 asset CDN
-  description = "CloudFront CDN domain for assets"
+output "api_invoke_url" {
+  value       = aws_apigatewayv2_api.http_api.api_endpoint
+  description = "Default HTTP API invoke URL (no custom domain)"
 }
 
 output "ec2_public_ip" {

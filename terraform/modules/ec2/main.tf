@@ -13,9 +13,9 @@ data "aws_caller_identity" "current" {}
 # Security Groups
 # ============================================================================
 
-resource "aws_security_group" "alb_sg" {
-  name        = "${var.app_name}-alb-sg"
-  description = "ALB security group (public HTTP/HTTPS)"
+resource "aws_security_group" "ec2_sg" {
+  name        = "${var.app_name}-ec2-sg"
+  description = "EC2 instances - allow traffic from internet for HTTP and SSH"
   vpc_id      = var.vpc_id
 
   ingress {
@@ -26,43 +26,12 @@ resource "aws_security_group" "alb_sg" {
     description = "HTTP from internet"
   }
 
-  ingress {
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-    description = "HTTPS from internet"
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = { Name = "${var.app_name}-alb-sg" }
-}
-
-resource "aws_security_group" "ec2_sg" {
-  name        = "${var.app_name}-ec2-sg"
-  description = "EC2 instances - allow traffic from internet for HTTP and SSH"
-  vpc_id      = var.vpc_id
-
-  ingress {
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]      # allow HTTP from CloudFront / direct
-    description = "HTTP from internet (CloudFront origin)"
-  }
-
-  # Keep SSH ingress
+  # SSH - tighten this CIDR in production
   ingress {
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]      # replace with admin CIDR for security
+    cidr_blocks = ["0.0.0.0/0"]
     description = "SSH from admin"
   }
 
@@ -218,7 +187,7 @@ resource "aws_instance" "main" {
     kms_key_id            = var.kms_key_arn
   }
 
-  user_data = base64encode(templatefile("${path.module}/user_data.sh", {
+  user_data_base64 = base64encode(templatefile("${path.module}/user_data.sh", {
     aws_region          = var.aws_region
     app_name            = var.app_name
     environment         = var.environment
