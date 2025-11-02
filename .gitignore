@@ -27,10 +27,6 @@ yarn-error.log*
 /frontend/*.tsbuildinfo
 /.idea
 
-### Backend - auth microservice
-
-/backend/scripts/fetch_secrets.py
-
 ### Backend - applications microservice
 
 /commands.txt

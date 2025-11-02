@@ -1,9 +1,44 @@
-variable "app_name" { type = string }
-variable "environment" { type = string }
-variable "bucket_name" { type = string }
-variable "enable_versioning" { type = bool default = false }
-variable "block_public" { type = bool default = true }
-variable "server_side_encryption" { type = string default = "AES256" }
-variable "kms_key_id" { type = string default = null }
-variable "cors_rules" { type = list(any) default = [] }
-variable "restrict_to_cloudfront" { type = bool default = false } # if true, module will expect input cloudfront OAI canonical user id to restrict
+variable "app_name" {
+  type        = string
+  description = "Application name"
+}
+
+variable "environment" {
+  type        = string
+  description = "Environment name"
+}
+
+variable "bucket_name" {
+  type        = string
+  description = "S3 bucket name (must be globally unique)"
+}
+
+variable "enable_versioning" {
+  type        = bool
+  description = "Enable versioning on bucket"
+  default     = true
+}
+
+variable "block_public" {
+  type        = bool
+  description = "Block all public access"
+  default     = true
+}
+
+variable "server_side_encryption" {
+  type        = string
+  description = "Server-side encryption type (AES256 or aws:kms)"
+  default     = "AES256"
+}
+
+variable "kms_key_id" {
+  type        = string
+  description = "KMS key ID (required if server_side_encryption is aws:kms)"
+  default     = null
+}
+
+variable "cors_rules" {
+  type        = list(any)
+  description = "CORS rules configuration"
+  default     = []
+}

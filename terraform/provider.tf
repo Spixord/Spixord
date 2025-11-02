@@ -3,11 +3,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 5.0"
-    }
-    random = {
-      source  = "hashicorp/random"
-      version = "~> 3.5"
+      version = "~> 6.0"
     }
   }
 }
@@ -19,12 +15,8 @@ provider "aws" {
     tags = merge({
       Project   = "spixord"
       ManagedBy = "terraform"
+      Terraform = "true"
     }, var.tags)
-  }
-
-  # Optional assume role for CI. Fill via env if used.
-  assume_role {
-    role_arn = var.assume_role_arn != "" ? var.assume_role_arn : null
   }
 }
 
