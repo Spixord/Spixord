@@ -93,15 +93,34 @@ module "ec2" {
 module "rds" {
   source = "../../modules/rds"
 
-  app_name               = local.app_name
-  environment            = local.environment
-  allocated_storage      = var.db_allocated_storage
-  master_username        = jsondecode(data.aws_secretsmanager_secret_version.main.secret_string)["POSTGRES_USER"]
-  master_password        = jsondecode(data.aws_secretsmanager_secret_version.main.secret_string)["POSTGRES_PASSWORD"]
-  multi_az               = var.db_multi_az
+  # Basic identifiers
+  app_name    = local.app_name
+  environment = local.environment
+
+  # Core configuration
+  allocated_storage = var.db_allocated_storage
+  db_instance_class = var.db_instance_class
+  db_name           = var.db_name
+  master_username   = jsondecode(data.aws_secretsmanager_secret_version.main.secret_string)["POSTGRES_USER"]
+  master_password   = jsondecode(data.aws_secretsmanager_secret_version.main.secret_string)["POSTGRES_PASSWORD"]
+
+  # Availability and resilience
+  multi_az             = var.db_multi_az
+  deletion_protection  = var.db_deletion_protection
+
+  # Networking
   private_subnets        = module.vpc.private_subnets
-  kms_key_arn            = var.kms_key_arn
   vpc_security_group_ids = [module.ec2.rds_sg_id]
+
+  # Encryption
+  kms_key_arn = var.kms_key_arn
+
+  # Backup and maintenance
+  backup_retention_period   = var.db_backup_retention_period
+  backup_window             = var.db_backup_window
+  maintenance_window        = var.db_maintenance_window
+  performance_insights_enabled          = var.db_performance_insights_enabled
+  performance_insights_retention_period = var.db_performance_insights_retention_period
 
   depends_on = [module.ec2, module.vpc]
 }
@@ -115,10 +134,6 @@ data "aws_secretsmanager_secret" "main" {
 
 data "aws_secretsmanager_secret_version" "main" {
   secret_id = data.aws_secretsmanager_secret.main.id
-}
-
-locals {
-  secret_json = jsondecode(data.aws_secretsmanager_secret_version.main.secret_string)
 }
 
 # ============================================================================

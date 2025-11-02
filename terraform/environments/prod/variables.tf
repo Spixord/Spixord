@@ -18,31 +18,25 @@ variable "aws_region" {
 
 variable "domain_name" {
   type        = string
-  description = "Domain name (e.g., spixord.com)"
+  description = "Domain name"
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Additional tags for all resources"
+  default     = {}
+}
+
+variable "vpc_cidr_block" {
+  type        = string
+  description = "CIDR block for the VPC"
+  default     = "10.10.0.0/16"
 }
 
 variable "instance_type" {
   type        = string
   description = "EC2 instance type"
   default     = "t3.small"
-}
-
-variable "vpc_cidr_block" {
-  type        = string
-  description = "VPC CIDR block"
-  default     = "10.10.0.0/16"
-}
-
-variable "db_allocated_storage" {
-  type        = number
-  description = "Database allocated storage in GB"
-  default     = 20
-}
-
-variable "db_multi_az" {
-  type        = bool
-  description = "Enable Multi-AZ for RDS"
-  default     = false
 }
 
 variable "s3_compose_bucket" {
@@ -55,9 +49,65 @@ variable "s3_compose_key" {
   description = "S3 object key for docker-compose.prod.yaml"
 }
 
-# ============================================================================
-# Existing Resources - ARNs to be provided via tfvars
-# ============================================================================
+variable "db_allocated_storage" {
+  type        = number
+  description = "Allocated storage in GB for RDS instance"
+  default     = 20
+}
+
+variable "db_instance_class" {
+  type        = string
+  description = "RDS instance class (e.g., db.t3.micro, db.t3.small)"
+  default     = "db.t3.micro"
+}
+
+variable "db_name" {
+  type        = string
+  description = "Database name"
+  default     = "spixord_prod"
+}
+
+variable "db_multi_az" {
+  type        = bool
+  description = "Enable Multi-AZ deployment for RDS (higher availability, higher cost)"
+  default     = false
+}
+
+variable "db_deletion_protection" {
+  type        = bool
+  description = "Enable deletion protection for RDS"
+  default     = false
+}
+
+variable "db_backup_retention_period" {
+  type        = number
+  description = "Number of days to retain RDS backups"
+  default     = 7
+}
+
+variable "db_backup_window" {
+  type        = string
+  description = "Preferred backup window (UTC)"
+  default     = "03:00-04:00"
+}
+
+variable "db_maintenance_window" {
+  type        = string
+  description = "Preferred maintenance window (UTC)"
+  default     = "sun:04:00-sun:05:00"
+}
+
+variable "db_performance_insights_enabled" {
+  type        = bool
+  description = "Enable Performance Insights for RDS monitoring"
+  default     = false
+}
+
+variable "db_performance_insights_retention_period" {
+  type        = number
+  description = "Retention period (days) for Performance Insights data"
+  default     = 0
+}
 
 variable "kms_key_arn" {
   type        = string
@@ -71,22 +121,16 @@ variable "kms_key_id" {
 
 variable "secrets_manager_arn" {
   type        = string
-  description = "ARN of existing Secrets Manager secret"
+  description = "ARN of existing AWS Secrets Manager secret"
 }
 
 variable "secrets_manager_name" {
   type        = string
-  description = "Name of existing Secrets Manager secret"
+  description = "Name of existing AWS Secrets Manager secret"
 }
 
 variable "mgmt_route53_role_arn" {
   type        = string
-  description = "ARN of the management-account role Terraform will assume to manage Route53"
+  description = "ARN of the management-account IAM role assumed by Terraform to manage Route53 records"
   default     = ""
-}
-
-variable "tags" {
-  type        = map(string)
-  description = "Additional tags for all resources"
-  default     = {}
 }
