@@ -7,7 +7,7 @@ on:
       - 'backend/auth/**'
       - 'frontend/**'
       - 'nginx/**'
-      - 'terraform/environments/**'
+      - 'terraform/**'
       - '.github/workflows/deploy-prod.yml'
   workflow_dispatch:
 
@@ -18,21 +18,6 @@ env:
 permissions:
   id-token: write
   contents: read
-
-########################################################################
-# Required repo secrets (create in Settings -> Secrets):
-# - GH_ACTIONS_ASSUME_ROLE_ARN       (OIDC role in prod account)
-# - TF_STATE_BUCKET                 (S3 bucket for terraform state)
-# - TF_LOCK_TABLE                   (DynamoDB table for terraform locks)
-# - COMPOSE_BUCKET                  (S3 bucket where compose will be uploaded)
-# - COMPOSE_KEY                     (S3 key/path e.g. compose/docker-compose.prod.yaml)
-# - DOMAIN_NAME                     (spixord.com)
-# - SECRETS_MANAGER_ARN             (ARN of Secrets Manager secret)
-# - SECRETS_MANAGER_NAME            (Name of Secrets Manager secret)
-# - KMS_KEY_ARN                     (ARN of KMS key)
-# - KMS_KEY_ID                      (ID of KMS key)
-# - MGMT_ROUTE53_ROLE_ARN           (ARN of management account Route53 role)
-########################################################################
 
 jobs:
   build-and-push:
