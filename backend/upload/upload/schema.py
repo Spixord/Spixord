@@ -1,24 +1,77 @@
-# backend/upload/upload/schema.py
-
 import datetime
 import os
 import tempfile
 import uuid
 from decimal import Decimal
+
 import boto3
+import boto3.dynamodb.conditions
 import botocore
 import graphene
 from django.conf import settings
 from graphene import relay
 from graphql import GraphQLError
-import boto3.dynamodb.conditions
 
-from .middleware import login_required
+from backend_shared import login_required_gql
 from .utils.obj_analyzer import OBJAnalyzer
 
 
-# ─── 1) HELPER TO GET DynamoDB TABLE ─────────────────────────────
+# ─── LICENSING ENUMS ─────────────────────────────────────────────
 
+class DownloadTypeEnum(graphene.Enum):
+    NO = "no"  # Not downloadable
+    FREE = "free"  # Free download
+    STORE = "store"  # Purchase required
+
+
+class LicenseTypeEnum(graphene.Enum):
+    # Personal licenses
+    PERSONAL = "personal"  # Personal use only
+    PERSONAL_COMMERCIAL = "personal_commercial"  # Personal & commercial use
+
+    # Editorial licenses
+    EDITORIAL = "editorial"  # Editorial use only
+
+    # Royalty-free licenses
+    ROYALTY_FREE_STANDARD = "royalty_free_standard"  # Standard royalty-free
+    ROYALTY_FREE_EXTENDED = "royalty_free_extended"  # Extended royalty-free
+
+    # Creative Commons
+    CC_BY = "cc_by"  # Attribution
+    CC_BY_SA = "cc_by_sa"  # Attribution-ShareAlike
+    CC_BY_ND = "cc_by_nd"  # Attribution-NoDerivs
+    CC_BY_NC = "cc_by_nc"  # Attribution-NonCommercial
+    CC_BY_NC_SA = "cc_by_nc_sa"  # Attribution-NonCommercial-ShareAlike
+    CC_BY_NC_ND = "cc_by_nc_nd"  # Attribution-NonCommercial-NoDerivs
+    CC0 = "cc0"  # Public Domain
+
+    # Custom
+    CUSTOM = "custom"  # Custom license
+
+
+# ─── LICENSING TYPES ─────────────────────────────────────────────
+
+class LicenseDetailsType(graphene.ObjectType):
+    license_type = graphene.Field(LicenseTypeEnum, required=True)
+    custom_license_text = graphene.String()  # For custom licenses
+    attribution_required = graphene.Boolean(required=True)
+    commercial_use_allowed = graphene.Boolean(required=True)
+    modifications_allowed = graphene.Boolean(required=True)
+    redistribution_allowed = graphene.Boolean(required=True)
+    restrictions = graphene.List(graphene.String)  # List of restrictions
+
+
+class LicenseDetailsInput(graphene.InputObjectType):
+    license_type = graphene.Field(LicenseTypeEnum, required=True)
+    custom_license_text = graphene.String()
+    attribution_required = graphene.Boolean(default_value=False)
+    commercial_use_allowed = graphene.Boolean(default_value=False)
+    modifications_allowed = graphene.Boolean(default_value=False)
+    redistribution_allowed = graphene.Boolean(default_value=False)
+    restrictions = graphene.List(graphene.String)
+
+
+# ─── HELPER FUNCTIONS ─────────────────────────────────────────────
 
 def get_dynamodb_table():
     dynamodb_resource = boto3.resource(
@@ -55,7 +108,7 @@ def get_asset_events_table():
 
 def _determine_file_type(filename, content_type, explicit_purpose=None):
     if explicit_purpose:
-        return explicit_purpose.lower()  # "model", "texture", or "hdri"
+        return explicit_purpose.lower()
 
     ext = filename.lower().rsplit(".", 1)[-1]
     if ext in {"glb", "gltf", "obj", "fbx", "blend", "max", "ma", "mb", "dae", "x3d"}:
@@ -64,13 +117,12 @@ def _determine_file_type(filename, content_type, explicit_purpose=None):
         return "hdri"
     if ext in {"jpg", "jpeg", "png", "gif", "webp", "tga", "bmp"}:
         return "texture"
-    if ext in {"rig", "chr", "fbx"}:  # Add rig-specific extensions
+    if ext in {"rig", "chr", "fbx"}:
         return "rig"
     return "other"
 
 
-# ─── 2) FILE TYPE ─────────────────────────────────────────────────
-
+# ─── FILE TYPE ─────────────────────────────────────────────────
 
 class FileType(graphene.ObjectType):
     file_id = graphene.String(required=True)
@@ -94,7 +146,6 @@ class FileType(graphene.ObjectType):
             region_name=settings.AWS_S3_REGION_NAME,
         )
         try:
-            # Handle both dict and object attribute access
             bucket = (
                 getattr(self, "s3_bucket", None) or self.get("s3_bucket")
                 if hasattr(self, "get")
@@ -115,8 +166,7 @@ class FileType(graphene.ObjectType):
             return None
 
 
-# ─── 3) ASSET TYPE ────────────────────────────────────────────────
-
+# ─── ASSET TYPE ────────────────────────────────────────────────
 
 class AssetType(graphene.ObjectType):
     asset_id = graphene.String(required=True)
@@ -139,6 +189,10 @@ class AssetType(graphene.ObjectType):
     preview_image = graphene.Field(FileType)
     asset_type = graphene.String()
 
+    # Licensing fields
+    download_type = graphene.Field(DownloadTypeEnum)
+    license_details = graphene.Field(LicenseDetailsType)
+
     def resolve_total_files(self, info):
         return len(self.files or [])
 
@@ -146,7 +200,6 @@ class AssetType(graphene.ObjectType):
         if not self.files:
             return None
         for f in self.files:
-            # Handle both dict and FileType objects
             file_type = f.get("file_type") if isinstance(f, dict) else f.file_type
             is_primary = f.get("is_primary") if isinstance(f, dict) else f.is_primary
 
@@ -167,9 +220,16 @@ class AssetType(graphene.ObjectType):
             return []
         return [FileType(**f) if isinstance(f, dict) else f for f in self.files]
 
+    def resolve_download_type(self, info):
+        dt = getattr(self, "download_type", None) or self.get("download_type", None)
+        return dt if dt else None
 
-# ─── 4) INPUT TYPE FOR UPLOADING FILES ───────────────────────────
+    def resolve_license_details(self, info):
+        ld = getattr(self, "license_details", None) or self.get("license_details", None)
+        return LicenseDetailsType(**ld) if ld else None
 
+
+# ─── INPUT TYPES ───────────────────────────────────────────────
 
 class FileUploadInput(graphene.InputObjectType):
     filename = graphene.String(required=True)
@@ -179,8 +239,7 @@ class FileUploadInput(graphene.InputObjectType):
     purpose = graphene.String(required=True)
 
 
-# ─── 5) MUTATIONS ─────────────────────────────────────────────────
-
+# ─── MUTATIONS ─────────────────────────────────────────────────
 
 class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
     class Input:
@@ -202,7 +261,7 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
     preview_upload_url = graphene.String()
     preview_file_key = graphene.String()
 
-    @login_required
+    @login_required_gql
     def mutate_and_get_payload(self, info, **inputs):
         user = info.context.user
         if not user or not user.is_authenticated:
@@ -215,11 +274,9 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
                 error="At least one file is required"
             )
 
-        # 1) new UUID
         asset_id = str(uuid.uuid4())
         now_iso = datetime.datetime.utcnow().isoformat()
 
-        # 2) initial DynamoDB item
         item = {
             "asset_id": asset_id,
             "title": inputs["title"],
@@ -236,6 +293,8 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
             "updated_at": now_iso,
             "is_published": False,
             "preview_image": {},
+            "download_type": "no",  # Default to not downloadable
+            "license_details": {},  # Empty license details
         }
 
         table = get_dynamodb_table()
@@ -246,7 +305,6 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
                 error=f"DynamoDB put_item error: {e}"
             )
 
-        # 3) process files
         upload_urls = []
         file_keys = []
         files_list = []
@@ -303,7 +361,6 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
             upload_urls.append(presigned)
             file_keys.append(s3_key)
 
-        # 4) process preview image
         preview_key = f"models/{user.id}/{asset_id}/preview/{preview_input.filename}"
         presigned_preview = s3.generate_presigned_url(
             "put_object",
@@ -327,7 +384,6 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
             "is_primary": True,
         }
 
-        # 4) update DynamoDB with files array
         try:
             table.update_item(
                 Key={"asset_id": asset_id},
@@ -360,7 +416,7 @@ class CompleteAssetUploadMutation(relay.ClientIDMutation):
     success = graphene.Boolean()
     error = graphene.String()
 
-    @login_required
+    @login_required_gql
     def mutate_and_get_payload(self, info, asset_id):
         user = info.context.user
         if not user or not user.is_authenticated:
@@ -414,7 +470,6 @@ class CompleteAssetUploadMutation(relay.ClientIDMutation):
                 success=False, error=f"Update DynamoDB status error: {e}"
             )
 
-        # Fetch the updated item to return
         try:
             resp = table.get_item(Key={"asset_id": asset_id})
             updated_item = resp.get("Item")
@@ -423,6 +478,81 @@ class CompleteAssetUploadMutation(relay.ClientIDMutation):
             )
         except botocore.exceptions.ClientError as e:
             return CompleteAssetUploadMutation(
+                success=False, error=f"Failed to fetch updated asset: {e}"
+            )
+
+
+class SetAssetLicensingMutation(relay.ClientIDMutation):
+    """Set or update licensing information for an asset"""
+
+    class Input:
+        asset_id = graphene.String(required=True)
+        download_type = graphene.Field(DownloadTypeEnum, required=True)
+        license_details = LicenseDetailsInput(required=True)
+
+    asset = graphene.Field(AssetType)
+    success = graphene.Boolean()
+    error = graphene.String()
+
+    @login_required_gql
+    def mutate_and_get_payload(self, info, asset_id, download_type, license_details):
+        user = info.context.user
+        if not user or not user.is_authenticated:
+            raise GraphQLError("Authentication required.")
+
+        table = get_dynamodb_table()
+        try:
+            resp = table.get_item(Key={"asset_id": asset_id})
+            item = resp.get("Item")
+            if not item or item.get("uploaded_by") != str(user.id):
+                return SetAssetLicensingMutation(
+                    success=False, error="Asset not found or not yours."
+                )
+        except botocore.exceptions.ClientError as e:
+            return SetAssetLicensingMutation(
+                success=False, error=f"DynamoDB get_item error: {e}"
+            )
+
+
+        download_type_value = download_type.value if hasattr(download_type, 'value') else str(download_type)
+        license_type_value = license_details.license_type.value if hasattr(license_details.license_type,
+                                                                           'value') else str(
+            license_details.license_type)
+
+        # Convert license_details to dict
+        license_dict = {
+            "license_type": license_type_value,
+            "custom_license_text": license_details.custom_license_text or "",
+            "attribution_required": license_details.attribution_required,
+            "commercial_use_allowed": license_details.commercial_use_allowed,
+            "modifications_allowed": license_details.modifications_allowed,
+            "redistribution_allowed": license_details.redistribution_allowed,
+            "restrictions": license_details.restrictions or [],
+        }
+
+        try:
+            table.update_item(
+                Key={"asset_id": asset_id},
+                UpdateExpression="SET download_type = :dt, license_details = :ld, updated_at = :u",
+                ExpressionAttributeValues={
+                    ":dt": download_type_value,
+                    ":ld": license_dict,
+                    ":u": datetime.datetime.utcnow().isoformat(),
+                },
+            )
+        except botocore.exceptions.ClientError as e:
+            return SetAssetLicensingMutation(
+                success=False, error=f"Update DynamoDB licensing error: {e}"
+            )
+
+        try:
+            resp = table.get_item(Key={"asset_id": asset_id})
+            updated_item = resp.get("Item")
+            return SetAssetLicensingMutation(
+                asset=AssetType(**updated_item), success=True
+            )
+        except botocore.exceptions.ClientError as e:
+            return SetAssetLicensingMutation(
                 success=False, error=f"Failed to fetch updated asset: {e}"
             )
 
@@ -436,7 +566,7 @@ class PublishAssetMutation(relay.ClientIDMutation):
     success = graphene.Boolean()
     error = graphene.String()
 
-    @login_required
+    @login_required_gql
     def mutate_and_get_payload(self, info, asset_id, price=None):
         user = info.context.user
         if not user or not user.is_authenticated:
@@ -454,6 +584,27 @@ class PublishAssetMutation(relay.ClientIDMutation):
                 return PublishAssetMutation(
                     success=False, error="Asset not ready for publishing."
                 )
+
+            # Validate licensing is set
+            download_type = item.get("download_type", "no")
+            if download_type in ["no", "NO"]:
+                return PublishAssetMutation(
+                    success=False, error="Please set licensing information before publishing."
+                )
+
+            # If store type, price is required
+            if download_type == "store" and not price:
+                return PublishAssetMutation(
+                    success=False, error="Price is required for store downloads."
+                )
+
+            # Validate license details exist
+            license_details = item.get("license_details", {})
+            if not license_details or not license_details.get("license_type"):
+                return PublishAssetMutation(
+                    success=False, error="Please set license details before publishing."
+                )
+
         except botocore.exceptions.ClientError as e:
             return PublishAssetMutation(
                 success=False, error=f"DynamoDB get_item error: {e}"
@@ -462,10 +613,11 @@ class PublishAssetMutation(relay.ClientIDMutation):
         expr_names = {"#pub": "is_published", "#st": "status"}
         expr_vals = {
             ":p": True,
-            ":s": "published",  # Change status from "uploaded" to "published"
+            ":s": "published",
             ":u": datetime.datetime.utcnow().isoformat(),
         }
         upd_expr = "SET #pub = :p, #st = :s, updated_at = :u"
+
         if price is not None:
             price_dec = Decimal(str(price))
             expr_names["#pr"] = "price"
@@ -484,7 +636,6 @@ class PublishAssetMutation(relay.ClientIDMutation):
                 success=False, error=f"Update DynamoDB publish error: {e}"
             )
 
-        # Fetch the updated item from DynamoDB to return accurate data
         try:
             resp = table.get_item(Key={"asset_id": asset_id})
             updated_item = resp.get("Item")
@@ -508,7 +659,7 @@ class DeleteAssetFileMutation(relay.ClientIDMutation):
     success = graphene.Boolean()
     error = graphene.String()
 
-    @login_required
+    @login_required_gql
     def mutate_and_get_payload(self, info, asset_id, file_id):
         user = info.context.user
         if not user or not user.is_authenticated:
@@ -569,8 +720,6 @@ class DeleteAssetFileMutation(relay.ClientIDMutation):
 
 
 class AnalysisResultType(graphene.ObjectType):
-    """A generic JSON result for model analysis."""
-
     json = graphene.JSONString()
 
 
@@ -604,10 +753,9 @@ class AnalyzeAssetMutation(relay.ClientIDMutation):
     success = graphene.Boolean()
     error = graphene.String()
 
-    @login_required
+    @login_required_gql
     def mutate_and_get_payload(self, info, asset_id):
         user = info.context.user
-        # 1) Fetch asset record from DynamoDB
         table = get_dynamodb_table()
         try:
             resp = table.get_item(Key={"asset_id": asset_id})
@@ -617,7 +765,6 @@ class AnalyzeAssetMutation(relay.ClientIDMutation):
         except Exception as e:
             return AnalyzeAssetMutation(success=False, error=str(e))
 
-        # 2) Pick the primary model file (or first model)
         files = item.get("files", [])
         model_files = [f for f in files if f["file_type"] == "model"]
         if not model_files:
@@ -625,7 +772,6 @@ class AnalyzeAssetMutation(relay.ClientIDMutation):
         model_s3_key = model_files[0]["s3_key"]
         bucket = model_files[0]["s3_bucket"]
 
-        # 3) Download the OBJ to a temp file
         s3 = boto3.client(
             "s3",
             endpoint_url=settings.AWS_S3_ENDPOINT_URL,
@@ -641,7 +787,6 @@ class AnalyzeAssetMutation(relay.ClientIDMutation):
         except Exception as e:
             return AnalyzeAssetMutation(success=False, error=f"S3 download error: {e}")
 
-        # 4) Invoke your analyzer
         try:
             analyzer = OBJAnalyzer(tmp.name)
             analysis = analyzer.analyze()
@@ -651,7 +796,6 @@ class AnalyzeAssetMutation(relay.ClientIDMutation):
             tmp.close()
             os.unlink(tmp.name)
 
-        # 5) (optionally) save the report back to DynamoDB
         try:
             table.update_item(
                 Key={"asset_id": asset_id},
@@ -662,7 +806,7 @@ class AnalyzeAssetMutation(relay.ClientIDMutation):
                 },
             )
         except Exception:
-            pass  # ignore if you don't care to persist
+            pass
 
         return AnalyzeAssetMutation(
             success=True, result=AnalysisResultType(json=analysis)
@@ -672,7 +816,7 @@ class AnalyzeAssetMutation(relay.ClientIDMutation):
 class RecordAssetEventMutation(relay.ClientIDMutation):
     class Input:
         asset_id = graphene.String(required=True)
-        event_type = graphene.String(required=True)  # view, like, download, purchase
+        event_type = graphene.String(required=True)
         user_id = graphene.String()
         metadata = graphene.JSONString()
 
@@ -680,7 +824,7 @@ class RecordAssetEventMutation(relay.ClientIDMutation):
     error = graphene.String()
 
     def mutate_and_get_payload(
-        self, info, asset_id, event_type, user_id=None, metadata=None
+            self, info, asset_id, event_type, user_id=None, metadata=None
     ):
         import time
 
@@ -714,7 +858,7 @@ class DeleteAssetMutation(relay.ClientIDMutation):
     success = graphene.Boolean()
     error = graphene.String()
 
-    @login_required
+    @login_required_gql
     def mutate_and_get_payload(self, info, asset_id):
         user = info.context.user
         if not user or not user.is_authenticated:
@@ -733,7 +877,6 @@ class DeleteAssetMutation(relay.ClientIDMutation):
                 success=False, error=f"DynamoDB get_item error: {e}"
             )
 
-        # Delete all files from S3
         s3 = boto3.client(
             "s3",
             endpoint_url=settings.AWS_S3_ENDPOINT_URL,
@@ -747,12 +890,10 @@ class DeleteAssetMutation(relay.ClientIDMutation):
             try:
                 s3.delete_object(Bucket=f["s3_bucket"], Key=f["s3_key"])
             except botocore.exceptions.ClientError:
-                pass  # Continue even if file deletion fails
+                pass
 
-        # Delete from asset_metrics table if exists
         try:
             metrics_table = get_asset_metrics_table()
-            # Query all metrics for this asset and delete them
             response = metrics_table.query(
                 KeyConditionExpression=boto3.dynamodb.conditions.Key("asset_id").eq(
                     asset_id
@@ -765,12 +906,10 @@ class DeleteAssetMutation(relay.ClientIDMutation):
                     Key={"asset_id": asset_id, "metric_date": metric["metric_date"]}
                 )
         except Exception:
-            pass  # Continue even if metrics deletion fails
+            pass
 
-        # Delete from asset_events table if exists
         try:
             events_table = get_asset_events_table()
-            # Query all events for this asset and delete them
             response = events_table.scan(
                 FilterExpression=boto3.dynamodb.conditions.Attr("asset_id").eq(asset_id)
             )
@@ -779,9 +918,8 @@ class DeleteAssetMutation(relay.ClientIDMutation):
             for event in events:
                 events_table.delete_item(Key={"event_id": event["event_id"]})
         except Exception:
-            pass  # Continue even if events deletion fails
+            pass
 
-        # Finally, delete the main asset record
         try:
             table.delete_item(Key={"asset_id": asset_id})
         except botocore.exceptions.ClientError as e:
@@ -792,7 +930,7 @@ class DeleteAssetMutation(relay.ClientIDMutation):
         return DeleteAssetMutation(success=True)
 
 
-# ─── 14) QUERY ────────────────────────────────────────────────────
+# ─── QUERY ────────────────────────────────────────────────────
 
 
 class Query(graphene.ObjectType):
@@ -810,12 +948,13 @@ class Query(graphene.ObjectType):
         end_date=graphene.String(),
     )
     assets_by_type = graphene.List(AssetType, asset_type=graphene.String(required=True))
+    assets_by_license = graphene.List(AssetType, license_type=graphene.String(required=True))
+    free_assets = graphene.List(AssetType)
 
-    @login_required
+    @login_required_gql
     def resolve_asset_analytics(self, info, asset_id):
         user = info.context.user
 
-        # Verify asset ownership
         table = get_dynamodb_table()
         try:
             resp = table.get_item(Key={"asset_id": asset_id})
@@ -827,7 +966,6 @@ class Query(graphene.ObjectType):
 
         metrics_table = get_asset_metrics_table()
         try:
-            # Get all metrics for this asset
             response = metrics_table.query(
                 KeyConditionExpression=boto3.dynamodb.conditions.Key("asset_id").eq(
                     asset_id
@@ -836,19 +974,17 @@ class Query(graphene.ObjectType):
 
             metrics = response.get("Items", [])
 
-            # Calculate totals
             total_views = sum(m.get("views", 0) for m in metrics)
             total_likes = sum(m.get("likes", 0) for m in metrics)
             total_downloads = sum(m.get("downloads", 0) for m in metrics)
             total_purchases = sum(m.get("purchases", 0) for m in metrics)
             total_revenue = sum(float(m.get("revenue", 0)) for m in metrics)
 
-            # Calculate performance score (simple formula)
             performance_score = (
-                total_views * 0.1
-                + total_likes * 0.3
-                + total_downloads * 0.4
-                + total_purchases * 0.2
+                    total_views * 0.1
+                    + total_likes * 0.3
+                    + total_downloads * 0.4
+                    + total_purchases * 0.2
             )
 
             daily_metrics = [AssetMetricsType(**m) for m in metrics]
@@ -866,11 +1002,10 @@ class Query(graphene.ObjectType):
         except Exception as e:
             raise GraphQLError(f"Failed to fetch analytics: {str(e)}")
 
-    @login_required
+    @login_required_gql
     def resolve_asset_metrics(self, info, asset_id, start_date=None, end_date=None):
         user = info.context.user
 
-        # Verify asset ownership
         table = get_dynamodb_table()
         try:
             resp = table.get_item(Key={"asset_id": asset_id})
@@ -890,8 +1025,8 @@ class Query(graphene.ObjectType):
 
             if start_date and end_date:
                 query_params["KeyConditionExpression"] = query_params[
-                    "KeyConditionExpression"
-                ] & boto3.dynamodb.conditions.Key("metric_date").between(
+                                                             "KeyConditionExpression"
+                                                         ] & boto3.dynamodb.conditions.Key("metric_date").between(
                     start_date, end_date
                 )
 
@@ -918,7 +1053,7 @@ class Query(graphene.ObjectType):
         items = resp.get("Items", [])
         return [AssetType(**i) for i in items]
 
-    @login_required
+    @login_required_gql
     def resolve_my_assets(self, info):
         user = info.context.user
         if not user or not user.is_authenticated:
@@ -941,7 +1076,7 @@ class Query(graphene.ObjectType):
             ExpressionAttributeValues={
                 ":p": True,
                 ":c": "published",
-            },  # Changed from "completed" to "published"
+            },
         )
         items = resp.get("Items", [])
         items.sort(key=lambda x: x["uploaded_at"], reverse=True)
@@ -956,10 +1091,32 @@ class Query(graphene.ObjectType):
         items = resp.get("Items", [])
         return [AssetType(**i) for i in items]
 
+    def resolve_assets_by_license(self, info, license_type):
+        """Query assets by license type"""
+        table = get_dynamodb_table()
+        resp = table.scan(
+            FilterExpression="is_published = :p AND license_details.license_type = :lt",
+            ExpressionAttributeValues={":p": True, ":lt": license_type},
+        )
+        items = resp.get("Items", [])
+        return [AssetType(**i) for i in items]
+
+    def resolve_free_assets(self, info):
+        """Query all free downloadable assets"""
+        table = get_dynamodb_table()
+        resp = table.scan(
+            FilterExpression="is_published = :p AND download_type = :dt",
+            ExpressionAttributeValues={":p": True, ":dt": "free"},
+        )
+        items = resp.get("Items", [])
+        items.sort(key=lambda x: x["uploaded_at"], reverse=True)
+        return [AssetType(**i) for i in items]
+
 
 class Mutation(graphene.ObjectType):
     generate_asset_upload_urls = GenerateAssetUploadUrlsMutation.Field()
     complete_asset_upload = CompleteAssetUploadMutation.Field()
+    set_asset_licensing = SetAssetLicensingMutation.Field()
     publish_asset = PublishAssetMutation.Field()
     delete_asset_file = DeleteAssetFileMutation.Field()
     delete_asset = DeleteAssetMutation.Field()

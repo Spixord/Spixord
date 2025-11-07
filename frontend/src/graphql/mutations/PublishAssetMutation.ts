@@ -27,6 +27,17 @@ const mutation = graphql`
                 price
                 tags
                 category
+                assetType
+                downloadType
+                licenseDetails {
+                    licenseType
+                    customLicenseText
+                    attributionRequired
+                    commercialUseAllowed
+                    modificationsAllowed
+                    redistributionAllowed
+                    restrictions
+                }
                 totalFiles
                 mainModelFile {
                     fileId
@@ -113,7 +124,6 @@ export const publishAsset = (
             callbacks?.onError?.(error);
         },
         updater: (store) => {
-            // Update the asset in the store
             const payload = store.getRootField('publishAsset');
             if (!payload) return;
 
@@ -128,11 +138,11 @@ export const publishAsset = (
             );
 
             if (myAssetsConnection) {
-                // Find the existing asset record and update it
                 const assetId = asset.getValue('assetId') as string;
                 const existingAsset = store.get(assetId);
                 if (existingAsset) {
                     existingAsset.setValue(true, 'isPublished');
+                    existingAsset.setValue('published', 'status');
                     if (variables.input.price !== undefined) {
                         existingAsset.setValue(variables.input.price, 'price');
                     }
@@ -143,14 +153,13 @@ export const publishAsset = (
                 }
             }
 
-            // Also update marketplace assets connection if it exists
+            // Add to marketplace connection
             const marketplaceConnection = ConnectionHandler.getConnection(
                 root,
                 'Marketplace_marketplaceAssets'
             );
 
             if (marketplaceConnection && asset) {
-                // Add the published asset to marketplace if not already there
                 const edge = ConnectionHandler.createEdge(
                     store,
                     marketplaceConnection,
@@ -167,10 +176,10 @@ export const publishAsset = (
             }
         },
         optimisticUpdater: (store) => {
-            // Optimistically update the asset as published
             const asset = store.get(assetId);
             if (asset) {
                 asset.setValue(true, 'isPublished');
+                asset.setValue('published', 'status');
                 if (price !== undefined) {
                     asset.setValue(price, 'price');
                 }
@@ -187,14 +196,6 @@ export const usePublishAsset = () => {
         price?: number,
         callbacks?: PublishAssetCallbacks
     ) => {
-        // This would typically get the environment from useRelayEnvironment()
-        // For now, assuming you have a way to get the environment
-        // You might need to adjust this based on your app's setup
-        publishAsset(
-            // environment, // You'll need to pass this
-            assetId,
-            price,
-            callbacks
-        );
+        publishAsset(assetId, price, callbacks);
     };
 };

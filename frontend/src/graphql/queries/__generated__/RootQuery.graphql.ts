@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<b4499b5005e31955a6349b3753bcf3e3>>
+ * @generated SignedSource<<582e0e412159a31890c12b7faf70705f>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -32,7 +32,7 @@ export type RootQuery$data = {
     readonly preferredLang: string;
     readonly roles: ReadonlyArray<{
       readonly name: AccountsRoleNameChoices;
-    } | null | undefined> | null | undefined;
+    }>;
     readonly updatedAt: any;
   } | null | undefined;
 };

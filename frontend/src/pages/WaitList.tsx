@@ -26,12 +26,88 @@ const HeroSection = () => {
     const { enqueueSnackbar } = useSnackbar();
     const [code, setCode] = useState<string>('');
     const [refetchKey, setRefetchKey] = useState(0);
+    const [waitlistCount, setWaitlistCount] = useState<number>(0);
+    const wsRef = useRef<WebSocket | null>(null);
+    const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
     const waitlistData = useLazyLoadQuery<WaitlistCountQueryType>(
         WaitlistCountQuery,
         {},
         { fetchPolicy: 'store-or-network', fetchKey: refetchKey }
     );
-    const waitlistCount = waitlistData?.waitlistCount || 0;
+
+    // Initialize WebSocket connection for real-time updates
+    useEffect(() => {
+        // Set initial count from query
+        const initialCount = waitlistData?.waitlistCount || 0;
+        setWaitlistCount(initialCount);
+
+        // Construct WebSocket URL
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const apiUrl = import.meta.env.VITE_REACT_APP_API_URL.replace(
+            /^https?:\/\//,
+            ''
+        );
+        const wsUrl = `${protocol}//${apiUrl}/ws/waitlist/`;
+
+        const connectWebSocket = () => {
+            try {
+                wsRef.current = new WebSocket(wsUrl);
+
+                wsRef.current.onopen = () => {
+                    console.log('WebSocket connected to waitlist updates');
+                    // Clear any pending reconnection timeout
+                    if (reconnectTimeoutRef.current) {
+                        clearTimeout(reconnectTimeoutRef.current);
+                        reconnectTimeoutRef.current = null;
+                    }
+                };
+
+                wsRef.current.onmessage = async (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        if (data.type === 'waitlist_count_update') {
+                            await Promise.resolve().then(() => {
+                                setWaitlistCount(data.count);
+                            });
+                        }
+                    } catch (error) {
+                        console.error(
+                            'Failed to parse WebSocket message:',
+                            error
+                        );
+                    }
+                };
+
+                wsRef.current.onerror = (error) => {
+                    console.error('WebSocket error:', error);
+                };
+
+                wsRef.current.onclose = () => {
+                    console.log(
+                        'WebSocket disconnected, attempting to reconnect...'
+                    );
+                    // Attempt to reconnect after 3 seconds
+                    reconnectTimeoutRef.current = setTimeout(() => {
+                        connectWebSocket();
+                    }, 3000);
+                };
+            } catch (error) {
+                console.error('Failed to connect WebSocket:', error);
+            }
+        };
+
+        connectWebSocket();
+
+        return () => {
+            if (wsRef.current) {
+                wsRef.current.close();
+            }
+            if (reconnectTimeoutRef.current) {
+                clearTimeout(reconnectTimeoutRef.current);
+            }
+        };
+    }, [waitlistData]);
 
     useEffect(() => {
         if (resendCooldown > 0) {
@@ -145,7 +221,7 @@ const HeroSection = () => {
                     <div className="flex items-center gap-2 justify-self-start p-2 sm:gap-3 sm:p-3">
                         <Logo width={'20px'} classname="sm:w-6" />
                         <span className="bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 bg-clip-text text-xs font-bold tracking-widest text-transparent sm:text-lg md:text-xl lg:text-2xl">
-                            SCHWARZ
+                            SPIXORD
                         </span>
                     </div>
                 </div>
@@ -154,19 +230,20 @@ const HeroSection = () => {
                 <div className="relative flex w-full flex-col items-center justify-center px-2 text-center">
                     <div className="flex w-full max-w-3xl flex-col items-center gap-y-3 sm:gap-y-4 lg:gap-y-6">
                         <span className="text-2xl leading-tight font-thin text-neutral-50 sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl">
-                            Hey creator 👋 your 3D workflow’s about to change.
+                            Hey creator 👋 your 3D workflow&#39;s about to
+                            change.
                         </span>
                         <span className="md:text-md text-sm leading-relaxed text-neutral-50/70 sm:text-base">
-                            We’re 3D creators too 😁. We know the pain of clunky
-                            tools, endless revisions, lost files, version chaos,
-                            and broken exports between software. Teams still
-                            send ZIPs around because there’s no merge or sync
-                            system built for 3D 🤯. Schwarz is our answer, an
-                            ecosystem with an industry-standard web editor, an
-                            integrated 3D asset marketplace, cloud rendering,
-                            version control, and collaboration tools built for
-                            modern creators 💪. Join us for early access and
-                            other perks 🤩.
+                            We&#39;re 3D creators too 😊. We know the pain of
+                            clunky tools, endless revisions, lost files, version
+                            chaos, and broken exports between software. Teams
+                            still send ZIPs around because there&#39;s no merge
+                            or sync system built for 3D 🤯. Spixord is our
+                            answer, an ecosystem with an industry-standard web
+                            editor, an integrated 3D asset marketplace, cloud
+                            rendering, version control, and collaboration tools
+                            built for modern creators 💪. Join us for early
+                            access and other perks 🤩.
                         </span>
                     </div>
 
@@ -213,7 +290,7 @@ const HeroSection = () => {
                     </div>
                 </div>
 
-                {/* Bottom section */}
+                {/* Bottom section - Real-time count display */}
                 <div className="mt-6 flex w-full flex-wrap items-center justify-center space-x-2 text-xs sm:text-sm md:text-base">
                     <svg
                         xmlns="http://www.w3.org/2000/svg"
@@ -237,6 +314,8 @@ const HeroSection = () => {
                     </span>
                 </div>
             </div>
+
+            {/* Verification Modal */}
             <Modal
                 isOpen={isModalOpen}
                 onClose={() => setModalOpen(false)}

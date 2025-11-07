@@ -24,6 +24,7 @@ import Badge from '@components/Badge';
 import Warn from '@assets/svg/warn';
 import { updateUserDetails } from '@graphql/mutations/UpdateUserDetailsMutation';
 import { UpdateUserDetailsMutation$data } from '@graphql/mutations/__generated__/UpdateUserDetailsMutation.graphql';
+import {Role} from '../../../types/user'
 
 interface User {
     firstName: string;
@@ -38,6 +39,7 @@ interface User {
     industry: string;
     experience: string;
     isVerified: boolean;
+    roles: Role[];
 }
 
 interface AccountDetailsProps {
@@ -56,6 +58,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
         jobTitle: user.jobTitle,
         industry: user.industry,
         experience: user.experience,
+        roles: user.roles || [],
     });
     const [email] = useState<string>(user.email);
 
@@ -252,6 +255,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
             }
         );
     };
+
 
     return (
         <div
@@ -864,6 +868,27 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         </Text>
                     </div>
                 )}
+            </div>
+            <div className={'flex w-full items-center justify-center gap-4'}>
+                <div className={'w-40 flex-auto'}>
+                    <Text classname={'font-bold dark:text-neutral-100'}>
+                        Role
+                    </Text>
+                    <Text classname={'text-sm text-neutral-400'}>
+                        Enter your role
+                    </Text>
+                </div>
+                <div className={'mb-4 flex w-30 flex-auto gap-4'}>
+                    <InputField
+                        label={'Role'}
+                        id={'role'}
+                        type={'text'}
+                        value={formData.roles?.map(role => role.name).join(', ') || 'No roles'}
+                        classname={'w-full'}
+                        input_classname={'bg-neutral-100'}
+                        readonly={true}
+                    />
+                </div>
             </div>
         </div>
     );

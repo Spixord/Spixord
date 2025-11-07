@@ -18,7 +18,7 @@ from django.urls import path
 from django.views.decorators.csrf import csrf_exempt
 from graphene_django.views import GraphQLView
 
-from applications.middleware import JWTAuthenticationMiddleware
+from backend_shared.jwt_auth import JWTAuthenticationMiddleware
 
 
 class ApplGraphQLView(GraphQLView):

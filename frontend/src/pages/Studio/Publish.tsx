@@ -2,22 +2,22 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Logo from '@assets/svg/logo';
-import Account from '@assets/svg/account';
 import Google from '@assets/svg/google';
 import Apple from '@assets/svg/apple';
 import Rig from '@assets/svg/rig';
 import Hdri from '@assets/svg/hdri';
 import gsap from 'gsap';
 import RightArrow from '@assets/svg/rightarrow';
-import Search from '@assets/svg/search';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Heading } from '@components/Heading';
+import { useAuthStore } from '@stores/authStore';
 
 import {
     completeAssetUpload,
     type FileUploadInput,
     generateAssetUploadUrls,
 } from '@graphql/mutations/UploadAssetMutation';
+import { UserProfilePicture } from '@components/UserProfilePicture';
 
 // Visibility Service (unchanged)
 class VisibilityService {
@@ -53,6 +53,8 @@ const Publish = () => {
     // Sidebar visibility state
     const [visibility, setVisibility] = useState({ leftSideBar: true });
     const visibilityService = useRef(new VisibilityService()).current;
+
+    const user = useAuthStore((state) => state.user);
 
     useEffect(() => {
         visibilityService.register('leftSideBar', visibility.leftSideBar);
@@ -90,15 +92,19 @@ const Publish = () => {
     const [polyCount, setPolyCount] = useState('POLYCOUNT');
     const [resolution, setResolution] = useState('RESOLUTION');
     const [assetType, setAssetType] = useState('model');
+    const [tags, setTags] = useState<string[]>([]);
+    const [tagInput, setTagInput] = useState('');
 
     // For holding File objects before upload
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-    // Track which file is “primary” (by index in selectedFiles)
+    // Track which file is "primary" (by index in selectedFiles)
     const [primaryFileIndex, setPrimaryFileIndex] = useState<number | null>(
         null
     );
 
-    const [selectedPreviewFile, setSelectedPreviewFile] = useState<File | null>(null);
+    const [selectedPreviewFile, setSelectedPreviewFile] = useState<File | null>(
+        null
+    );
 
     // **NEW**: hold the returned assetId so we can call completeAssetUpload later
     const [assetId, setAssetId] = useState<string | null>(null);
@@ -107,7 +113,9 @@ const Publish = () => {
     const [uploadUrls, setUploadUrls] = useState<string[]>([]);
     const [fileKeys, setFileKeys] = useState<string[]>([]);
 
-    const [previewUploadUrl, setPreviewUploadUrl] = useState<string | null>(null);
+    const [previewUploadUrl, setPreviewUploadUrl] = useState<string | null>(
+        null
+    );
     const [previewFileKey, setPreviewFileKey] = useState<string | null>(null);
     // Loading / error / success state
     const [uploading, setUploading] = useState(false);
@@ -115,35 +123,35 @@ const Publish = () => {
     const [uploadSuccess, setUploadSuccess] = useState(false);
 
     // Update the file input accept attribute based on asset type
-const getFileAccept = () => {
-    switch (assetType) {
-        case 'model':
-            return '.obj,.fbx,.gltf,.blend,.maya,.glb,.dae,.x3d,.max,.ma,.mb';
-        case 'texture':
-            return '.jpg,.jpeg,.png,.gif,.webp,.tga,.bmp,.tiff';
-        case 'hdri':
-            return '.hdr,.exr';
-        case 'rig':
-            return '.rig,.chr,.fbx';
-        default:
-            return '.obj,.fbx,.gltf,.blend,.maya';
-    }
-};
+    const getFileAccept = () => {
+        switch (assetType) {
+            case 'model':
+                return '.obj,.fbx,.gltf,.blend,.maya,.glb,.dae,.x3d,.max,.ma,.mb';
+            case 'texture':
+                return '.jpg,.jpeg,.png,.gif,.webp,.tga,.bmp,.tiff';
+            case 'hdri':
+                return '.hdr,.exr';
+            case 'rig':
+                return '.rig,.chr,.fbx';
+            default:
+                return '.obj,.fbx,.gltf,.blend,.maya';
+        }
+    };
 
-const getFileDescription = () => {
-    switch (assetType) {
-        case 'model':
-            return '.OBJ, .FBX, .GLTF, .BLEND, .MAYA';
-        case 'texture':
-            return '.JPG, .PNG, .TIFF, .TGA, .WEBP';
-        case 'hdri':
-            return '.HDR, .EXR';
-        case 'rig':
-            return '.RIG, .CHR, .FBX';
-        default:
-            return '.OBJ, .FBX, .GLTF, .BLEND, .MAYA';
-    }
-};
+    const getFileDescription = () => {
+        switch (assetType) {
+            case 'model':
+                return '.OBJ, .FBX, .GLTF, .BLEND, .MAYA';
+            case 'texture':
+                return '.JPG, .PNG, .TIFF, .TGA, .WEBP';
+            case 'hdri':
+                return '.HDR, .EXR';
+            case 'rig':
+                return '.RIG, .CHR, .FBX';
+            default:
+                return '.OBJ, .FBX, .GLTF, .BLEND, .MAYA';
+        }
+    };
 
     // When the user selects files via the hidden <input>
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -158,10 +166,10 @@ const getFileDescription = () => {
     };
 
     const handlePreviewChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setSelectedPreviewFile(e.target.files[0]);
-    }
-  };
+        if (e.target.files && e.target.files[0]) {
+            setSelectedPreviewFile(e.target.files[0]);
+        }
+    };
 
     // Helper to build the array of FileUploadInput for the mutation
     const buildFileInputs = (): FileUploadInput[] =>
@@ -172,6 +180,24 @@ const getFileDescription = () => {
             isPrimary: primaryFileIndex === idx,
             purpose: assetType,
         }));
+
+    const handleAddTag = () => {
+        if (tagInput.trim() && !tags.includes(tagInput.trim())) {
+            setTags([...tags, tagInput.trim()]);
+            setTagInput('');
+        }
+    };
+
+    const handleRemoveTag = (tagToRemove: string) => {
+        setTags(tags.filter((tag) => tag !== tagToRemove));
+    };
+
+    const handleTagKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            handleAddTag();
+        }
+    };
 
     // ─── 1) Call generateAssetUploadUrls → get (assetId, uploadUrls[], fileKeys[]) ─────────────
     const handleGenerateUrl = () => {
@@ -198,7 +224,7 @@ const getFileDescription = () => {
             polyCount: Number(polyCount) || undefined,
             resolution: resolution !== 'RESOLUTION' ? resolution : undefined,
             category: undefined,
-            tags: [],
+            tags: tags,
             files: buildFileInputs(),
             previewImage: {
                 filename: selectedPreviewFile.name,
@@ -223,7 +249,7 @@ const getFileDescription = () => {
                     setUploading(false);
                     return;
                 }
-                // **Store assetId** so we can call completeAssetUpload after the S3‐PUTs
+                // **Store assetId** so we can call completeAssetUpload after the S3-PUTs
                 setAssetId(payload.assetId ?? null);
 
                 const urlsRaw = payload.uploadUrls;
@@ -252,12 +278,15 @@ const getFileDescription = () => {
     };
 
     // ─── 2) Upload each file via fetch PUT to the presigned URLs ─────────────────────────────
-    const uploadAllFiles = async (urls: string[], previewUrl?: string | null) => {
+    const uploadAllFiles = async (
+        urls: string[],
+        previewUrl?: string | null
+    ) => {
         try {
             await Promise.all(
                 urls.map((url, idx) => {
                     const file = selectedFiles[idx];
-                    // On many setups, LocalStack is bound to 127.0.0.1 instead of “localstack”
+                    // On many setups, LocalStack is bound to 127.0.0.1 instead of "localstack"
                     const fixedUrl = url.replace(
                         '://localstack:4566',
                         '://127.0.0.1:4566'
@@ -276,18 +305,23 @@ const getFileDescription = () => {
                 })
             );
             if (previewUrl && selectedPreviewFile) {
-        await fetch(
-          previewUrl.replace('://localstack:4566', '://127.0.0.1:4566'),
-          {
-            method: 'PUT',
-            headers: { 'Content-Type': selectedPreviewFile.type },
-            body: selectedPreviewFile,
-          }
-        ).then((res) => {
-          if (!res.ok)
-            throw new Error(`Failed to upload preview: ${selectedPreviewFile.name}`);
-        });
-      }
+                await fetch(
+                    previewUrl.replace(
+                        '://localstack:4566',
+                        '://127.0.0.1:4566'
+                    ),
+                    {
+                        method: 'PUT',
+                        headers: { 'Content-Type': selectedPreviewFile.type },
+                        body: selectedPreviewFile,
+                    }
+                ).then((res) => {
+                    if (!res.ok)
+                        throw new Error(
+                            `Failed to upload preview: ${selectedPreviewFile.name}`
+                        );
+                });
+            }
 
             setUploadSuccess(true);
 
@@ -308,7 +342,7 @@ const getFileDescription = () => {
                             );
                             return;
                         }
-                        console.log('Asset marked “completed” in backend.');
+                        console.log('Asset marked "completed" in backend.');
                         // If you want to navigate somewhere after publishing, you can do it here.
                         // e.g. navigate(`/studio/asset/${payload.asset?.assetId}`);
                     },
@@ -334,12 +368,12 @@ const getFileDescription = () => {
     };
 
     return (
-        <div className="h-screen w-full bg-black">
-            <div className="flex h-full w-full gap-8">
+        <div className="min-h-screen w-full bg-black">
+            <div className="flex min-h-screen w-full gap-8">
                 {/* Left Sidebar */}
                 <div
                     ref={leftTargetRef}
-                    className={`flex h-full flex-col items-center justify-between overflow-hidden border-r border-gray-600 bg-neutral-900 p-3 text-white transition-all duration-300`}
+                    className={`fixed top-0 left-0 flex h-screen flex-col items-center justify-between overflow-hidden border-r border-gray-600 bg-neutral-900 p-3 text-white transition-all duration-300`}
                     style={{ width: visibility.leftSideBar ? 200 : 100 }}
                 >
                     <div className="flex items-center gap-3 p-3">
@@ -419,164 +453,241 @@ const getFileDescription = () => {
                         <Hdri width="32px" height="32px" />
                     </div>
                     <div className="py-5">
-                        <Account width="40px" classname="fill-white" />
+                        {/*<button onClick={() => navigate('/account')}><Account width="40px" classname="fill-white" /></button>*/}
+                        <UserProfilePicture
+                            classname={'h-10 w-10'}
+                            first_name={user?.firstName}
+                            last_name={user?.lastName}
+                            email={user?.email}
+                            onClick={() => navigate('/account')}
+                        />
                     </div>
                 </div>
 
-                <div>
-                    <button onClick={toggleSidebar}>
+                <div
+                    className="fixed top-1/2 left-0 z-10 flex -translate-y-1/2 items-center transition-all duration-300"
+                    style={{ left: visibility.leftSideBar ? 200 : 100 }}
+                >
+                    <button
+                        onClick={toggleSidebar}
+                        className="rounded-lg border border-gray-600 bg-neutral-900 p-2 transition-colors hover:bg-gray-800"
+                    >
                         <RightArrow width={'24px'} classname={'fill-white'} />
                     </button>
                 </div>
 
                 {/* Right / Main Content */}
-                <div className="flex w-full flex-col gap-8 p-3">
+                <div
+                    className="flex w-full flex-col gap-8 p-6 transition-all duration-300"
+                    style={{ marginLeft: visibility.leftSideBar ? 200 : 100 }}
+                >
                     {/* Top Bar */}
-                    <div className="relative flex w-full items-center justify-between py-3 text-white">
-                        <div className="text-2xl font-bold">WELCOME, USER</div>
-                        <div className="flex max-w-full gap-x-2 rounded-xl bg-gray-800 p-3">
-                            <label htmlFor="gsearch">
-                                <Search
-                                    width="24px"
-                                    height="24px"
-                                    classname={''}
-                                />
-                            </label>
-                            <input
-                                type="search"
-                                id="gsearch"
-                                placeholder="Search"
-                                className="text-black outline-none"
-                            />
-                        </div>
+                    <div className="flex w-full items-center justify-between py-3 text-white">
+                        <div className="text-2xl font-bold">PUBLISH ASSET</div>
                         <button
-                            className="mr-2 cursor-pointer rounded-xl border-t border-l border-white/50 bg-white/10 px-6 py-3 backdrop-blur-xs"
-                            onClick={() => navigate('/add-model')}
+                            className="cursor-pointer rounded-xl border border-gray-600 bg-gray-800 px-6 py-3 font-medium text-white transition-colors hover:bg-gray-700"
+                            onClick={() => navigate('/store')}
                         >
-                            Add Model+
+                            Back to store
                         </button>
                     </div>
 
                     {/* Upload Form */}
                     <form
                         onSubmit={handleSubmit}
-                        className="flex flex-col gap-4 rounded-xl border border-neutral-600 p-6"
+                        className="flex flex-col gap-6 rounded-2xl border border-gray-700 bg-gray-900 p-8"
                     >
                         <Heading
                             text={'UPLOAD ASSET'}
-                            className={'w-full text-center text-2xl text-white'}
+                            className={
+                                'mb-2 w-full text-center text-2xl font-bold text-white'
+                            }
                         />
 
                         {/* Title + Description */}
-                        <div className="flex flex-col gap-2 text-white">
-                            <label
-                                htmlFor="asset-title"
-                                className="font-semibold"
-                            >
-                                Title
-                            </label>
-                            <input
-                                id="asset-title"
-                                type="text"
-                                value={title}
-                                onChange={(e) => setTitle(e.target.value)}
-                                placeholder="Enter asset title..."
-                                className="rounded-md border border-gray-400 bg-gray-800 px-3 py-2 text-white outline-none"
-                                required
-                            />
-
-                            <label
-                                htmlFor="asset-description"
-                                className="mt-2 font-semibold"
-                            >
-                                Description (optional)
-                            </label>
-                            <textarea
-                                id="asset-description"
-                                value={description}
-                                onChange={(e) => setDescription(e.target.value)}
-                                placeholder="Enter a short description..."
-                                className="h-20 rounded-md border border-gray-400 bg-gray-800 px-3 py-2 text-white outline-none"
-                                
-                            />
-                            
-                        </div>
-                                                    {/* Asset Type Selection */}
+                        <div className="grid grid-cols-1 gap-6">
                             <div className="flex flex-col gap-2 text-white">
-                                <label className="font-semibold">Asset Type</label>
-                                <div className="flex gap-4">
-                                    {[
-                                        { value: 'model', label: '3D Model' },
-                                        { value: 'texture', label: 'Texture' },
-                                        { value: 'hdri', label: 'HDRI' },
-                                        { value: 'rig', label: 'Rig' }
-                                    ].map((type) => (
-                                        <label key={type.value} className="flex items-center gap-2 cursor-pointer">
-                                            <input
-                                                type="radio"
-                                                name="asset-type"
-                                                value={type.value}
-                                                checked={assetType === type.value}
-                                                onChange={(e) => setAssetType(e.target.value)}
-                                                className="h-4 w-4 text-blue-500 focus:ring-blue-400"
-                                            />
-                                            <span>{type.label}</span>
-                                        </label>
-                                    ))}
-                                </div>
+                                <label
+                                    htmlFor="asset-title"
+                                    className="font-semibold text-gray-200"
+                                >
+                                    Title *
+                                </label>
+                                <input
+                                    id="asset-title"
+                                    type="text"
+                                    value={title}
+                                    onChange={(e) => setTitle(e.target.value)}
+                                    placeholder="Enter asset title..."
+                                    className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                    required
+                                />
                             </div>
 
-                        {/* File Picker */}
-                        <div className="flex w-full items-center justify-center">
-                            <label
-                                htmlFor="file-upload"
-                                className="flex h-64 w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-400 bg-gray-800 transition hover:bg-gray-700"
-                            >
-                                <div className="flex flex-col items-center justify-center pt-5 pb-6 text-white">
-                                    <svg
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        className="h-8 w-8"
-                                        fill="none"
-                                        viewBox="0 0 24 24"
-                                        stroke="currentColor"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={2}
-                                            d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V7M16 3v4m0 0h-4m4 0l-4 4m4-4l4 4"
-                                        />
-                                    </svg>
-                                    <p className="mt-2 text-sm text-white">
-                                        <span className="font-semibold">
-                                            Click to upload
-                                        </span>{' '}
-                                        or drag and drop
-                                    </p>
-                                    <p className="text-xs text-white">
-                                        {getFileDescription()}
-                                    </p>
-                                </div>
-                                <input
-                                    id="file-upload"
-                                    type="file"
-                                    accept={getFileAccept()}
-                                    multiple
-                                    className="hidden"
-                                    onChange={handleFileChange}
+                            <div className="flex flex-col gap-2 text-white">
+                                <label
+                                    htmlFor="asset-description"
+                                    className="font-semibold text-gray-200"
+                                >
+                                    Description (optional)
+                                </label>
+                                <textarea
+                                    id="asset-description"
+                                    value={description}
+                                    onChange={(e) =>
+                                        setDescription(e.target.value)
+                                    }
+                                    placeholder="Enter a short description..."
+                                    className="h-24 resize-none rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                                 />
+                            </div>
+                        </div>
+
+                        {/* Tags Input */}
+                        <div className="flex flex-col gap-2 text-white">
+                            <label
+                                htmlFor="asset-tags"
+                                className="font-semibold text-gray-200"
+                            >
+                                Tags (optional)
                             </label>
+                            <div className="flex gap-2">
+                                <input
+                                    id="asset-tags"
+                                    type="text"
+                                    value={tagInput}
+                                    onChange={(e) =>
+                                        setTagInput(e.target.value)
+                                    }
+                                    onKeyDown={handleTagKeyDown}
+                                    placeholder="Add tags and press Enter..."
+                                    className="flex-1 rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                />
+                                <button
+                                    type="button"
+                                    onClick={handleAddTag}
+                                    className="rounded-lg bg-blue-500 px-6 py-3 font-semibold text-white transition-colors hover:bg-blue-600"
+                                >
+                                    Add
+                                </button>
+                            </div>
+                            {tags.length > 0 && (
+                                <div className="mt-2 flex flex-wrap gap-2">
+                                    {tags.map((tag, index) => (
+                                        <span
+                                            key={index}
+                                            className="flex items-center gap-2 rounded-full border border-blue-500/50 bg-blue-500/20 px-3 py-1 text-sm text-blue-300"
+                                        >
+                                            {tag}
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleRemoveTag(tag)
+                                                }
+                                                className="transition-colors hover:text-red-400"
+                                            >
+                                                ×
+                                            </button>
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Asset Type Selection */}
+                        <div className="flex flex-col gap-3 text-white">
+                            <label className="font-semibold text-gray-200">
+                                Asset Type *
+                            </label>
+                            <div className="flex gap-6">
+                                {[
+                                    { value: 'model', label: '3D Model' },
+                                    { value: 'texture', label: 'Texture' },
+                                    { value: 'hdri', label: 'HDRI' },
+                                    { value: 'rig', label: 'Rig' },
+                                ].map((type) => (
+                                    <label
+                                        key={type.value}
+                                        className="group flex cursor-pointer items-center gap-3"
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="asset-type"
+                                            value={type.value}
+                                            checked={assetType === type.value}
+                                            onChange={(e) =>
+                                                setAssetType(e.target.value)
+                                            }
+                                            className="h-5 w-5 border-gray-600 bg-gray-800 text-blue-500 focus:ring-2 focus:ring-blue-500"
+                                        />
+                                        <span className="transition-colors group-hover:text-gray-300">
+                                            {type.label}
+                                        </span>
+                                    </label>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* File Picker */}
+                        <div className="flex flex-col gap-3">
+                            <label className="font-semibold text-gray-200">
+                                {assetType.charAt(0).toUpperCase() +
+                                    assetType.slice(1)}{' '}
+                                Files *
+                            </label>
+                            <div className="flex w-full items-center justify-center">
+                                <label
+                                    htmlFor="file-upload"
+                                    className="hover:bg-gray-750 flex h-48 w-full cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-gray-600 bg-gray-800 transition-all hover:border-gray-500"
+                                >
+                                    <div className="flex flex-col items-center justify-center text-white">
+                                        <svg
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            className="mb-2 h-10 w-10 text-gray-400"
+                                            fill="none"
+                                            viewBox="0 0 24 24"
+                                            stroke="currentColor"
+                                        >
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                strokeWidth={2}
+                                                d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"
+                                            />
+                                        </svg>
+                                        <p className="text-lg font-medium text-gray-200">
+                                            <span className="font-semibold">
+                                                Click to upload
+                                            </span>{' '}
+                                            or drag and drop
+                                        </p>
+                                        <p className="mt-1 text-sm text-gray-400">
+                                            {getFileDescription()}
+                                        </p>
+                                    </div>
+                                    <input
+                                        id="file-upload"
+                                        type="file"
+                                        accept={getFileAccept()}
+                                        multiple
+                                        className="hidden"
+                                        onChange={handleFileChange}
+                                    />
+                                </label>
+                            </div>
                         </div>
 
                         {/* Show Selected Files & Mark Primary */}
                         {selectedFiles.length > 0 && (
-                            <div className="text-white">
-                                <p className="font-semibold">Selected Files:</p>
-                                <ul className="mt-2 space-y-1">
+                            <div className="rounded-lg border border-gray-700 bg-gray-800 p-4">
+                                <p className="mb-3 font-semibold text-gray-200">
+                                    Selected Files:
+                                </p>
+                                <ul className="space-y-2">
                                     {selectedFiles.map((file, idx) => (
                                         <li
                                             key={idx}
-                                            className="flex items-center gap-2"
+                                            className="bg-gray-750 flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-gray-700"
                                         >
                                             <input
                                                 type="radio"
@@ -587,137 +698,189 @@ const getFileDescription = () => {
                                                 onChange={() =>
                                                     setPrimaryFileIndex(idx)
                                                 }
-                                                className="h-4 w-4 text-blue-500 focus:ring-blue-400"
+                                                className="h-4 w-4 border-gray-600 text-blue-500 focus:ring-2 focus:ring-blue-500"
                                             />
-                                            <span className="truncate">
+                                            <span className="flex-1 truncate text-white">
                                                 {file.name}
+                                            </span>
+                                            <span className="rounded bg-gray-600 px-2 py-1 text-xs text-gray-400">
+                                                {(
+                                                    file.size /
+                                                    (1024 * 1024)
+                                                ).toFixed(2)}{' '}
+                                                MB
                                             </span>
                                         </li>
                                     ))}
                                 </ul>
-                                <p className="mt-1 text-sm text-gray-400">
-                                    * Choose one as the &quot;primary&quot;
-                                    model file (will be used by
-                                    `get_main_model_file`).
+                                <p className="mt-3 text-sm text-gray-400">
+                                    * Choose one as the &#34;primary&#34; file
+                                    (will be used as the main asset file)
                                 </p>
                             </div>
                         )}
 
-                        <div>
-                            <label className="block text-sm font-semibold">
-                                Preview Image
+                        {/* Preview Image Upload */}
+                        <div className="flex flex-col gap-3">
+                            <label className="font-semibold text-gray-200">
+                                Preview Image *
                             </label>
-                            <input
-                                type="file"
-                                accept="image/*"
-                                onChange={handlePreviewChange}
-                                className="mt-1 block w-full rounded bg-gray-800 p-2"
-                            />
+                            <div className="flex items-center gap-4">
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={handlePreviewChange}
+                                    className="block w-full rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors file:mr-4 file:rounded-lg file:border-0 file:bg-blue-500 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-blue-600"
+                                />
+                            </div>
                             {selectedPreviewFile && (
-                                <p className="mt-1 text-sm text-gray-300">
-                                Selected preview: {selectedPreviewFile.name}
-                                </p>
+                                <div className="flex items-center gap-3 rounded-lg border border-gray-700 bg-gray-800 p-3">
+                                    <div className="flex h-12 w-12 items-center justify-center rounded bg-gray-700">
+                                        <svg
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            className="h-6 w-6 text-gray-400"
+                                            fill="none"
+                                            viewBox="0 0 24 24"
+                                            stroke="currentColor"
+                                        >
+                                            <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                strokeWidth={2}
+                                                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                            />
+                                        </svg>
+                                    </div>
+                                    <div className="flex-1">
+                                        <p className="font-medium text-white">
+                                            {selectedPreviewFile.name}
+                                        </p>
+                                        <p className="text-sm text-gray-400">
+                                            {(
+                                                selectedPreviewFile.size /
+                                                (1024 * 1024)
+                                            ).toFixed(2)}{' '}
+                                            MB
+                                        </p>
+                                    </div>
+                                </div>
                             )}
                         </div>
 
                         {/* Dropdowns for format, polyCount, resolution */}
-                        <div className="flex gap-3">
-                            <div>
-                                <details className="rounded-lg border">
-                                    <summary className="cursor-pointer bg-gray-100 p-2 font-semibold text-black">
-                                        {selectedFormat}
-                                    </summary>
-                                    <div className="flex flex-col gap-1 p-2">
-                                        {[
-                                            'OBJ',
-                                            'FBX',
-                                            'GLTF',
-                                            'BLEND',
-                                            'MAYA',
-                                        ].map((format) => (
-                                            <button
-                                                key={format}
-                                                type="button"
-                                                onClick={() =>
-                                                    setSelectedFormat(format)
-                                                }
-                                                className="rounded bg-gray-700 p-1 text-white hover:bg-blue-600"
-                                            >
-                                                {format}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </details>
+                        <div className="grid grid-cols-3 gap-4">
+                            <div className="flex flex-col gap-2">
+                                <label className="font-semibold text-gray-200">
+                                    Format
+                                </label>
+                                <select
+                                    value={selectedFormat}
+                                    onChange={(e) =>
+                                        setSelectedFormat(e.target.value)
+                                    }
+                                    className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                >
+                                    <option value="FORMAT">
+                                        Select Format
+                                    </option>
+                                    {[
+                                        'OBJ',
+                                        'FBX',
+                                        'GLTF',
+                                        'BLEND',
+                                        'MAYA',
+                                    ].map((format) => (
+                                        <option key={format} value={format}>
+                                            {format}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
 
-                            <div>
-                                <details className="rounded-lg border">
-                                    <summary className="cursor-pointer bg-gray-100 p-2 font-semibold text-black">
-                                        {polyCount}
-                                    </summary>
-                                    <div className="flex flex-col gap-1 p-2">
-                                        {[
-                                            '50',
-                                            '100',
-                                            '200',
-                                            '500',
-                                            '1000',
-                                        ].map((count) => (
-                                            <button
-                                                key={count}
-                                                type="button"
-                                                onClick={() =>
-                                                    setPolyCount(count)
-                                                }
-                                                className="rounded bg-gray-700 p-1 text-white hover:bg-blue-600"
-                                            >
+                            <div className="flex flex-col gap-2">
+                                <label className="font-semibold text-gray-200">
+                                    Poly Count
+                                </label>
+                                <select
+                                    value={polyCount}
+                                    onChange={(e) =>
+                                        setPolyCount(e.target.value)
+                                    }
+                                    className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                >
+                                    <option value="POLYCOUNT">
+                                        Select Poly Count
+                                    </option>
+                                    {['50', '100', '200', '500', '1000'].map(
+                                        (count) => (
+                                            <option key={count} value={count}>
                                                 {count}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </details>
+                                            </option>
+                                        )
+                                    )}
+                                </select>
                             </div>
 
-                            <div>
-                                <details className="rounded-lg border">
-                                    <summary className="cursor-pointer bg-gray-100 p-2 font-semibold text-black">
-                                        {resolution}
-                                    </summary>
-                                    <div className="flex flex-col gap-1 p-2">
-                                        {['1K', '2K', '4K', '8K'].map((res) => (
-                                            <button
-                                                key={res}
-                                                type="button"
-                                                onClick={() =>
-                                                    setResolution(res)
-                                                }
-                                                className="rounded bg-gray-700 p-1 text-white hover:bg-blue-600"
-                                            >
-                                                {res}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </details>
+                            <div className="flex flex-col gap-2">
+                                <label className="font-semibold text-gray-200">
+                                    Resolution
+                                </label>
+                                <select
+                                    value={resolution}
+                                    onChange={(e) =>
+                                        setResolution(e.target.value)
+                                    }
+                                    className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                >
+                                    <option value="RESOLUTION">
+                                        Select Resolution
+                                    </option>
+                                    {['1K', '2K', '4K', '8K'].map((res) => (
+                                        <option key={res} value={res}>
+                                            {res}
+                                        </option>
+                                    ))}
+                                </select>
                             </div>
                         </div>
 
-                        {/* Error / Loading / Success */}
-                        {errorMsg && <p className="text-red-500">{errorMsg}</p>}
-                        {uploading && (
-                            <p className="text-yellow-300">Uploading...</p>
-                        )}
-                        {uploadSuccess && (
-                            <p className="text-green-400">Upload successful!</p>
-                        )}
+                        {/* Error / Loading / Success Messages */}
+                        <div className="min-h-8">
+                            {errorMsg && (
+                                <div className="rounded-lg border border-red-500/50 bg-red-500/10 p-4">
+                                    <p className="font-medium text-red-400">
+                                        {errorMsg}
+                                    </p>
+                                </div>
+                            )}
+                            {uploading && (
+                                <div className="flex items-center gap-3 rounded-lg border border-blue-500/50 bg-blue-500/10 p-4">
+                                    <div className="h-4 w-4 animate-spin rounded-full border-2 border-blue-500 border-t-transparent"></div>
+                                    <p className="font-medium text-blue-400">
+                                        Uploading your files...
+                                    </p>
+                                </div>
+                            )}
+                            {uploadSuccess && (
+                                <div className="rounded-lg border border-green-500/50 bg-green-500/10 p-4">
+                                    <p className="font-medium text-green-400">
+                                        Upload successful! Your asset is being
+                                        processed.
+                                    </p>
+                                </div>
+                            )}
+                        </div>
 
                         {/* Submit Button */}
-                        <div className="flex justify-center">
+                        <div className="flex justify-center pt-4">
                             <button
                                 type="submit"
-                                className="cursor-pointer rounded-xl bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 p-2 text-white shadow-2xl shadow-white/30 disabled:opacity-50"
                                 disabled={uploading}
+                                className="transform cursor-pointer rounded-xl bg-gradient-to-r from-blue-500 to-purple-600 px-12 py-4 text-lg font-semibold text-white shadow-2xl shadow-blue-500/30 transition-all hover:scale-105 hover:from-blue-600 hover:to-purple-700 hover:shadow-blue-500/40 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                {uploading ? 'Uploading …' : `Add ${assetType.charAt(0).toUpperCase() + assetType.slice(1)}`}
+                                {uploading
+                                    ? 'Uploading...'
+                                    : `Publish ${assetType.charAt(0).toUpperCase() + assetType.slice(1)}`}
                             </button>
                         </div>
                     </form>

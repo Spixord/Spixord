@@ -1,3 +1,4 @@
+#backend/applications/applications/schema.py
 import boto3
 import botocore
 import graphene
@@ -8,8 +9,9 @@ from graphene_django_extras import DjangoFilterListField
 from graphql_relay import from_global_id
 
 from artist_applications.models import ArtistRoleApplication
+from backend_shared import login_required_gql
+from backend_shared.jwt_auth import staff_member_required_gql
 from . import settings
-from .middleware import login_required, staff_member_required
 from .tasks import publish_application_event
 
 
@@ -32,7 +34,7 @@ class ArtistRoleApplicationNode(DjangoObjectType):
         interfaces = (relay.Node,)
         filter_fields = {"status": ["exact"], "applied_at": ["gte", "lte"]}
 
-    @staff_member_required
+    @staff_member_required_gql
     def resolve_government_id_url(self, info):
         """
         Generates a pre-signed GET URL for secure access to the uploaded file.
@@ -79,14 +81,12 @@ class GeneratePresignedUploadUrlMutation(relay.ClientIDMutation):
     file_key = graphene.String()
     error = graphene.String()
 
-    @login_required
+    @login_required_gql
     def mutate_and_get_payload(self, info, **inputs):
         try:
             user = info.context.user
 
-            external_endpoint_url = getattr(
-                settings, "AWS_S3_EXTERNAL_ENDPOINT_URL", "http://127.0.0.1:4566"
-            )
+            external_endpoint_url = getattr(settings, "AWS_S3_EXTERNAL_ENDPOINT_URL")
 
             s3 = boto3.client(
                 "s3",
@@ -138,7 +138,7 @@ class SubmitArtistRoleApplication(relay.ClientIDMutation):
     success = graphene.Boolean()
     error = graphene.String()
 
-    @login_required
+    @login_required_gql
     def mutate_and_get_payload(self, info, **inputs):
         user = info.context.user
 
@@ -199,7 +199,7 @@ class ProcessArtistRoleApplication(relay.ClientIDMutation):
 
     application = graphene.Field(ArtistRoleApplicationNode)
 
-    @staff_member_required
+    @staff_member_required_gql
     def mutate_and_get_payload(self, info, application_id, status):
         application = ArtistRoleApplication.objects.get(
             id=from_global_id(application_id)[1]
@@ -245,8 +245,15 @@ class Query(graphene.ObjectType):
         ArtistRoleApplicationNode, status=graphene.String(required=True)
     )
 
+    my_artist_application = graphene.Field(ArtistRoleApplicationNode)
+
     def resolve_artist_applications_by_status(self, info, status):
         return ArtistRoleApplication.objects.filter(status=status)
+
+    @login_required_gql
+    def resolve_my_artist_application(self, info):
+        user = info.context.user
+        return ArtistRoleApplication.objects.filter(user_id=user.id).first()
 
 
 class Mutation(graphene.ObjectType):

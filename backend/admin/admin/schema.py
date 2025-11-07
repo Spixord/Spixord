@@ -2,7 +2,7 @@ import graphene
 from django.core.cache import cache
 from graphene import relay
 
-from .middleware import login_required
+from backend_shared import login_required_gql
 
 
 class AdminAggregatedUser(graphene.ObjectType):
@@ -40,7 +40,7 @@ class Query(graphene.ObjectType):
         after=graphene.String(required=False),
     )
 
-    @login_required
+    @login_required_gql
     def resolve_adminAggregatedData(self, info, first, after=None):
         # user = info.context.user
         # print(vars(user), flush=True)

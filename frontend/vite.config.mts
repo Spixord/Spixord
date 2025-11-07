@@ -16,8 +16,15 @@ export default defineConfig({
         },
     },
     build: {
-        outDir: 'build',
+        rollupOptions: {
+            input: {
+                waitlist: path.resolve(__dirname, 'waitlist.html'),
+            },
+        },
+        outDir: 'dist-waitlist',
+        emptyOutDir: true,
     },
+    base: '/',
     plugins: [
         react(),
         svgrPlugin({

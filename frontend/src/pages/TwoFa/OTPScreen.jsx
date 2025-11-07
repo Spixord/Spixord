@@ -1,7 +1,6 @@
 import React from 'react';
 
 import ShieldIcon from './n_shield.png';
-// import SchwarzLogo from "./Schwarz-logo.svg"
 import OtpInput from './Otpinput';
 import { Link } from 'react-router-dom';
 
@@ -9,13 +8,13 @@ const OTPScreen = () => {
     return (
         <div
             className={
-                'parent-container m-auto grid grid-cols-2 max-md:grid-cols-1 h-screen'
+                'parent-container m-auto grid h-screen grid-cols-2 max-md:grid-cols-1'
             }
         >
             <div className={'tile h-full'}>
                 <div
                     className={
-                        'flex flex-col items-center justify-center h-full'
+                        'flex h-full flex-col items-center justify-center'
                     }
                 >
                     <img
@@ -24,7 +23,7 @@ const OTPScreen = () => {
                         alt={'Security Icon'}
                     />
 
-                    <h1 className="text-2xl max-md:text-xl font-bold mb-[4px]">
+                    <h1 className="mb-[4px] text-2xl font-bold max-md:text-xl">
                         Authenticate your Account
                     </h1>
                     <p className="fade-text w-9/12 text-center">
@@ -37,14 +36,14 @@ const OTPScreen = () => {
                     <OtpInput />
                     <Link
                         to={'/auth'}
-                        className="text-blue font-semibold  m-2 relative top-1 hover:cursor-pointer text-center"
+                        className="text-blue relative top-1 m-2 text-center font-semibold hover:cursor-pointer"
                     >
                         Unable to reach Google Authenticator? Try another way
                     </Link>
                 </div>
             </div>
 
-            <div className="bg-l_light_grey h-full block max-md:hidden">
+            <div className="bg-l_light_grey block h-full max-md:hidden">
                 <h1 className="tile-marker h-full">
                     Looping Simulation from Blender
                 </h1>

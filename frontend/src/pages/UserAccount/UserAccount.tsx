@@ -3,6 +3,7 @@ import { MegaMenu } from '@layouts/MegaMenu';
 import Account from '@assets/svg/account';
 import { VerticalTabsBar } from '@components/VerticalTabsBar';
 import { AccountDetails } from './components/AccountDetails';
+import {ArtistProfile} from './components/ArtistProfile';
 import OpenInNew from '@assets/svg/openinnew';
 import { useAuthStore } from '@stores/authStore';
 
@@ -90,6 +91,9 @@ const UserAccount: React.FC = () => {
                 <div className="mr-16 mb-12 w-full rounded-lg bg-white shadow-md dark:bg-neutral-900">
                     {activeSubTab[0] === 0 && activeSubTab[1] === 0 && (
                         <AccountDetails user={user} />
+                    )}
+                    {activeSubTab[0] === 1 && activeSubTab[1] === 0 && (
+                        <ArtistProfile user={user} />
                     )}
                 </div>
             </div>

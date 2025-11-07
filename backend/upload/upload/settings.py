@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/3.2/ref/settings/
 
 import os
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -173,27 +174,16 @@ USE_TZ = True
 
 STATIC_URL = "/static/"
 
-GRAPHENE = {
-    "SCHEMA": "upload.schema.schema",
-    "MIDDLEWARE": [
-        "graphql_jwt.middleware.JSONWebTokenMiddleware",
-    ],
-    "RELAY_CONNECTION_MAX_LIMIT": 1000,
-    "DEBUG": True,
-}
-
 AUTHENTICATION_BACKENDS = [
     "graphql_jwt.backends.JSONWebTokenBackend",
     "django.contrib.auth.backends.ModelBackend",
 ]
 
-GRAPHQL_JWT = {
-    "JWT_SECRET_KEY": os.getenv(
-        "JWT_SECRET_KEY",
-        "",
-    ),
-    "JWT_ALGORITHM": "HS256",
-}
+AUTH_JWKS_URL = os.getenv("AUTH_JWKS_URL", "")
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "RS256")
+JWT_ISSUER = os.getenv("JWT_ISSUER", "")
+JWT_AUDIENCE = os.getenv("JWT_AUDIENCE", None)
+JWT_LEEWAY_SECONDS = int(os.getenv("JWT_LEEWAY_SECONDS", "30"))
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/3.2/ref/settings/#default-auto-field

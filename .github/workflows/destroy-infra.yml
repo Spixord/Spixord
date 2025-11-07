@@ -1,0 +1,254 @@
+name: Destroy Infrastructure
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to destroy'
+        required: true
+        type: choice
+        default: 'dev'
+        options:
+          - dev
+          - prod
+      confirm_destruction:
+        description: 'Type "yes-destroy-prod" to confirm (required for prod)'
+        required: true
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+# Required repository secrets (create in Settings -> Secrets)
+# - GH_ACTIONS_ASSUME_ROLE_ARN   : OIDC role in prod account (ARN)
+# - TF_STATE_BUCKET             : S3 bucket for terraform state
+# - TF_LOCK_TABLE               : DynamoDB table for tf locks
+# Optional: you may provide additional secrets for non-default behavior.
+
+jobs:
+  validate-input:
+    name: Validate inputs
+    runs-on: ubuntu-latest
+    outputs:
+      environment: ${{ steps.set.outputs.environment }}
+    steps:
+      - name: Validate and normalize inputs
+        id: set
+        run: |
+          set -euo pipefail
+          ENV="${{ github.event.inputs.environment }}"
+          CONFIRM="${{ github.event.inputs.confirm_destruction }}"
+          echo "Requested destroy environment: $ENV"
+
+          if [ "$ENV" = "prod" ]; then
+            if [ "$CONFIRM" != "yes-destroy-prod" ]; then
+              echo "ERROR: To destroy production you must type 'yes-destroy-prod' in confirm_destruction"
+              exit 1
+            fi
+            echo "Production destruction confirmed"
+          fi
+
+          # Return workdir path for subsequent jobs
+          if [ "$ENV" = "prod" ]; then
+            echo "workdir=environments/prod" >> $GITHUB_OUTPUT
+          else
+            echo "workdir=environments/dev" >> $GITHUB_OUTPUT
+          fi
+          echo "::set-output name=environment::$ENV"
+
+  pre-destroy-backup:
+    name: Pre-destruction Backup (RDS snapshot)
+    runs-on: ubuntu-latest
+    needs: validate-input
+    if: needs.validate-input.result == 'success'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (Assume Role via OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
+          aws-region: us-east-1
+          role-session-name: github-actions-backup
+
+      - name: Create RDS snapshot if instance exists
+        env:
+          ENV: ${{ needs.validate-input.outputs.environment }}
+          AWS_REGION: us-east-1
+        run: |
+          set -euo pipefail
+          # Construct DB identifier using your naming pattern. Adjust if your identifier differs.
+          DB_IDENTIFIER="spixord-${ENV}-rds"
+          SNAPSHOT_ID="${DB_IDENTIFIER}-pre-destroy-$(date -u +%Y%m%dT%H%M%SZ)"
+
+          echo "Checking for RDS instance: $DB_IDENTIFIER"
+          if aws rds describe-db-instances --db-instance-identifier "$DB_IDENTIFIER" --region "$AWS_REGION" >/dev/null 2>&1; then
+            echo "RDS instance found. Creating snapshot: $SNAPSHOT_ID"
+            aws rds create-db-snapshot \
+              --db-instance-identifier "$DB_IDENTIFIER" \
+              --db-snapshot-identifier "$SNAPSHOT_ID" \
+              --region "$AWS_REGION"
+            echo "Snapshot initiated: $SNAPSHOT_ID"
+          else
+            echo "No RDS instance named $DB_IDENTIFIER found. Skipping snapshot."
+          fi
+
+  terraform-plan-destroy:
+    name: Terraform plan (destroy) - produce plan file
+    runs-on: ubuntu-latest
+    needs: pre-destroy-backup
+    concurrency:
+      group: destroy-${{ needs.validate-input.outputs.environment }}
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (Assume Role via OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
+          aws-region: us-east-1
+          role-session-name: github-actions-plan
+
+      - name: Set working directory
+        id: workdir
+        run: |
+          # Workdir set in validate-input job
+          if [ "${{ needs.validate-input.outputs.environment }}" = "prod" ]; then
+            echo "workdir=environments/prod" >> $GITHUB_OUTPUT
+          else
+            echo "workdir=environments/dev" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.5.0
+
+      - name: Terraform init (uses repository secrets for backend)
+        working-directory: ${{ steps.workdir.outputs.workdir }}
+        run: |
+          set -euo pipefail
+          terraform init \
+            -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}" \
+            -backend-config="key=${{ needs.validate-input.outputs.environment }}/terraform.tfstate" \
+            -backend-config="region=us-east-1" \
+            -backend-config="encrypt=true" \
+            -backend-config="dynamodb_table=${{ secrets.TF_LOCK_TABLE }}"
+
+      - name: Terraform validate & fmt check
+        working-directory: ${{ steps.workdir.outputs.workdir }}
+        run: |
+          terraform fmt -check -recursive || true
+          terraform validate
+
+      - name: Terraform plan destroy (write plan file)
+        working-directory: ${{ steps.workdir.outputs.workdir }}
+        run: |
+          set -euo pipefail
+          # terraform.tfvars in each environment directory will be used automatically
+          terraform plan -destroy -var-file="terraform.tfvars" -out=destroy-plan
+          terraform show -no-color destroy-plan > destroy-plan.txt
+          echo "Saved destroy-plan and human-readable destroy-plan.txt"
+
+      - name: Upload destroy plan artifact for human review
+        uses: actions/upload-artifact@v4
+        with:
+          name: destroy-plan-${{ needs.validate-input.outputs.environment }}
+          path: |
+            ${{ steps.workdir.outputs.workdir }}/destroy-plan
+            ${{ steps.workdir.outputs.workdir }}/destroy-plan.txt
+          retention-days: 7
+
+  require-manual-approval:
+    name: Manual approval (human)
+    runs-on: ubuntu-latest
+    needs: terraform-plan-destroy
+    if: needs.validate-input.outputs.environment == 'prod'
+    steps:
+      - name: Pause for manual approval
+        uses: chrnorm/deployments-pause-action@v1
+        with:
+          timeout_minutes: 240
+          lock_name: "destroy-prod-approval"
+        # Anyone with repo write/admin and environment protection can approve.
+
+  terraform-destroy-apply:
+    name: Execute Terraform destroy
+    runs-on: ubuntu-latest
+    needs:
+      - terraform-plan-destroy
+      - require-manual-approval
+    if: |
+      needs.validate-input.outputs.environment == 'dev' || needs.validate-input.outputs.environment == 'prod'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (Assume Role via OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
+          aws-region: us-east-1
+          role-session-name: github-actions-destroy
+
+      - name: Set workdir
+        id: workdir
+        run: |
+          if [ "${{ needs.validate-input.outputs.environment }}" = "prod" ]; then
+            echo "workdir=environments/prod" >> $GITHUB_OUTPUT
+          else
+            echo "workdir=environments/dev" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Download destroy plan artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: destroy-plan-${{ needs.validate-input.outputs.environment }}
+          path: ./plan_artifacts
+
+      - name: Show plan summary (for logs)
+        run: |
+          if [ -f ./plan_artifacts/destroy-plan.txt ]; then
+            echo "==== destroy-plan.txt ===="
+            sed -n '1,200p' ./plan_artifacts/destroy-plan.txt || true
+            echo "==== end preview ===="
+          fi
+
+      - name: Terraform apply (execute plan)
+        working-directory: ${{ steps.workdir.outputs.workdir }}
+        run: |
+          set -euo pipefail
+          if [ ! -f ./plan_artifacts/destroy-plan ]; then
+            echo "Destroy plan binary missing. Aborting."
+            exit 1
+          fi
+          # apply the exact plan created earlier
+          terraform apply -auto-approve ./plan_artifacts/destroy-plan
+
+      - name: Confirm destroy completion
+        run: echo "Terraform destroy completed for ${{ needs.validate-input.outputs.environment }}"
+
+  post-destruction-report:
+    name: Post-destruction report
+    runs-on: ubuntu-latest
+    needs: terraform-destroy-apply
+    if: always()
+    steps:
+      - name: Create brief report
+        run: |
+          ENV="${{ needs.validate-input.outputs.environment }}"
+          STATUS="${{ job.status }}"
+          echo "=== DESTRUCTION REPORT ==="
+          echo "Environment: $ENV"
+          echo "Status: $STATUS"
+          echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          echo "Timestamp: $(date -u)"
+          if [ "$STATUS" = "success" ]; then
+            echo "Destroy finished successfully."
+          else
+            echo "Destroy failed or was cancelled. Inspect logs."
+          fi

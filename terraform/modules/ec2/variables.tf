@@ -1,0 +1,62 @@
+variable "app_name" {
+  type        = string
+  description = "Application name"
+}
+
+variable "environment" {
+  type        = string
+  description = "Environment name"
+}
+
+variable "aws_region" {
+  type        = string
+  description = "AWS region"
+}
+
+variable "instance_type" {
+  type        = string
+  description = "EC2 instance type"
+  default     = "t3.small"
+}
+
+variable "domain_name" {
+  type        = string
+  description = "Domain name"
+}
+
+variable "vpc_id" {
+  type        = string
+  description = "VPC ID"
+}
+
+variable "public_subnets" {
+  type        = list(string)
+  description = "Public subnet IDs"
+}
+
+variable "docker_registry_url" {
+  type        = string
+  description = "ECR registry URL"
+}
+
+variable "s3_frontend_bucket" {
+  type        = string
+  description = "S3 bucket for frontend assets"
+}
+
+variable "kms_key_arn" {
+  type        = string
+  description = "KMS key ARN for encryption"
+}
+
+variable "secrets_manager_arn" {
+  type        = string
+  description = "ARN of existing AWS Secrets Manager secret"
+}
+
+variable "s3_compose_bucket" {
+  type        = string
+  description = "S3 bucket containing docker-compose file"
+}
+
+variable "mattermost_bucket" {}

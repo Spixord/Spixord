@@ -1,0 +1,17 @@
+[tool.poetry]
+name = "backend_shared"
+version = "0.1.0"
+description = "Internal shared utilities for Spixord backend"
+authors = ["Neeraj Belsare <belsareneeraj@gmail.com>"]
+packages = [{ include = "backend_shared", from = "src" }]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+pyjwt = "^2.10.1"
+cryptography = "^45.0.6"
+django-redis = "^6.0.0"
+redis = "^6.4.0"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

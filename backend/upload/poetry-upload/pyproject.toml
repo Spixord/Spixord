@@ -20,6 +20,9 @@ pillow = "^11.2.1"
 black = "^24.10.0"
 python-dotenv = "^1.0.1"
 celery = "^5.4.0"
+backend_shared = { path = "../../shared", develop = true }
+redis = "^6.4.0"
+django-redis = "^6.0.0"
 
 
 [build-system]

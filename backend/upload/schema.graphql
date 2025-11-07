@@ -1,0 +1,266 @@
+"""Exposes a URL that specifies the behavior of this scalar."""
+directive @specifiedBy(
+  """The URL that specifies the behavior of this scalar."""
+  url: String!
+) on SCALAR
+
+type AnalysisResultType {
+  json: JSONString
+}
+
+input AnalyzeAssetMutationInput {
+  assetId: String!
+  clientMutationId: String
+}
+
+type AnalyzeAssetMutationPayload {
+  result: AnalysisResultType
+  success: Boolean
+  error: String
+  clientMutationId: String
+}
+
+type AssetAnalyticsType {
+  totalViews: Int
+  totalLikes: Int
+  totalDownloads: Int
+  totalPurchases: Int
+  totalRevenue: Float
+  dailyMetrics: [AssetMetricsType]
+  performanceScore: Float
+}
+
+type AssetMetricsType {
+  assetId: String!
+  metricDate: String!
+  views: Int
+  likes: Int
+  downloads: Int
+  purchases: Int
+  revenue: Float
+  searchImpressions: Int
+  conversionRate: Float
+}
+
+type AssetType {
+  assetId: String!
+  title: String!
+  description: String
+  format: String
+  polyCount: Int
+  resolution: String
+  status: String
+  uploadedBy: String
+  uploadedAt: String
+  updatedAt: String
+  isPublished: Boolean
+  price: Float
+  tags: [String]
+  category: String
+  files: [FileType]
+  totalFiles: Int
+  mainModelFile: FileType
+  previewImage: FileType
+  assetType: String
+  downloadType: DownloadTypeEnum
+  licenseDetails: LicenseDetailsType
+}
+
+input CompleteAssetUploadMutationInput {
+  assetId: String!
+  clientMutationId: String
+}
+
+type CompleteAssetUploadMutationPayload {
+  asset: AssetType
+  success: Boolean
+  error: String
+  clientMutationId: String
+}
+
+input DeleteAssetFileMutationInput {
+  assetId: String!
+  fileId: String!
+  clientMutationId: String
+}
+
+type DeleteAssetFileMutationPayload {
+  success: Boolean
+  error: String
+  clientMutationId: String
+}
+
+input DeleteAssetMutationInput {
+  assetId: String!
+  clientMutationId: String
+}
+
+type DeleteAssetMutationPayload {
+  success: Boolean
+  error: String
+  clientMutationId: String
+}
+
+enum DownloadTypeEnum {
+  NO
+  FREE
+  STORE
+}
+
+type FileType {
+  fileId: String!
+  name: String!
+  originalName: String!
+  fileType: String!
+  contentType: String!
+  size: Int!
+  s3Key: String!
+  s3Bucket: String!
+  uploadedAt: String!
+  isPrimary: Boolean!
+  downloadUrl: String
+}
+
+input FileUploadInput {
+  filename: String!
+  contentType: String!
+  size: Int!
+  isPrimary: Boolean = false
+  purpose: String!
+}
+
+input GenerateAssetUploadUrlsMutationInput {
+  title: String!
+  description: String
+  format: String
+  assetType: String!
+  polyCount: Int
+  resolution: String
+  category: String
+  tags: [String]
+  files: [FileUploadInput]!
+  previewImage: FileUploadInput!
+  clientMutationId: String
+}
+
+type GenerateAssetUploadUrlsMutationPayload {
+  assetId: String
+  uploadUrls: [String]
+  fileKeys: [String]
+  error: String
+  previewUploadUrl: String
+  previewFileKey: String
+  clientMutationId: String
+}
+
+"""
+Allows use of a JSON String for input / output from the GraphQL schema.
+
+Use of this type is *not recommended* as you lose the benefits of having a defined, static
+schema (one of the key benefits of GraphQL).
+"""
+scalar JSONString
+
+input LicenseDetailsInput {
+  licenseType: LicenseTypeEnum!
+  customLicenseText: String
+  attributionRequired: Boolean = false
+  commercialUseAllowed: Boolean = false
+  modificationsAllowed: Boolean = false
+  redistributionAllowed: Boolean = false
+  restrictions: [String]
+}
+
+type LicenseDetailsType {
+  licenseType: LicenseTypeEnum!
+  customLicenseText: String
+  attributionRequired: Boolean!
+  commercialUseAllowed: Boolean!
+  modificationsAllowed: Boolean!
+  redistributionAllowed: Boolean!
+  restrictions: [String]
+}
+
+enum LicenseTypeEnum {
+  PERSONAL
+  PERSONAL_COMMERCIAL
+  EDITORIAL
+  ROYALTY_FREE_STANDARD
+  ROYALTY_FREE_EXTENDED
+  CC_BY
+  CC_BY_SA
+  CC_BY_ND
+  CC_BY_NC
+  CC_BY_NC_SA
+  CC_BY_NC_ND
+  CC0
+  CUSTOM
+}
+
+type Mutation {
+  generateAssetUploadUrls(input: GenerateAssetUploadUrlsMutationInput!): GenerateAssetUploadUrlsMutationPayload
+  completeAssetUpload(input: CompleteAssetUploadMutationInput!): CompleteAssetUploadMutationPayload
+
+  """Set or update licensing information for an asset"""
+  setAssetLicensing(input: SetAssetLicensingMutationInput!): SetAssetLicensingMutationPayload
+  publishAsset(input: PublishAssetMutationInput!): PublishAssetMutationPayload
+  deleteAssetFile(input: DeleteAssetFileMutationInput!): DeleteAssetFileMutationPayload
+  deleteAsset(input: DeleteAssetMutationInput!): DeleteAssetMutationPayload
+  analyzeAsset(input: AnalyzeAssetMutationInput!): AnalyzeAssetMutationPayload
+  recordAssetEvent(input: RecordAssetEventMutationInput!): RecordAssetEventMutationPayload
+}
+
+input PublishAssetMutationInput {
+  assetId: String!
+  price: Float
+  clientMutationId: String
+}
+
+type PublishAssetMutationPayload {
+  asset: AssetType
+  success: Boolean
+  error: String
+  clientMutationId: String
+}
+
+type Query {
+  asset(assetId: String!): AssetType
+  allAssets: [AssetType]
+  myAssets: [AssetType]
+  marketplaceAssets: [AssetType]
+  assetAnalytics(assetId: String!): AssetAnalyticsType
+  assetMetrics(assetId: String!, startDate: String, endDate: String): [AssetMetricsType]
+  assetsByType(assetType: String!): [AssetType]
+  assetsByLicense(licenseType: String!): [AssetType]
+  freeAssets: [AssetType]
+}
+
+input RecordAssetEventMutationInput {
+  assetId: String!
+  eventType: String!
+  userId: String
+  metadata: JSONString
+  clientMutationId: String
+}
+
+type RecordAssetEventMutationPayload {
+  success: Boolean
+  error: String
+  clientMutationId: String
+}
+
+input SetAssetLicensingMutationInput {
+  assetId: String!
+  downloadType: DownloadTypeEnum!
+  licenseDetails: LicenseDetailsInput!
+  clientMutationId: String
+}
+
+"""Set or update licensing information for an asset"""
+type SetAssetLicensingMutationPayload {
+  asset: AssetType
+  success: Boolean
+  error: String
+  clientMutationId: String
+}
+

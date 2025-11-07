@@ -56,7 +56,6 @@ type AggregatedDataType {
   pageInfo: JSONString
 }
 
-"""A generic JSON result for model analysis."""
 type AnalysisResultType {
   json: JSONString
 }
@@ -154,9 +153,11 @@ type AssetType {
   assetType: String
   category: String
   description: String
+  downloadType: DownloadTypeEnum
   files: [FileType]
   format: String
   isPublished: Boolean
+  licenseDetails: LicenseDetailsType
   mainModelFile: FileType
   polyCount: Int
   previewImage: FileType
@@ -251,6 +252,12 @@ type DeleteRefreshTokenCookiePayload {
   deleted: Boolean!
 }
 
+enum DownloadTypeEnum {
+  FREE
+  NO
+  STORE
+}
+
 type FileType {
   contentType: String!
   downloadUrl: String
@@ -281,6 +288,7 @@ input GenerateAssetUploadUrlsMutationInput {
   files: [FileUploadInput]!
   format: String
   polyCount: Int
+  previewImage: FileUploadInput!
   resolution: String
   tags: [String]
   title: String!
@@ -291,6 +299,8 @@ type GenerateAssetUploadUrlsMutationPayload {
   clientMutationId: String
   error: String
   fileKeys: [String]
+  previewFileKey: String
+  previewUploadUrl: String
   uploadUrls: [String]
 }
 
@@ -311,7 +321,55 @@ type GeneratePresignedUploadUrlMutationPayload {
 """A generic scalar type that can handle various object types"""
 scalar GenericScalar
 
+input JoinWaitlistInput {
+  clientMutationId: String
+  email: String!
+}
+
+"""Sends a 6-digit verification code to join the waitlist."""
+type JoinWaitlistPayload {
+  clientMutationId: String
+  errors: [String]
+  success: Boolean
+}
+
 scalar JSONString
+
+input LicenseDetailsInput {
+  attributionRequired: Boolean = false
+  commercialUseAllowed: Boolean = false
+  customLicenseText: String
+  licenseType: LicenseTypeEnum!
+  modificationsAllowed: Boolean = false
+  redistributionAllowed: Boolean = false
+  restrictions: [String]
+}
+
+type LicenseDetailsType {
+  attributionRequired: Boolean!
+  commercialUseAllowed: Boolean!
+  customLicenseText: String
+  licenseType: LicenseTypeEnum!
+  modificationsAllowed: Boolean!
+  redistributionAllowed: Boolean!
+  restrictions: [String]
+}
+
+enum LicenseTypeEnum {
+  CC_BY
+  CC_BY_NC
+  CC_BY_NC_ND
+  CC_BY_NC_SA
+  CC_BY_ND
+  CC_BY_SA
+  CC0
+  CUSTOM
+  EDITORIAL
+  PERSONAL
+  PERSONAL_COMMERCIAL
+  ROYALTY_FREE_EXTENDED
+  ROYALTY_FREE_STANDARD
+}
 
 type Mutation {
   analyzeAsset(input: AnalyzeAssetMutationInput!): AnalyzeAssetMutationPayload
@@ -325,6 +383,9 @@ type Mutation {
 
   """Generates a pre-signed S3 URL for secure file uploads."""
   generatePresignedUploadUrl(input: GeneratePresignedUploadUrlMutationInput!): GeneratePresignedUploadUrlMutationPayload
+
+  """Sends a 6-digit verification code to join the waitlist."""
+  joinWaitlist(input: JoinWaitlistInput!): JoinWaitlistPayload
 
   """
   Admin mutation to approve/reject an artist application.
@@ -342,6 +403,9 @@ type Mutation {
   """Sends a 6-digit verification code to the user's email."""
   sendVerificationEmail(input: SendVerificationCodeInput!): SendVerificationCodePayload
 
+  """Set or update licensing information for an asset"""
+  setAssetLicensing(input: SetAssetLicensingMutationInput!): SetAssetLicensingMutationPayload
+
   """
   Submits an artist role application, storing the pre-signed S3 file key in the database.
   """
@@ -355,6 +419,9 @@ type Mutation {
   """Verifies the user's email using the 6-digit code."""
   verifyEmail(input: VerifyEmailWithCodeInput!): VerifyEmailWithCodePayload
   verifyToken(input: VerifyInput!): VerifyPayload
+
+  """Verifies the email and adds to waitlist."""
+  verifyWaitlistEmail(input: VerifyWaitlistEmailInput!): VerifyWaitlistEmailPayload
 }
 
 """An object with an ID"""
@@ -439,6 +506,7 @@ type Query {
   ): [ArtistRoleApplicationNode]
   allAssets: [AssetType]
   allUsers(after: String, before: String, email: String, first: Int, firstName: String, last: Int, lastName: String, offset: Int): UserNodeConnection
+  allWaitlist(after: String, before: String, email: String, first: Int, isVerified: Boolean, last: Int, offset: Int): WaitlistNodeConnection
   artistApplication(
     """The ID of the object"""
     id: ID!
@@ -447,15 +515,23 @@ type Query {
   asset(assetId: String!): AssetType
   assetAnalytics(assetId: String!): AssetAnalyticsType
   assetMetrics(assetId: String!, endDate: String, startDate: String): [AssetMetricsType]
+  assetsByLicense(licenseType: String!): [AssetType]
   assetsByType(assetType: String!): [AssetType]
+  freeAssets: [AssetType]
   isAuthenticated: Boolean
   marketplaceAssets: [AssetType]
   me: UserNode
+  myArtistApplication: ArtistRoleApplicationNode
   myAssets: [AssetType]
   user(
     """The ID of the object"""
     id: ID!
   ): UserNode
+  waitlist(
+    """The ID of the object"""
+    id: ID!
+  ): WaitlistNode
+  waitlistCount: Int
 }
 
 input RecordAssetEventMutationInput {
@@ -553,6 +629,21 @@ type SendVerificationCodePayload {
   success: Boolean
 }
 
+input SetAssetLicensingMutationInput {
+  assetId: String!
+  clientMutationId: String
+  downloadType: DownloadTypeEnum!
+  licenseDetails: LicenseDetailsInput!
+}
+
+"""Set or update licensing information for an asset"""
+type SetAssetLicensingMutationPayload {
+  asset: AssetType
+  clientMutationId: String
+  error: String
+  success: Boolean
+}
+
 input SubmitArtistRoleApplicationInput {
   clientMutationId: String
   contactNumber: String
@@ -641,7 +732,7 @@ type UserNode implements Node {
   password: String!
   preferredLang: String!
   role: String
-  roles: [RoleNode]
+  roles: [RoleNode!]!
   updatedAt: DateTime!
   userpreferences: UserPreferencesNode
 }
@@ -706,5 +797,45 @@ input VerifyInput {
 type VerifyPayload {
   clientMutationId: String
   payload: GenericScalar!
+}
+
+input VerifyWaitlistEmailInput {
+  clientMutationId: String
+  code: String!
+  email: String!
+}
+
+"""Verifies the email and adds to waitlist."""
+type VerifyWaitlistEmailPayload {
+  clientMutationId: String
+  errors: [String]
+  success: Boolean
+}
+
+type WaitlistNode implements Node {
+  createdAt: DateTime!
+  email: String!
+
+  """The ID of the object"""
+  id: ID!
+  isVerified: Boolean!
+  verifiedAt: DateTime
+}
+
+type WaitlistNodeConnection {
+  """Contains the nodes in this connection."""
+  edges: [WaitlistNodeEdge]!
+
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+}
+
+"""A Relay edge containing a `WaitlistNode` and its cursor."""
+type WaitlistNodeEdge {
+  """A cursor for use in pagination"""
+  cursor: String!
+
+  """The item at the end of the edge"""
+  node: WaitlistNode
 }
 

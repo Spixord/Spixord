@@ -26,7 +26,7 @@ SECRET_KEY = "django-insecure-_hv@l8t8!qthgz7$dvm5o(!#c35p1a8t0kl7_y#c2upp4=iww5
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "").split(",")
 
 
 # Application definition
@@ -144,13 +144,11 @@ AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
 ]
 
-GRAPHQL_JWT = {
-    "JWT_SECRET_KEY": os.getenv(
-        "JWT_SECRET_KEY",
-        "",
-    ),
-    "JWT_ALGORITHM": "HS256",
-}
+AUTH_JWKS_URL = os.getenv("AUTH_JWKS_URL", "")
+JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "RS256")
+JWT_ISSUER = os.getenv("JWT_ISSUER", "")
+JWT_AUDIENCE = os.getenv("JWT_AUDIENCE", None)
+JWT_LEEWAY_SECONDS = int(os.getenv("JWT_LEEWAY_SECONDS", "30"))
 
 CELERY_BROKER_URL = "amqp://guest:guest@rabbitmq:5672//"
 CELERY_RESULT_BACKEND = "redis://redis:6379/0"

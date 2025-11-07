@@ -1,0 +1,28 @@
+import React, { Suspense } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { RelayEnvironmentProvider } from 'react-relay/hooks';
+import RelayEnvironment from './environment';
+import { SnackbarProvider } from 'notistack';
+import { WaitList } from '@pages/WaitList';
+import './index.css';
+
+const container = document.getElementById('root');
+if (!container) throw new Error('Root container not found');
+
+const App = () => (
+    <RelayEnvironmentProvider environment={RelayEnvironment}>
+        <Suspense fallback={<div>Loading…</div>}>
+            <SnackbarProvider>
+                <BrowserRouter>
+                    <Routes>
+                        <Route path="/" element={<WaitList />} />
+                        <Route path="*" element={<WaitList />} />
+                    </Routes>
+                </BrowserRouter>
+            </SnackbarProvider>
+        </Suspense>
+    </RelayEnvironmentProvider>
+);
+
+createRoot(container).render(<App />);

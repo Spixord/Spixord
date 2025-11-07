@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Tab } from './Tab';
 import LeftArrow from '../assets/svg/leftarrow';
 import RightArrow from '../assets/svg/rightarrow';
@@ -54,7 +54,7 @@ export const HorizontalTabsBar: React.FC<HorizontalTabsBarProps> = ({
     };
 
     const updateTab = () => {
-        document.title = `${tabs[activeTab].text} | Schwarz`;
+        document.title = `${tabs[activeTab].text} | Spixord`;
     };
 
     return (
@@ -62,7 +62,7 @@ export const HorizontalTabsBar: React.FC<HorizontalTabsBarProps> = ({
             {showLeftArrow && (
                 <button
                     onClick={scrollLeft}
-                    className="absolute left-0 top-1/2 transform -translate-y-1/2 z-10 bg-white p-2 ml-2 rounded-full shadow-md"
+                    className="absolute top-1/2 left-0 z-10 ml-2 -translate-y-1/2 transform rounded-full bg-white p-2 shadow-md"
                 >
                     <LeftArrow
                         width={'24px'}
@@ -73,7 +73,7 @@ export const HorizontalTabsBar: React.FC<HorizontalTabsBarProps> = ({
             )}
             <div
                 ref={containerRef}
-                className="flex overflow-x-auto scrollbar-hide"
+                className="scrollbar-hide flex overflow-x-auto"
                 onScroll={() => {
                     const { scrollLeft, scrollWidth, clientWidth } =
                         containerRef.current!;
@@ -84,7 +84,7 @@ export const HorizontalTabsBar: React.FC<HorizontalTabsBarProps> = ({
                 {tabs.map((tab, index) => (
                     <Tab
                         key={index}
-                        classname="text-sm shrink-0"
+                        classname="shrink-0 text-sm"
                         icon={tab.icon}
                         text={tab.text}
                         isActive={index === activeTab}
@@ -97,7 +97,7 @@ export const HorizontalTabsBar: React.FC<HorizontalTabsBarProps> = ({
             {showRightArrow && (
                 <button
                     onClick={scrollRight}
-                    className="absolute right-0 top-1/2 transform -translate-y-1/2 z-10 bg-white p-2 mr-2 rounded-full shadow-md"
+                    className="absolute top-1/2 right-0 z-10 mr-2 -translate-y-1/2 transform rounded-full bg-white p-2 shadow-md"
                 >
                     <RightArrow
                         width={'24px'}
