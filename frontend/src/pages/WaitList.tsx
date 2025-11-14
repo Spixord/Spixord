@@ -44,7 +44,11 @@ const HeroSection = () => {
 
         // Construct WebSocket URL
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const wsUrl = `${protocol}//${window.location.host}/ws/waitlist/`;
+        const apiUrl = import.meta.env.VITE_REACT_APP_API_URL.replace(
+            /^https?:\/\//,
+            ''
+        );
+        const wsUrl = `${protocol}//${apiUrl}/ws/waitlist/`;
 
         const connectWebSocket = () => {
             try {

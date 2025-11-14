@@ -22,13 +22,14 @@ const CodeField: React.FC<CodeFieldProps> = ({ classname, onOtpChange }) => {
         const newOtp = [...otp];
         newOtp[index] = value;
         setOtp(newOtp);
+        onOtpChange(newOtp.join(''));
 
-        // Move to the next input
-        if (index < otp.length - 1 && value !== '') {
+        // Move to the next input or blur if last
+        if (index < otp.length - 1) {
             inputs[index + 1].current?.focus();
+        } else {
+            inputs[index].current?.blur();
         }
-
-        onOtpChange(newOtp.join('')); // Return the OTP as a string
     };
 
     const handleKeyDown = (

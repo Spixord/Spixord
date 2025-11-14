@@ -8,6 +8,11 @@ output "ec2_instance_id" {
   description = "EC2 instance ID (internal reference only)"
 }
 
+output "ec2_public_ip" {
+  value       = module.ec2.instance_public_ip
+  description = "EC2 public IP address"
+}
+
 output "db_endpoint" {
   value       = module.rds.endpoint
   sensitive   = true
@@ -23,9 +28,4 @@ output "db_address" {
 output "s3_frontend_bucket" {
   value       = module.s3_frontend.bucket_id
   description = "Frontend S3 bucket"
-}
-
-output "s3_assets_bucket" {
-  value       = module.s3_assets.bucket_id
-  description = "Assets S3 bucket"
 }

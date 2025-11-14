@@ -9,7 +9,7 @@ echo "Current directory: $(pwd)"
 echo "Listing files:"
 ls -la
 
-# Wait for localstack to be ready (with timeout)
+# Wait for localstack to be ready
 echo "Waiting for LocalStack to be ready on localstack:4566..."
 MAX_RETRIES=30
 count=0
@@ -29,23 +29,14 @@ echo "Testing connection to LocalStack:"
 curl -s http://localstack:4566/_localstack/health | grep -v "null"
 
 # Navigate to the Terraform directory
-echo "Switching to environments/dev directory..."
-cd environments/dev || { echo "Directory environments/dev not found! Exiting..."; exit 1; }
+echo "Switching to local environment directory..."
+cd environments/local || { echo "Directory environments/local not found! Exiting..."; exit 1; }
 
-# Run Terraform
 echo "Running Terraform init..."
-tflocal init
+terraform init
 
 echo "Running Terraform apply..."
-tflocal apply -auto-approve
-
-# Verify S3 bucket exists
-#echo "Verifying S3 bucket..."
-#aws --endpoint-url=http://localstack:4566 s3api list-buckets
-#
-## Verify CORS configuration
-#echo "Verifying CORS configuration..."
-#aws --endpoint-url=http://localstack:4566 s3api get-bucket-cors --bucket application-bucket
+terraform apply -auto-approve
 
 echo "Setup completed successfully!"
 

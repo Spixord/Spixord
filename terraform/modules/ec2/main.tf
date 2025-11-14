@@ -12,7 +12,6 @@ data "aws_caller_identity" "current" {}
 # ============================================================================
 # Security Groups
 # ============================================================================
-
 resource "aws_security_group" "ec2_sg" {
   name        = "${var.app_name}-ec2-sg"
   description = "EC2 instances - allow HTTP/HTTPS and SSH (Instance Connect)"
@@ -34,7 +33,6 @@ resource "aws_security_group" "ec2_sg" {
     description = "HTTPS from internet"
   }
 
-  # SSH port remains open here. Use a restricted CIDR in production.
   ingress {
     from_port   = 22
     to_port     = 22
@@ -79,7 +77,6 @@ resource "aws_security_group" "rds_sg" {
 # ============================================================================
 # IAM Role for EC2
 # ============================================================================
-
 resource "aws_iam_role" "ec2_role" {
   name = "${var.app_name}-ec2-role"
 
@@ -108,7 +105,7 @@ resource "aws_iam_policy" "ec2_policy" {
           "secretsmanager:GetSecretValue",
           "secretsmanager:DescribeSecret"
         ]
-        Resource = "*"
+        Resource = var.secrets_manager_arn != "" ? var.secrets_manager_arn : "*"
       },
       {
         Sid    = "ECRAuth"
@@ -138,8 +135,37 @@ resource "aws_iam_policy" "ec2_policy" {
       {
         Sid    = "S3ComposeAccess"
         Effect = "Allow"
-        Action = ["s3:GetObject"]
-        Resource = "arn:aws:s3:::${var.s3_compose_bucket}/${var.s3_compose_key}"
+        Action = ["s3:GetObject", "s3:ListBucket"]
+        Resource = [
+          "arn:aws:s3:::${var.s3_compose_bucket}",
+          "arn:aws:s3:::${var.s3_compose_bucket}/*"
+        ]
+      },
+      {
+        Sid    = "MattermostS3Access"
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:GetObject",
+          "s3:DeleteObject",
+          "s3:ListBucket",
+          "s3:GetBucketLocation"
+        ]
+        Resource = [
+          "arn:aws:s3:::${var.mattermost_bucket}",
+          "arn:aws:s3:::${var.mattermost_bucket}/*"
+        ]
+      },
+      {
+        Sid    = "MattermostS3Encryption"
+        Effect = "Allow"
+        Action = [
+          "kms:Encrypt",
+          "kms:Decrypt",
+          "kms:GenerateDataKey",
+          "kms:DescribeKey"
+        ]
+        Resource = var.kms_key_arn
       },
       {
         Sid    = "CloudWatchLogs"
@@ -150,16 +176,6 @@ resource "aws_iam_policy" "ec2_policy" {
           "logs:PutLogEvents"
         ]
         Resource = "arn:aws:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/ec2/${var.app_name}:*"
-      },
-      {
-        Sid    = "KMSDecryption"
-        Effect = "Allow"
-        Action = [
-          "kms:Decrypt",
-          "kms:GenerateDataKey",
-          "kms:DescribeKey"
-        ]
-        Resource = var.kms_key_arn
       }
     ]
   })
@@ -170,7 +186,11 @@ resource "aws_iam_role_policy_attachment" "ec2_policy_attach" {
   policy_arn = aws_iam_policy.ec2_policy.arn
 }
 
-# Attach the managed Instance Connect policy so SendSSHPublicKey is allowed
+resource "aws_iam_role_policy_attachment" "ssm_attach" {
+  role       = aws_iam_role.ec2_role.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
 resource "aws_iam_role_policy_attachment" "instance_connect_attach" {
   role       = aws_iam_role.ec2_role.name
   policy_arn = "arn:aws:iam::aws:policy/EC2InstanceConnect"
@@ -182,30 +202,8 @@ resource "aws_iam_instance_profile" "ec2_profile" {
 }
 
 # ============================================================================
-# Pre-user-data fragment to install/ensure ec2-instance-connect on Ubuntu
-# ============================================================================
-locals {
-  # Installs ec2-instance-connect if not present and restarts ssh
-  ec2_instance_connect_boot = <<-EOT
-    #!/bin/bash
-    set -e
-
-    if ! command -v ec2-instance-connect >/dev/null 2>&1; then
-      apt-get update -y
-      DEBIAN_FRONTEND=noninteractive apt-get install -y ec2-instance-connect || true
-    fi
-
-    # ensure sshd is running and enabled
-    systemctl enable ssh || true
-    systemctl restart ssh || true
-
-  EOT
-}
-
-# ============================================================================
 # EC2 Instance
 # ============================================================================
-
 resource "aws_instance" "main" {
   ami                         = data.aws_ami.ubuntu.id
   instance_type               = var.instance_type
@@ -216,42 +214,43 @@ resource "aws_instance" "main" {
 
   root_block_device {
     volume_type           = "gp3"
-    volume_size           = 30
+    volume_size           = 50
     delete_on_termination = true
     encrypted             = true
     kms_key_id            = var.kms_key_arn
   }
 
-  # prepend Instance Connect installation to existing user_data
-  user_data_base64 = base64encode(
-    "${local.ec2_instance_connect_boot}\n${templatefile("${path.module}/user_data.sh", {
-      aws_region          = var.aws_region
-      app_name            = var.app_name
-      environment         = var.environment
-      secrets_name        = var.secrets_name
-      domain_name         = var.domain_name
-      docker_registry_url = var.docker_registry_url
-      s3_frontend_bucket  = var.s3_frontend_bucket
-      s3_compose_bucket   = var.s3_compose_bucket
-      s3_compose_key      = var.s3_compose_key
-    })}"
+  user_data_base64 = base64encode(<<-EOT
+    #!/bin/bash
+    set -euo pipefail
+    export DEBIAN_FRONTEND=noninteractive
+
+    apt-get update -y
+    apt-get install -y -q docker.io docker-compose-plugin unzip jq awscli curl
+
+    snap install amazon-ssm-agent --classic || apt-get install -y -q amazon-ssm-agent || true
+    systemctl enable --now amazon-ssm-agent || true
+
+    mkdir -p /app /var/www/frontend
+
+    touch /var/lib/cloud/instance/boot-finished
+  EOT
   )
 
-  # No key_name. Instance Connect will be used for SSH.
   monitoring = true
 
   tags = { Name = "${var.app_name}-${var.environment}-instance" }
 
   depends_on = [
     aws_iam_role_policy_attachment.ec2_policy_attach,
+    aws_iam_role_policy_attachment.ssm_attach,
     aws_iam_role_policy_attachment.instance_connect_attach
   ]
 }
 
 # ============================================================================
-# CloudWatch Monitoring
+# CloudWatch Alarm
 # ============================================================================
-
 resource "aws_cloudwatch_metric_alarm" "ec2_cpu_high" {
   alarm_name          = "${var.app_name}-cpu-high"
   comparison_operator = "GreaterThanThreshold"

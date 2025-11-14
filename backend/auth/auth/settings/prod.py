@@ -26,10 +26,10 @@ CORS_ALLOWED_ORIGINS = os.getenv(
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 JWT_COOKIE_SECURE = True
-SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "63072000"))
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # override base.py key-loading logic
 JWT_PRIVATE_KEY = os.getenv("JWT_PRIVATE_KEY", "").strip()
@@ -43,8 +43,22 @@ GRAPHQL_JWT.update(
         "JWT_PRIVATE_KEY": JWT_PRIVATE_KEY,
         "JWT_PUBLIC_KEY": JWT_PUBLIC_KEY,
         "JWT_ALGORITHM": os.getenv("JWT_ALGORITHM", "RS256"),
-        "JWT_ISSUER": os.getenv("JWT_ISSUER", "https://auth.spixord.com"),
+        "JWT_ISSUER": os.getenv("JWT_ISSUER", "https://api.spixord.com"),
     }
 )
 
-LOGGING["root"]["level"] = "WARNING"
+CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "unique-snowflake",
+    }
+}
+
+LOGGING["root"]["level"] = "INFO"
+LOGGING["loggers"] = {
+    "django": {"handlers": ["console"], "level": "INFO"},
+    "graphql.execution": {"handlers": ["console"], "level": "DEBUG"},
+    "graphql.error": {"handlers": ["console"], "level": "DEBUG"},
+}

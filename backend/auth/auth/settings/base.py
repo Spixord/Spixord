@@ -97,18 +97,14 @@ DATABASES = {
     }
 }
 
-ANYMAIL = {
-    "RESEND": {
-        "api_key": os.getenv("RESEND_API_KEY"),
-    }
-}
+ANYMAIL_RESEND_API_KEY = os.getenv("RESEND_API_KEY")
 
 # Email settings
 EMAIL_BACKEND = "anymail.backends.resend.EmailBackend"
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "")
 
 FRONTEND_URL = os.getenv("FRONTEND_URL", "")
-SITE_NAME = os.getenv("SITE_NAME", "Spixord")
+SITE_NAME = os.getenv("SITE_NAME", "SPIXORD")
 PASSWORD_RESET_TIMEOUT = int(os.getenv("PASSWORD_RESET_TIMEOUT", "86400"))
 
 # CORS / CSRF defaults (override in local/prod)

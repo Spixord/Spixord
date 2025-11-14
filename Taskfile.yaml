@@ -109,6 +109,14 @@ tasks:
     desc: "Configure and load all environment variables"
     silent: true
     cmds:
+      - echo "Installing cryptography for current user if missing..."
+      - |
+        if ! python -m pip show cryptography > /dev/null 2>&1; then
+          echo "cryptography not found, installing..."
+          python -m pip install --user cryptography
+        else
+          echo "cryptography already installed."
+        fi
       - python configure_envs.py
 
   docker-build:
@@ -166,8 +174,8 @@ tasks:
       - docker-compose -f docker-compose.local.yaml up -d admin || { echo "Admin server failed to start"; exit 1; }
       - echo "Starting upload server..."
       - docker-compose -f docker-compose.local.yaml up -d upload || { echo "Upload server failed to start"; exit 1; }
-#      - echo "Starting editor server..."
-#      - docker-compose -f docker-compose.local.yaml up -d editor-backend || { echo "Editor server failed to start"; exit 1; }
+      - echo "Starting editor server..."
+      - docker-compose -f docker-compose.local.yaml up -d editor-backend || { echo "Editor server failed to start"; exit 1; }
 
   backend-migrate:
     desc: "Run Django makemigrations and migrate for backend services"
@@ -190,16 +198,11 @@ tasks:
       - echo "Running migrations for admin..."
       - docker-compose -f docker-compose.local.yaml exec -T admin bash -c "cd poetry-admin && poetry run python ../manage.py makemigrations" || { echo "Admin makemigrations failed"; exit 1; }
       - docker-compose -f docker-compose.local.yaml exec -T admin bash -c "cd poetry-admin && poetry run python ../manage.py migrate" || { echo "Admin migrations failed"; exit 1; }
-      - echo "Waiting for upload container to be ready..."
-      - docker-compose -f docker-compose.local.yaml exec upload bash -c "while ! nc -z localhost 8000; do sleep 1; done"
-      - echo "Running migrations for upload..."
-      - docker-compose -f docker-compose.local.yaml exec -T upload bash -c "cd poetry-upload && poetry run python ../manage.py makemigrations" || { echo "Upload makemigrations failed"; exit 1; }
-      - docker-compose -f docker-compose.local.yaml exec -T upload bash -c "cd poetry-upload && poetry run python ../manage.py migrate" || { echo "Upload migrations failed"; exit 1; }
-#      - echo "Waiting for editor container to be ready..."
-#      - docker-compose -f docker-compose.local.yaml exec editor-backend bash -c "while ! nc -z localhost 8000; do sleep 1; done"
-#      - echo "Running migrations for editor..."
-#      - docker-compose -f docker-compose.local.yaml exec -T editor-backend bash -c "cd poetry-editor && poetry run python ../manage.py makemigrations" || { echo "Editor makemigrations failed"; exit 1; }
-#      - docker-compose -f docker-compose.local.yaml exec -T editor-backend bash -c "cd poetry-editor && poetry run python ../manage.py migrate" || { echo "Editor migrations failed"; exit 1; }
+      - echo "Waiting for editor container to be ready..."
+      - docker-compose -f docker-compose.local.yaml exec editor-backend bash -c "while ! nc -z localhost 8000; do sleep 1; done"
+      - echo "Running migrations for editor..."
+      - docker-compose -f docker-compose.local.yaml exec -T editor-backend bash -c "cd poetry-editor && poetry run python ../manage.py makemigrations" || { echo "Editor makemigrations failed"; exit 1; }
+      - docker-compose -f docker-compose.local.yaml exec -T editor-backend bash -c "cd poetry-editor && poetry run python ../manage.py migrate" || { echo "Editor migrations failed"; exit 1; }
 
   start-celery:
     desc: "Start Celery workers for auth and applications"
@@ -225,6 +228,7 @@ tasks:
 
   generate-gateway-schema:
     desc: "Generate GraphQL schema for Hot Chocolate gateway"
+    silent: true
     deps: [ run-gateway ]
     cmds:
       - echo "Fetching GraphQL schema from gateway..."
@@ -253,61 +257,6 @@ tasks:
     cmds:
       - task check-docker
       - docker-compose -f docker-compose.local.yaml up -d nginx
-
-  start-all:
-    desc: "Run the full startup sequence for the entire system"
-    silent: true
-    cmds:
-      - task configure-envs
-      - task start-infra
-      - task start-backend
-      - task backend-migrate
-      - task start-celery
-      - task generate-gateway-schema
-      - task frontend-build
-      - task playground-build
-      - task start-nginx
-
-  logs:
-    desc: "View logs from all services"
-    silent: true
-    cmds:
-      - docker-compose -f docker-compose.local.yaml logs -f {{.CLI_ARGS}}
-
-  stop:
-    desc: "Stop all running services"
-    silent: true
-    cmds:
-      - echo "Stopping Docker services..."
-      - docker-compose -f docker-compose.local.yaml down
-      - echo "Stopping Hot Chocolate gateway..."
-      - |
-        if [[ "$OS" == "Windows_NT" ]]; then
-          powershell -ExecutionPolicy Bypass -Command "
-            \$port = Get-NetTCPConnection -LocalPort 5098 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -First 1;
-            if (\$port) { Stop-Process -Id \$port -Force -ErrorAction SilentlyContinue; Write-Host 'Gateway process stopped' } else { Write-Host 'No gateway process found on port 5098' }
-          "
-        else
-          lsof -ti:5098 | xargs kill -9 2>/dev/null || true
-        fi
-
-  clean:
-    desc: "Stop services and remove volumes"
-    silent: true
-    cmds:
-      - echo "Stopping services and cleaning up volumes..."
-      - docker-compose -f docker-compose.local.yaml down -v
-
-  shell:
-    desc: "Open a shell in a container"
-    silent: true
-    cmds:
-      - |
-        if [ -z "{{.CLI_ARGS}}" ]; then
-          echo "Please specify a service name: task shell auth|applications|frontend|gateway"
-          exit 1
-        fi
-        docker-compose -f docker-compose.local.yaml exec {{.CLI_ARGS}} /bin/bash || docker-compose exec {{.CLI_ARGS}} /bin/sh
 
   upload-init:
     desc: "Initialize LocalStack: create S3 bucket, apply CORS, and provision DynamoDB table"
@@ -377,3 +326,58 @@ tasks:
     silent: true
     deps:
       - bulk-upload-assets
+
+  start-all:
+    desc: "Run the full startup sequence for the entire system"
+    silent: true
+    cmds:
+      - task configure-envs
+      - task start-infra
+      - task start-backend
+      - task backend-migrate
+      - task start-celery
+      - task generate-gateway-schema
+      - task frontend-build
+      - task playground-build
+      - task start-nginx
+
+  logs:
+    desc: "View logs from all services"
+    silent: true
+    cmds:
+      - docker-compose -f docker-compose.local.yaml logs -f {{.CLI_ARGS}}
+
+  stop:
+    desc: "Stop all running services"
+    silent: true
+    cmds:
+      - echo "Stopping Docker services..."
+      - docker-compose -f docker-compose.local.yaml down
+      - echo "Stopping Hot Chocolate gateway..."
+      - |
+        if [[ "$OS" == "Windows_NT" ]]; then
+          powershell -ExecutionPolicy Bypass -Command "
+            \$port = Get-NetTCPConnection -LocalPort 5098 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -First 1;
+            if (\$port) { Stop-Process -Id \$port -Force -ErrorAction SilentlyContinue; Write-Host 'Gateway process stopped' } else { Write-Host 'No gateway process found on port 5098' }
+          "
+        else
+          lsof -ti:5098 | xargs kill -9 2>/dev/null || true
+        fi
+
+  clean:
+    desc: "Stop services and remove volumes"
+    silent: true
+    cmds:
+      - echo "Stopping services and cleaning up volumes..."
+      - docker-compose -f docker-compose.local.yaml down -v
+
+  shell:
+    desc: "Open a shell in a container"
+    silent: true
+    cmds:
+      - |
+        if [ -z "{{.CLI_ARGS}}" ]; then
+          echo "Please specify a service name: task shell auth|applications|frontend|gateway"
+          exit 1
+        fi
+        docker-compose -f docker-compose.local.yaml exec {{.CLI_ARGS}} /bin/bash || docker-compose exec {{.CLI_ARGS}} /bin/sh

@@ -8,6 +8,8 @@ on:
       - 'frontend/**'
       - 'nginx/**'
       - 'terraform/**'
+      - 'scripts/**'
+      - 'docker-compose.prod.yaml'
       - '.github/workflows/deploy-prod.yml'
   workflow_dispatch:
 
@@ -57,7 +59,7 @@ jobs:
           IMAGE_TAG: ${{ github.sha }}
         run: |
           set -euo pipefail
-          docker build -f backend/auth/Dockerfile -t $ECR_REGISTRY/${IMAGE_NAME}:${IMAGE_TAG} ./backend/auth
+          docker build -f backend/auth/Dockerfile --target production -t $ECR_REGISTRY/${IMAGE_NAME}:${IMAGE_TAG} ./backend/auth
           docker tag $ECR_REGISTRY/${IMAGE_NAME}:${IMAGE_TAG} $ECR_REGISTRY/${IMAGE_NAME}:latest
 
       - name: Push image
@@ -72,8 +74,8 @@ jobs:
           echo "image_tag=${IMAGE_TAG}" >> $GITHUB_OUTPUT
           echo "image_uri=${ECR_REGISTRY}/${IMAGE_NAME}:${IMAGE_TAG}" >> $GITHUB_OUTPUT
 
-  upload-compose:
-    name: Upload docker-compose to S3
+  package-and-upload:
+    name: Package runtime + frontend
     runs-on: ubuntu-latest
     needs: build-and-push
     steps:
@@ -84,63 +86,80 @@ jobs:
         with:
           role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-          role-session-name: github-actions-compose
+          role-session-name: github-actions-package
 
-      - name: Locate compose file in repo
-        id: locate_compose
-        run: |
-          set -euo pipefail
-          CANDIDATES=(
-            "./docker-compose.prod.yaml"
-            "./docker-config/docker-compose.prod.yaml"
-            "./compose/docker-compose.prod.yaml"
-            "./docker/docker-compose.prod.yaml"
-            "./backend/auth/docker-compose.prod.yaml"
-          )
-          FOUND=""
-          for p in "${CANDIDATES[@]}"; do
-            if [ -f "$p" ]; then
-              FOUND="$p"
-              break
-            fi
-          done
-          if [ -z "$FOUND" ]; then
-            echo "No docker-compose.prod.yaml found in repo paths. Exiting."
-            exit 1
-          fi
-          echo "compose_path=$FOUND" >> $GITHUB_OUTPUT
-
-      - name: Upload compose to S3
+      - name: Build frontend
+        working-directory: frontend
         env:
-          COMPOSE_BUCKET: ${{ secrets.COMPOSE_BUCKET }}
-          COMPOSE_KEY: ${{ secrets.COMPOSE_KEY }}
+          VITE_REACT_APP_API_URL: ${{ secrets.VITE_REACT_APP_API_URL }}
+          VITE_HMR_HOST: ${{ secrets.VITE_HMR_HOST }}
         run: |
           set -euo pipefail
-          if [ -z "${COMPOSE_BUCKET:-}" ] || [ -z "${COMPOSE_KEY:-}" ]; then
-            echo "COMPOSE_BUCKET or COMPOSE_KEY missing in secrets"
-            exit 1
-          fi
-          aws s3 cp "${{ steps.locate_compose.outputs.compose_path }}" "s3://${COMPOSE_BUCKET}/${COMPOSE_KEY}" --region "${{ env.AWS_REGION }}"
+          cat > .env.production <<EOF
+          VITE_REACT_APP_API_URL=${VITE_REACT_APP_API_URL}
+          VITE_HMR_HOST=${VITE_HMR_HOST}
+          EOF
+          npm ci
+          npm run build
+
+      - name: Upload frontend to S3
+        env:
+          FRONTEND_BUCKET: ${{ secrets.FRONTEND_BUCKET }}
+        run: |
+          set -euo pipefail
+          aws s3 sync frontend/dist-waitlist/ s3://${FRONTEND_BUCKET} --delete --region "${{ env.AWS_REGION }}"
+
+      - name: Package deploy artifacts (compose + nginx + deploy script)
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/deploy/nginx/conf.d /tmp/deploy/nginx/upstreams
+          
+          # Copy nginx config files with directory structure
+          cp nginx/nginx.conf /tmp/deploy/nginx/
+          cp nginx/conf.d/web.prod.conf /tmp/deploy/nginx/conf.d/
+          cp nginx/conf.d/api.prod.conf /tmp/deploy/nginx/conf.d/
+          cp nginx/conf.d/mattermost.prod.conf /tmp/deploy/nginx/conf.d/
+          cp nginx/upstreams/upstreams.prod.conf /tmp/deploy/nginx/upstreams/
+          
+          # Copy docker-compose
+          cp docker-compose.prod.yaml /tmp/deploy/
+          
+          # Copy deploy script
+          cp scripts/deploy.sh /tmp/deploy/
+          chmod +x /tmp/deploy/deploy.sh
+          
+          # Create zip with proper structure
+          (cd /tmp/deploy && zip -r deploy-artifacts.zip .)
+          ls -lh /tmp/deploy/deploy-artifacts.zip
+          
+          # Verify zip contents
+          echo "Zip contents:"
+          unzip -l /tmp/deploy/deploy-artifacts.zip
+
+      - name: Upload deploy artifacts to S3
+        env:
+          DEPLOY_BUCKET: ${{ secrets.COMPOSE_BUCKET }}
+        run: |
+          set -euo pipefail
+          aws s3 cp /tmp/deploy/deploy-artifacts.zip s3://${DEPLOY_BUCKET}/deploy-artifacts.zip --region "${{ env.AWS_REGION }}"
+          echo "✓ Uploaded to s3://${DEPLOY_BUCKET}/deploy-artifacts.zip"
 
   terraform-plan:
     name: Terraform Plan (prod)
     runs-on: ubuntu-latest
-    needs: upload-compose
+    needs: package-and-upload
     steps:
       - uses: actions/checkout@v4
-
       - name: Configure AWS credentials (Assume Role via OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
           role-session-name: github-actions-plan
-
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.5.0
-
       - name: Terraform Init
         working-directory: terraform/environments/prod
         run: |
@@ -151,15 +170,6 @@ jobs:
             -backend-config="region=${{ env.AWS_REGION }}" \
             -backend-config="encrypt=true" \
             -backend-config="dynamodb_table=${{ secrets.TF_LOCK_TABLE }}"
-
-      - name: Terraform Format Check
-        working-directory: terraform/environments/prod
-        run: terraform fmt -recursive || true
-
-      - name: Terraform Validate
-        working-directory: terraform/environments/prod
-        run: terraform validate
-
       - name: Terraform Plan
         working-directory: terraform/environments/prod
         run: |
@@ -168,16 +178,14 @@ jobs:
             -var="kms_key_arn=${{ secrets.KMS_KEY_ARN }}" \
             -var="kms_key_id=${{ secrets.KMS_KEY_ID }}" \
             -var="secrets_manager_arn=${{ secrets.SECRETS_MANAGER_ARN }}" \
-            -var="secrets_manager_name=${{ secrets.SECRETS_MANAGER_NAME }}" \
             -var="mgmt_route53_role_arn=${{ secrets.MGMT_ROUTE53_ROLE_ARN }}" \
             -var="domain_name=${{ secrets.DOMAIN_NAME }}" \
             -var="s3_compose_bucket=${{ secrets.COMPOSE_BUCKET }}" \
-            -var="s3_compose_key=${{ secrets.COMPOSE_KEY }}" \
+            -var="mattermost_bucket=${{ secrets.MATTERMOST_BUCKET }}" \
             -var="app_name=spixord" \
             -var="environment=prod" \
             -var="db_multi_az=false" \
             -out=tfplan
-
       - name: Upload tfplan artifact
         uses: actions/upload-artifact@v4
         with:
@@ -189,26 +197,18 @@ jobs:
     name: Terraform Apply (prod)
     runs-on: ubuntu-latest
     needs: terraform-plan
-    concurrency:
-      group: prod-terraform
-      cancel-in-progress: false
-    env:
-      DOMAIN_NAME: ${{ secrets.DOMAIN_NAME }}
     steps:
       - uses: actions/checkout@v4
-
       - name: Configure AWS credentials (Assume Role via OIDC)
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-          role-session-name: github-actions-plan
-
+          role-session-name: github-actions-apply
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.5.0
-
       - name: Terraform Init
         working-directory: terraform/environments/prod
         run: |
@@ -219,23 +219,18 @@ jobs:
             -backend-config="region=${{ env.AWS_REGION }}" \
             -backend-config="encrypt=true" \
             -backend-config="dynamodb_table=${{ secrets.TF_LOCK_TABLE }}"
-
       - name: Download tfplan artifact
         uses: actions/download-artifact@v4
         with:
           name: tfplan-prod
           path: terraform/environments/prod
-
       - name: Terraform Apply
         working-directory: terraform/environments/prod
         run: |
           terraform apply -auto-approve tfplan
-          echo "API endpoint: https://api.${DOMAIN_NAME}"
-
       - name: Terraform Output (JSON)
         working-directory: terraform/environments/prod
         run: terraform output -json > infra-output.json
-
       - name: Upload infra output artifact
         uses: actions/upload-artifact@v4
         with:
@@ -243,33 +238,267 @@ jobs:
           path: terraform/environments/prod/infra-output.json
           retention-days: 30
 
-  post-deploy-check:
-    name: Post-deploy Health Check
+  remote-bootstrap:
+    name: Bootstrap EC2 (download scripts)
     runs-on: ubuntu-latest
     needs: terraform-apply
-    if: success()
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: infra-output-prod
-          path: ./artifact/
+          path: ./artifact
 
-      - name: ALB Health Check
+      - name: Configure AWS credentials (Assume Role via OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-remote-bootstrap
+
+      - name: Bootstrap EC2 - Download and extract artifacts
+        env:
+          DEPLOY_BUCKET: ${{ secrets.COMPOSE_BUCKET }}
         run: |
           set -euo pipefail
-          IP=$(jq -r '.ec2_public_ip.value' artifact/infra-output.json)
-          DOMAIN="${{ secrets.DOMAIN_NAME }}"
-          if [[ -z "$IP" ]]; then
-            echo "Could not extract IP from infra output"
+          
+          # Get instance ID from terraform output
+          INSTANCE_ID=$(jq -r '.ec2_instance_id.value' artifact/infra-output.json)
+          if [ -z "$INSTANCE_ID" ] || [ "$INSTANCE_ID" = "null" ]; then
+            echo "✗ ERROR: No instance ID found in infra output"
+            cat artifact/infra-output.json
             exit 1
           fi
+          echo "✓ Found Instance ID: $INSTANCE_ID"
+          
+          # Verify instance is running
+          echo "Checking instance status..."
+          STATUS=$(aws ec2 describe-instances \
+            --instance-ids "$INSTANCE_ID" \
+            --query 'Reservations[].Instances[].State.Name' \
+            --output text \
+            --region "${AWS_REGION}")
+          
+          if [ "$STATUS" != "running" ]; then
+            echo "✗ ERROR: Instance status is $STATUS (expected: running)"
+            exit 1
+          fi
+          echo "✓ Instance is running"
+          
+          # Wait for SSM agent to be ready (max 5 minutes)
+          echo ""
+          echo "Waiting for SSM agent to be ready..."
           for i in $(seq 1 30); do
-            if curl -fsS -k "https://${DOMAIN}/health" >/dev/null 2>&1; then
-              echo "✅ HTTPS health check passed"
-              exit 0
+            PING=$(aws ssm describe-instance-information \
+              --filters "Key=InstanceIds,Values=$INSTANCE_ID" \
+              --region "${AWS_REGION}" \
+              --query 'InstanceInformationList[0].PingStatus' \
+              --output text 2>/dev/null || echo "Offline")
+          
+            if [ "$PING" = "Online" ]; then
+              echo "✓ SSM agent is online"
+              break
             fi
-            echo "Attempt $i: waiting for HTTPS endpoint to be ready..."
+          
+            if [ "$i" -eq 30 ]; then
+              echo "✗ ERROR: SSM agent did not come online after 5 minutes"
+              exit 1
+            fi
+          
+            echo "  [$i/30] SSM agent status: $PING"
             sleep 10
           done
-          echo "❌ Health check failed after 30 attempts"
+          
+          # Send bootstrap command to download artifacts
+          echo ""
+          echo "Sending bootstrap command to download artifacts..."
+          
+          # Base64 encode the command to avoid quote parsing issues
+          BOOTSTRAP_CMD_B64=$(echo 'set -euo pipefail; mkdir -p /app; cd /app; aws s3 cp "s3://'${DEPLOY_BUCKET}'/deploy-artifacts.zip" /app/deploy-artifacts.zip --region '${AWS_REGION}' && unzip -o /app/deploy-artifacts.zip -d /app && chmod +x /app/deploy.sh && echo "✓ Bootstrap complete" && ls -la /app' | base64 -w0)
+          
+          COMMAND_ID=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --comment "bootstrap: download and extract artifacts" \
+            --parameters "commands=echo $BOOTSTRAP_CMD_B64 | base64 -d | bash" \
+            --timeout-seconds 300 \
+            --region "${AWS_REGION}" \
+            --query 'Command.CommandId' \
+            --output text)
+          
+          echo "✓ Bootstrap command sent: $COMMAND_ID"
+          echo "Waiting for bootstrap to complete..."
+          
+          # Poll for bootstrap completion
+          for i in $(seq 1 60); do
+            STATUS=$(aws ssm get-command-invocation \
+              --command-id "$COMMAND_ID" \
+              --instance-id "$INSTANCE_ID" \
+              --region "${AWS_REGION}" \
+              --query 'Status' \
+              --output text 2>/dev/null || echo "Pending")
+          
+            if [ "$STATUS" = "Success" ]; then
+              echo "✓ Bootstrap succeeded!"
+              echo ""
+              echo "=== Bootstrap Output ==="
+              aws ssm get-command-invocation \
+                --command-id "$COMMAND_ID" \
+                --instance-id "$INSTANCE_ID" \
+                --region "${AWS_REGION}" \
+                --query 'StandardOutputContent' \
+                --output text
+              exit 0
+            elif [ "$STATUS" = "Failed" ] || [ "$STATUS" = "Cancelled" ]; then
+              echo "✗ Bootstrap failed with status: $STATUS"
+              echo ""
+              echo "=== Bootstrap Output ==="
+              aws ssm get-command-invocation \
+                --command-id "$COMMAND_ID" \
+                --instance-id "$INSTANCE_ID" \
+                --region "${AWS_REGION}" \
+                --query 'StandardOutputContent' \
+                --output text
+              echo ""
+              echo "=== Bootstrap Error ==="
+              aws ssm get-command-invocation \
+                --command-id "$COMMAND_ID" \
+                --instance-id "$INSTANCE_ID" \
+                --region "${AWS_REGION}" \
+                --query 'StandardErrorContent' \
+                --output text
+              exit 1
+            fi
+          
+            if [ $((i % 6)) -eq 0 ]; then
+              echo "[$i/60] Status: $STATUS"
+            fi
+          
+            sleep 5
+          done
+          
+          echo "✗ Bootstrap command timed out"
+          exit 1
+
+  remote-deploy:
+    name: Remote deploy via SSM
+    runs-on: ubuntu-latest
+    needs:
+      - terraform-apply
+      - build-and-push
+      - remote-bootstrap
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: infra-output-prod
+          path: ./artifact
+
+      - name: Configure AWS credentials (Assume Role via OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-remote-deploy
+
+      - name: Trigger SSM deploy
+        env:
+          DEPLOY_BUCKET: ${{ secrets.COMPOSE_BUCKET }}
+          FRONTEND_BUCKET: ${{ secrets.FRONTEND_BUCKET }}
+          SECRETS_NAME: ${{ secrets.SECRETS_MANAGER_NAME }}
+          IMAGE_TAG: ${{ needs.build-and-push.outputs.image_tag }}
+          IMAGE_URI: ${{ needs.build-and-push.outputs.image_uri }}
+        run: |
+          set -euo pipefail
+          
+          # Get instance ID from terraform output
+          INSTANCE_ID=$(jq -r '.ec2_instance_id.value' artifact/infra-output.json)
+          if [ -z "$INSTANCE_ID" ] || [ "$INSTANCE_ID" = "null" ]; then
+            echo "✗ ERROR: No instance ID found in infra output"
+            cat artifact/infra-output.json
+            exit 1
+          fi
+          echo "✓ Found Instance ID: $INSTANCE_ID"
+          
+          # Verify instance is running
+          echo "Checking instance status..."
+          STATUS=$(aws ec2 describe-instances \
+            --instance-ids "$INSTANCE_ID" \
+            --query 'Reservations[].Instances[].State.Name' \
+            --output text \
+            --region "${AWS_REGION}")
+          
+          if [ "$STATUS" != "running" ]; then
+            echo "✗ ERROR: Instance status is $STATUS (expected: running)"
+            exit 1
+          fi
+          echo "✓ Instance is running"
+          
+          # Send deploy command
+          echo ""
+          echo "Sending deploy command via SSM (timeout: 30 minutes)..."
+          COMMAND_ID=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --comment "spixord deploy" \
+            --parameters "commands=export DEPLOY_BUCKET=${DEPLOY_BUCKET} FRONTEND_BUCKET=${FRONTEND_BUCKET} ECR_REGISTRY=${IMAGE_URI%:*} IMAGE_TAG=${IMAGE_TAG} SECRETS_NAME=${SECRETS_NAME} AWS_REGION=${AWS_REGION} APP_NAME=spixord && /app/deploy.sh" \
+            --timeout-seconds 1800 \
+            --region "${AWS_REGION}" \
+            --query 'Command.CommandId' \
+            --output text)
+          
+          echo "✓ Deploy command sent: $COMMAND_ID"
+          echo "Waiting for deploy to complete (max 30 minutes)..."
+          echo ""
+          
+          # Wait for command to complete (poll every 5 seconds, max 360 attempts = 30 min)
+          for i in $(seq 1 360); do
+            STATUS=$(aws ssm get-command-invocation \
+              --command-id "$COMMAND_ID" \
+              --instance-id "$INSTANCE_ID" \
+              --region "${AWS_REGION}" \
+              --query 'Status' \
+              --output text 2>/dev/null || echo "Pending")
+          
+            if [ "$STATUS" = "Success" ]; then
+              echo ""
+              echo "✓ Deploy succeeded!"
+              echo ""
+              echo "=== Deploy Output ==="
+              aws ssm get-command-invocation \
+                --command-id "$COMMAND_ID" \
+                --instance-id "$INSTANCE_ID" \
+                --region "${AWS_REGION}" \
+                --query 'StandardOutputContent' \
+                --output text
+              exit 0
+            elif [ "$STATUS" = "Failed" ] || [ "$STATUS" = "Cancelled" ]; then
+              echo ""
+              echo "✗ Deploy failed with status: $STATUS"
+              echo ""
+              echo "=== Deploy Output ==="
+              aws ssm get-command-invocation \
+                --command-id "$COMMAND_ID" \
+                --instance-id "$INSTANCE_ID" \
+                --region "${AWS_REGION}" \
+                --query 'StandardOutputContent' \
+                --output text
+              echo ""
+              echo "=== Deploy Error ==="
+              aws ssm get-command-invocation \
+                --command-id "$COMMAND_ID" \
+                --instance-id "$INSTANCE_ID" \
+                --region "${AWS_REGION}" \
+                --query 'StandardErrorContent' \
+                --output text
+              exit 1
+            fi
+          
+            if [ $((i % 12)) -eq 0 ]; then
+              echo "[$i/360] Status: $STATUS ($(( (i * 5) / 60 )) minutes elapsed)"
+            fi
+          
+            sleep 5
+          done
+          
+          echo ""
+          echo "✗ Deploy timed out after 30 minutes"
           exit 1

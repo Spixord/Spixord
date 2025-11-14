@@ -1,8 +1,11 @@
 import json
+import logging
 import random
+import traceback
 
 import graphene
 import graphql_jwt
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.cache import cache
@@ -23,9 +26,10 @@ from kombu import Connection
 # from google.auth.transport import requests as google_requests
 # from google.oauth2 import id_token
 from accounts.models import UserPreferences, Role, Waitlist
-from auth import settings
 
 User = get_user_model()
+
+logger = logging.getLogger(__name__)
 
 
 class RoleNode(DjangoObjectType):
@@ -104,7 +108,7 @@ class JoinWaitlist(relay.ClientIDMutation):
             {
                 "email": email,
                 "code": code,
-                "site_name": "Spixord",
+                "site_name": "SPIXORD",
             },
         )
 
@@ -136,6 +140,11 @@ class JoinWaitlist(relay.ClientIDMutation):
         except ValidationError as e:
             return cls(success=False, errors=[str(e)])
         except Exception as e:
+            logger.error(
+                "JoinWaitlist error: %s\nTraceback:\n%s",
+                str(e),
+                traceback.format_exc(),
+            )
             return cls(success=False, errors=["An unexpected error occurred."])
 
 
@@ -718,8 +727,8 @@ class SendVerificationCode(relay.ClientIDMutation):
             {
                 "user": user,
                 "code": code,
-                "site_name": "Spixord",  # Replace with your actual site name
-                "verification_url": f"{settings.FRONTEND_URL}/verify-email/{code}",  # Adjust URL structure as needed
+                "site_name": "SPIXORD",
+                "verification_url": f"{settings.FRONTEND_URL}/verify-email/{code}",
             },
         )
 

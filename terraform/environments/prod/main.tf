@@ -38,29 +38,6 @@ module "s3_frontend" {
 }
 
 # ============================================================================
-# S3 Bucket - Assets
-# ============================================================================
-module "s3_assets" {
-  source                 = "../../modules/s3"
-  app_name               = local.app_name
-  environment            = local.environment
-  bucket_name            = "${local.app_name}-assets"
-  enable_versioning      = true
-  block_public           = true
-  server_side_encryption = "aws:kms"
-  kms_key_id             = var.kms_key_id
-
-  cors_rules = [
-    {
-      allowed_headers = ["*"]
-      allowed_methods = ["GET", "HEAD"]
-      allowed_origins = ["https://${var.domain_name}", "https://www.${var.domain_name}"]
-      expose_headers  = ["ETag", "x-amz-version-id"]
-    }
-  ]
-}
-
-# ============================================================================
 # EC2 Module
 # ============================================================================
 module "ec2" {
@@ -79,12 +56,12 @@ module "ec2" {
 
   s3_frontend_bucket = module.s3_frontend.bucket_id
   s3_compose_bucket  = var.s3_compose_bucket
-  s3_compose_key     = var.s3_compose_key
 
-  secrets_name    = var.secrets_manager_name
+  secrets_manager_arn  = var.secrets_manager_arn
   kms_key_arn     = var.kms_key_arn
 
   depends_on = [module.vpc, module.s3_frontend]
+  mattermost_bucket = var.mattermost_bucket
 }
 
 # ============================================================================
@@ -144,7 +121,7 @@ data "aws_route53_zone" "main" {
   name     = var.domain_name
 }
 
-# Root domain -> EC2 public IP
+# Root domain
 resource "aws_route53_record" "root" {
   provider = aws.mgmt_dns
   zone_id  = data.aws_route53_zone.main.zone_id
@@ -154,7 +131,7 @@ resource "aws_route53_record" "root" {
   ttl      = 300
 }
 
-# www subdomain -> EC2 public IP
+# www subdomain
 resource "aws_route53_record" "www" {
   provider = aws.mgmt_dns
   zone_id  = data.aws_route53_zone.main.zone_id
@@ -164,11 +141,21 @@ resource "aws_route53_record" "www" {
   ttl      = 300
 }
 
-# api subdomain -> EC2 public IP
+# api subdomain
 resource "aws_route53_record" "api" {
   provider = aws.mgmt_dns
   zone_id  = data.aws_route53_zone.main.zone_id
   name     = "api.${var.domain_name}"
+  type     = "A"
+  records  = [module.ec2.instance_public_ip]
+  ttl      = 300
+}
+
+# waitlist subdomain
+resource "aws_route53_record" "waitlist" {
+  provider = aws.mgmt_dns
+  zone_id  = data.aws_route53_zone.main.zone_id
+  name     = "waitlist.${var.domain_name}"
   type     = "A"
   records  = [module.ec2.instance_public_ip]
   ttl      = 300

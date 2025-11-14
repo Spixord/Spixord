@@ -44,11 +44,6 @@ variable "s3_compose_bucket" {
   description = "S3 bucket containing docker-compose.prod.yaml"
 }
 
-variable "s3_compose_key" {
-  type        = string
-  description = "S3 object key for docker-compose.prod.yaml"
-}
-
 variable "db_allocated_storage" {
   type        = number
   description = "Allocated storage in GB for RDS instance"
@@ -124,13 +119,10 @@ variable "secrets_manager_arn" {
   description = "ARN of existing AWS Secrets Manager secret"
 }
 
-variable "secrets_manager_name" {
-  type        = string
-  description = "Name of existing AWS Secrets Manager secret"
-}
-
 variable "mgmt_route53_role_arn" {
   type        = string
   description = "ARN of the management-account IAM role assumed by Terraform to manage Route53 records"
   default     = ""
 }
+
+variable "mattermost_bucket" {}

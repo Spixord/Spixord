@@ -1,12 +1,11 @@
 module "applications_gov_ids" {
   source      = "../../modules/s3"
+  providers = {
+    aws = aws.local
+  }
   bucket_name = "applications-gov-ids-dev"
 
   enable_versioning = false
-  tags = {
-    environment = "dev"
-    purpose     = "gov-ids"
-  }
 
   cors_rules = [
     {
@@ -16,17 +15,18 @@ module "applications_gov_ids" {
       expose_headers  = ["ETag"]
     }
   ]
+  app_name    = "spixord"
+  environment = "local"
 }
 
 module "upload_dev" {
   source = "../../modules/s3"
+  providers = {
+    aws = aws.local
+  }
   bucket_name = "upload-dev"
 
   enable_versioning = false
-  tags = {
-    environment = "dev"
-    purpose = "upload-assets"
-  }
 
   cors_rules = [
     {
@@ -36,16 +36,17 @@ module "upload_dev" {
       expose_headers  = ["ETag"]
     }
   ]
+  app_name    = "spixord"
+  environment = "local"
 }
 
 module "editor_scenes" {
   source      = "../../modules/s3"
+  providers = {
+    aws = aws.local
+  }
   bucket_name = "editor-scenes-dev"
   enable_versioning = true
-  tags = {
-    environment = "dev"
-    purpose     = "editor-scenes"
-  }
 
   cors_rules = [
     {
@@ -55,10 +56,15 @@ module "editor_scenes" {
       expose_headers  = ["ETag"]
     }
   ]
+  app_name    = "spixord"
+  environment = "local"
 }
 
 module "dynamodb_assets" {
   source    = "../../modules/dynamodb"
+  providers = {
+    aws = aws.local
+  }
   table_name = "Assets"
   hash_key   = "asset_id"
 
@@ -69,13 +75,16 @@ module "dynamodb_assets" {
   billing_mode = "PAY_PER_REQUEST"
 
   tags = {
-    Environment = "dev"
+    Environment = "local"
     Project     = "Spixord"
   }
 }
 
 module "dynamodb_comments" {
   source    = "../../modules/dynamodb"
+  providers = {
+    aws = aws.local
+  }
   table_name = "Comments"
   hash_key   = "commentId"
 
@@ -97,7 +106,7 @@ module "dynamodb_comments" {
   billing_mode = "PAY_PER_REQUEST"
 
   tags = {
-    Environment = "dev"
+    Environment = "local"
     Project     = "Spixord"
   }
 }

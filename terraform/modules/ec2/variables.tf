@@ -49,9 +49,9 @@ variable "kms_key_arn" {
   description = "KMS key ARN for encryption"
 }
 
-variable "secrets_name" {
+variable "secrets_manager_arn" {
   type        = string
-  description = "Secrets Manager secret name"
+  description = "ARN of existing AWS Secrets Manager secret"
 }
 
 variable "s3_compose_bucket" {
@@ -59,7 +59,4 @@ variable "s3_compose_bucket" {
   description = "S3 bucket containing docker-compose file"
 }
 
-variable "s3_compose_key" {
-  type        = string
-  description = "S3 key for docker-compose file"
-}
+variable "mattermost_bucket" {}
