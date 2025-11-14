@@ -10,7 +10,7 @@ import type {
 } from './__generated__/PublishAssetMutation.graphql';
 
 const mutation = graphql`
-    mutation PublishAssetMutation($input: PublishAssetInput!) {
+    mutation PublishAssetMutation($input: PublishAssetMutationInput!) {
         publishAsset(input: $input) {
             asset {
                 assetId
@@ -113,7 +113,9 @@ export const publishAsset = (
 
             if (!response.publishAsset?.success) {
                 callbacks?.onError?.(
-                    new Error(response.publishAsset?.error || 'Unknown error occurred')
+                    new Error(
+                        response.publishAsset?.error || 'Unknown error occurred'
+                    )
                 );
                 return;
             }

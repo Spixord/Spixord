@@ -166,8 +166,8 @@ tasks:
       - docker-compose -f docker-compose.local.yaml up -d admin || { echo "Admin server failed to start"; exit 1; }
       - echo "Starting upload server..."
       - docker-compose -f docker-compose.local.yaml up -d upload || { echo "Upload server failed to start"; exit 1; }
-      - echo "Starting editor server..."
-      - docker-compose -f docker-compose.local.yaml up -d editor-backend || { echo "Editor server failed to start"; exit 1; }
+#      - echo "Starting editor server..."
+#      - docker-compose -f docker-compose.local.yaml up -d editor-backend || { echo "Editor server failed to start"; exit 1; }
 
   backend-migrate:
     desc: "Run Django makemigrations and migrate for backend services"
@@ -190,11 +190,16 @@ tasks:
       - echo "Running migrations for admin..."
       - docker-compose -f docker-compose.local.yaml exec -T admin bash -c "cd poetry-admin && poetry run python ../manage.py makemigrations" || { echo "Admin makemigrations failed"; exit 1; }
       - docker-compose -f docker-compose.local.yaml exec -T admin bash -c "cd poetry-admin && poetry run python ../manage.py migrate" || { echo "Admin migrations failed"; exit 1; }
-      - echo "Waiting for editor container to be ready..."
-      - docker-compose -f docker-compose.local.yaml exec editor-backend bash -c "while ! nc -z localhost 8000; do sleep 1; done"
-      - echo "Running migrations for editor..."
-      - docker-compose -f docker-compose.local.yaml exec -T editor-backend bash -c "cd poetry-editor && poetry run python ../manage.py makemigrations" || { echo "Editor makemigrations failed"; exit 1; }
-      - docker-compose -f docker-compose.local.yaml exec -T editor-backend bash -c "cd poetry-editor && poetry run python ../manage.py migrate" || { echo "Editor migrations failed"; exit 1; }
+      - echo "Waiting for upload container to be ready..."
+      - docker-compose -f docker-compose.local.yaml exec upload bash -c "while ! nc -z localhost 8000; do sleep 1; done"
+      - echo "Running migrations for upload..."
+      - docker-compose -f docker-compose.local.yaml exec -T upload bash -c "cd poetry-upload && poetry run python ../manage.py makemigrations" || { echo "Upload makemigrations failed"; exit 1; }
+      - docker-compose -f docker-compose.local.yaml exec -T upload bash -c "cd poetry-upload && poetry run python ../manage.py migrate" || { echo "Upload migrations failed"; exit 1; }
+#      - echo "Waiting for editor container to be ready..."
+#      - docker-compose -f docker-compose.local.yaml exec editor-backend bash -c "while ! nc -z localhost 8000; do sleep 1; done"
+#      - echo "Running migrations for editor..."
+#      - docker-compose -f docker-compose.local.yaml exec -T editor-backend bash -c "cd poetry-editor && poetry run python ../manage.py makemigrations" || { echo "Editor makemigrations failed"; exit 1; }
+#      - docker-compose -f docker-compose.local.yaml exec -T editor-backend bash -c "cd poetry-editor && poetry run python ../manage.py migrate" || { echo "Editor migrations failed"; exit 1; }
 
   start-celery:
     desc: "Start Celery workers for auth and applications"
@@ -225,7 +230,7 @@ tasks:
       - echo "Fetching GraphQL schema from gateway..."
       - echo "Waiting for gateway container to be ready..."
       - docker-compose -f docker-compose.local.yaml exec fusion-gateway bash -c "while ! nc -z localhost 5098; do sleep 1; done"
-      - get-graphql-schema http://localhost:5098/graphql/ > gateway/schema.graphql || { echo "Gateway schema generation failed"; exit 1; }
+      - docker-compose -f docker-compose.local.yaml exec fusion-gateway bash -c "get-graphql-schema http://0.0.0.0:5098/graphql/ > gateway/schema.graphql" || { echo "Gateway schema generation failed"; exit 1; }
 
 
   frontend-build:

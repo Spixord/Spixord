@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<2aef6f550a1edf65cbc6426c94ff7a78>>
+ * @generated SignedSource<<68df88326c06887b125ba2b5f8ea5145>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -22,12 +22,12 @@ export type AssetCommentsQuery$data = {
       readonly node: {
         readonly " $fragmentSpreads": FragmentRefs<"CommentFragment">;
       };
-    }>;
+    } | null | undefined>;
     readonly pageInfo: {
       readonly endCursor: string | null | undefined;
       readonly hasNextPage: boolean;
     };
-  };
+  } | null | undefined;
 };
 export type AssetCommentsQuery = {
   response: AssetCommentsQuery$data;

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<81abe66e4107385cbd65e0e55fa61e37>>
+ * @generated SignedSource<<8643c5d3c4f53fb1ea1f4bf94f2900b9>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -9,20 +9,21 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
-export type AnalyzeAssetInput = {
+export type AnalyzeAssetMutationInput = {
   assetId: string;
+  clientMutationId?: string | null | undefined;
 };
 export type AnalyzeAssetMutation$variables = {
-  input: AnalyzeAssetInput;
+  input: AnalyzeAssetMutationInput;
 };
 export type AnalyzeAssetMutation$data = {
   readonly analyzeAsset: {
     readonly error: string | null | undefined;
     readonly result: {
-      readonly json: any;
+      readonly json: any | null | undefined;
     } | null | undefined;
-    readonly success: boolean;
-  };
+    readonly success: boolean | null | undefined;
+  } | null | undefined;
 };
 export type AnalyzeAssetMutation = {
   response: AnalyzeAssetMutation$data;
@@ -47,7 +48,7 @@ v1 = [
         "variableName": "input"
       }
     ],
-    "concreteType": "AnalyzeAssetResponse",
+    "concreteType": "AnalyzeAssetMutationPayload",
     "kind": "LinkedField",
     "name": "analyzeAsset",
     "plural": false,
@@ -106,16 +107,16 @@ return {
     "selections": (v1/*: any*/)
   },
   "params": {
-    "cacheID": "605aca4d29f5af2be31abe200a6d9ca7",
+    "cacheID": "c1542e5090fde3ad0905c3cc022ad4c3",
     "id": null,
     "metadata": {},
     "name": "AnalyzeAssetMutation",
     "operationKind": "mutation",
-    "text": "mutation AnalyzeAssetMutation(\n  $input: AnalyzeAssetInput!\n) {\n  analyzeAsset(input: $input) {\n    success\n    error\n    result {\n      json\n    }\n  }\n}\n"
+    "text": "mutation AnalyzeAssetMutation(\n  $input: AnalyzeAssetMutationInput!\n) {\n  analyzeAsset(input: $input) {\n    success\n    error\n    result {\n      json\n    }\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "7bfcc3c0d75b7faf1f83635f8b6b8059";
+(node as any).hash = "d01a352055bc1d546c143e034bd2b71b";
 
 export default node;

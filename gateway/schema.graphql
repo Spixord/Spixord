@@ -57,17 +57,19 @@ type AggregatedDataType {
 }
 
 type AnalysisResultType {
-  json: JSON!
+  json: JSONString
 }
 
-input AnalyzeAssetInput {
+input AnalyzeAssetMutationInput {
   assetId: String!
+  clientMutationId: String
 }
 
-type AnalyzeAssetResponse {
+type AnalyzeAssetMutationPayload {
+  clientMutationId: String
   error: String
   result: AnalysisResultType
-  success: Boolean!
+  success: Boolean
 }
 
 """An enumeration."""
@@ -86,41 +88,6 @@ enum ArtistApplicationStatus {
   APPROVED
   PENDING
   REJECTED
-}
-
-"""
-GraphQL node representing an approved artist profile.
-Only shows approved applications as public artist profiles.
-"""
-type ArtistProfileNode implements Node {
-  appliedAt: DateTime!
-  contactNumber: String
-
-  """Describe your experience and skills"""
-  description: String!
-  email: String!
-
-  """Years of experience as an artist"""
-  experienceYears: Int!
-  governmentId: String!
-
-  """The ID of the object"""
-  id: ID!
-  legalName: String!
-
-  """Link to portfolio or work samples"""
-  portfolioLink: String!
-  reviewedAt: DateTime
-
-  """List of up to 10 social media URLs (e.g., Instagram, ArtStation, etc.)"""
-  socialMediaLinks: JSONString!
-
-  """e.g., 3D Modeling, Sculpting, Concept Art"""
-  specialization: String!
-  status: ArtistApplicationsArtistRoleApplicationStatusChoices!
-
-  """User ID from the auth service"""
-  userId: UUID!
 }
 
 """
@@ -160,7 +127,7 @@ type ArtistRoleApplicationNode implements Node {
 }
 
 type AssetAnalyticsType {
-  dailyMetrics: [AssetMetricsType!]
+  dailyMetrics: [AssetMetricsType]
   performanceScore: Float
   totalDownloads: Int
   totalLikes: Int
@@ -186,26 +153,27 @@ type AssetType {
   assetType: String
   category: String
   description: String
-  files: [FileType!]
+  downloadType: DownloadTypeEnum
+  files: [FileType]
   format: String
   isPublished: Boolean
+  licenseDetails: LicenseDetailsType
   mainModelFile: FileType
   polyCount: Int
   previewImage: FileType
-  PreviewImageData: JSON
   price: Float
   resolution: String
   status: String
-  tags: [String!]
+  tags: [String]
   title: String!
-  totalFiles: Int!
+  totalFiles: Int
   updatedAt: String
   uploadedAt: String
   uploadedBy: String
 }
 
 type CommentConnection {
-  edges: [CommentEdge!]!
+  edges: [CommentEdge]!
   pageInfo: PageInfoType!
 }
 
@@ -222,32 +190,36 @@ type CommentType {
   createdAt: String
   editedAt: String
   parentId: String
-  reports: [String!]
+  reports: [String]
   status: String
   userId: String
 }
 
-input CompleteAssetUploadInput {
+input CompleteAssetUploadMutationInput {
   assetId: String!
+  clientMutationId: String
 }
 
-type CompleteAssetUploadResponse {
+type CompleteAssetUploadMutationPayload {
   asset: AssetType
+  clientMutationId: String
   error: String
-  success: Boolean!
+  success: Boolean
 }
 
-input CreateCommentInput {
+input CreateCommentMutationInput {
   assetId: String!
   authorDisplayName: String!
+  clientMutationId: String
   content: String!
   parentId: String
 }
 
-type CreateCommentResponse {
+type CreateCommentMutationPayload {
+  clientMutationId: String
   comment: CommentType
   error: String
-  success: Boolean!
+  success: Boolean
 }
 
 input CreateUserInput {
@@ -277,33 +249,39 @@ scalar Date
 """The `DateTime` scalar represents an ISO-8601 compliant date time type."""
 scalar DateTime
 
-input DeleteAssetFileInput {
+input DeleteAssetFileMutationInput {
   assetId: String!
+  clientMutationId: String
   fileId: String!
 }
 
-type DeleteAssetFileResponse {
+type DeleteAssetFileMutationPayload {
+  clientMutationId: String
   error: String
-  success: Boolean!
+  success: Boolean
 }
 
-input DeleteAssetInput {
+input DeleteAssetMutationInput {
   assetId: String!
+  clientMutationId: String
 }
 
-type DeleteAssetResponse {
+type DeleteAssetMutationPayload {
+  clientMutationId: String
   error: String
-  success: Boolean!
+  success: Boolean
 }
 
-input DeleteCommentInput {
+input DeleteCommentMutationInput {
+  clientMutationId: String
   commentId: String!
 }
 
-type DeleteCommentResponse {
+type DeleteCommentMutationPayload {
+  clientMutationId: String
   deletedCommentId: String
   error: String
-  success: Boolean!
+  success: Boolean
 }
 
 input DeleteJSONWebTokenCookieInput {
@@ -324,6 +302,12 @@ type DeleteRefreshTokenCookiePayload {
   deleted: Boolean!
 }
 
+enum DownloadTypeEnum {
+  FREE
+  NO
+  STORE
+}
+
 type FileType {
   contentType: String!
   downloadUrl: String
@@ -341,31 +325,33 @@ type FileType {
 input FileUploadInput {
   contentType: String!
   filename: String!
-  isPrimary: Boolean! = false
+  isPrimary: Boolean = false
   purpose: String!
   size: Int!
 }
 
-input GenerateAssetUploadUrlsInput {
+input GenerateAssetUploadUrlsMutationInput {
   assetType: String!
   category: String
+  clientMutationId: String
   description: String
-  files: [FileUploadInput!]!
+  files: [FileUploadInput]!
   format: String
   polyCount: Int
   previewImage: FileUploadInput!
   resolution: String
-  tags: [String!]
+  tags: [String]
   title: String!
 }
 
-type GenerateAssetUploadUrlsResponse {
+type GenerateAssetUploadUrlsMutationPayload {
   assetId: String
+  clientMutationId: String
   error: String
-  fileKeys: [String!]
+  fileKeys: [String]
   previewFileKey: String
   previewUploadUrl: String
-  uploadUrls: [String!]
+  uploadUrls: [String]
 }
 
 input GeneratePresignedUploadUrlMutationInput {
@@ -385,34 +371,83 @@ type GeneratePresignedUploadUrlMutationPayload {
 """A generic scalar type that can handle various object types"""
 scalar GenericScalar
 
-scalar JSON
+input JoinWaitlistInput {
+  clientMutationId: String
+  email: String!
+}
+
+"""Sends a 6-digit verification code to join the waitlist."""
+type JoinWaitlistPayload {
+  clientMutationId: String
+  errors: [String]
+  success: Boolean
+}
 
 scalar JSONString
 
+input LicenseDetailsInput {
+  attributionRequired: Boolean = false
+  commercialUseAllowed: Boolean = false
+  customLicenseText: String
+  licenseType: LicenseTypeEnum!
+  modificationsAllowed: Boolean = false
+  redistributionAllowed: Boolean = false
+  restrictions: [String]
+}
+
+type LicenseDetailsType {
+  attributionRequired: Boolean!
+  commercialUseAllowed: Boolean!
+  customLicenseText: String
+  licenseType: LicenseTypeEnum!
+  modificationsAllowed: Boolean!
+  redistributionAllowed: Boolean!
+  restrictions: [String]
+}
+
+enum LicenseTypeEnum {
+  CC_BY
+  CC_BY_NC
+  CC_BY_NC_ND
+  CC_BY_NC_SA
+  CC_BY_ND
+  CC_BY_SA
+  CC0
+  CUSTOM
+  EDITORIAL
+  PERSONAL
+  PERSONAL_COMMERCIAL
+  ROYALTY_FREE_EXTENDED
+  ROYALTY_FREE_STANDARD
+}
+
 type Mutation {
-  analyzeAsset(input: AnalyzeAssetInput!): AnalyzeAssetResponse!
-  completeAssetUpload(input: CompleteAssetUploadInput!): CompleteAssetUploadResponse!
-  createComment(input: CreateCommentInput!): CreateCommentResponse!
+  analyzeAsset(input: AnalyzeAssetMutationInput!): AnalyzeAssetMutationPayload
+  completeAssetUpload(input: CompleteAssetUploadMutationInput!): CompleteAssetUploadMutationPayload
+  createComment(input: CreateCommentMutationInput!): CreateCommentMutationPayload
   createUser(input: CreateUserInput!): CreateUserPayload
-  deleteAsset(input: DeleteAssetInput!): DeleteAssetResponse!
-  deleteAssetFile(input: DeleteAssetFileInput!): DeleteAssetFileResponse!
-  deleteComment(input: DeleteCommentInput!): DeleteCommentResponse!
+  deleteAsset(input: DeleteAssetMutationInput!): DeleteAssetMutationPayload
+  deleteAssetFile(input: DeleteAssetFileMutationInput!): DeleteAssetFileMutationPayload
+  deleteComment(input: DeleteCommentMutationInput!): DeleteCommentMutationPayload
   deleteRefreshTokenCookie(input: DeleteRefreshTokenCookieInput!): DeleteRefreshTokenCookiePayload
   deleteTokenCookie(input: DeleteJSONWebTokenCookieInput!): DeleteJSONWebTokenCookiePayload
-  generateAssetUploadUrls(input: GenerateAssetUploadUrlsInput!): GenerateAssetUploadUrlsResponse!
+  generateAssetUploadUrls(input: GenerateAssetUploadUrlsMutationInput!): GenerateAssetUploadUrlsMutationPayload
 
   """Generates a pre-signed S3 URL for secure file uploads."""
   generatePresignedUploadUrl(input: GeneratePresignedUploadUrlMutationInput!): GeneratePresignedUploadUrlMutationPayload
+
+  """Sends a 6-digit verification code to join the waitlist."""
+  joinWaitlist(input: JoinWaitlistInput!): JoinWaitlistPayload
 
   """
   Admin mutation to approve/reject an artist application.
   If rejected, the government ID file is deleted.
   """
   processArtistRoleApplication(input: ProcessArtistRoleApplicationInput!): ProcessArtistRoleApplicationPayload
-  publishAsset(input: PublishAssetInput!): PublishAssetResponse!
-  recordAssetEvent(input: RecordAssetEventInput!): RecordAssetEventResponse!
+  publishAsset(input: PublishAssetMutationInput!): PublishAssetMutationPayload
+  recordAssetEvent(input: RecordAssetEventMutationInput!): RecordAssetEventMutationPayload
   refreshToken(input: RefreshInput!): RefreshPayload
-  reportComment(input: ReportCommentInput!): ReportCommentResponse!
+  reportComment(input: ReportCommentMutationInput!): ReportCommentMutationPayload
   requestPasswordReset(input: RequestPasswordResetInput!): RequestPasswordResetPayload
   requestRoleUpgrade(input: RequestRoleUpgradeInput!): RequestRoleUpgradePayload
   resetPassword(input: ResetPasswordInput!): ResetPasswordPayload
@@ -421,12 +456,15 @@ type Mutation {
   """Sends a 6-digit verification code to the user's email."""
   sendVerificationEmail(input: SendVerificationCodeInput!): SendVerificationCodePayload
 
+  """Set or update licensing information for an asset"""
+  setAssetLicensing(input: SetAssetLicensingMutationInput!): SetAssetLicensingMutationPayload
+
   """
   Submits an artist role application, storing the pre-signed S3 file key in the database.
   """
   submitArtistRoleApplication(input: SubmitArtistRoleApplicationInput!): SubmitArtistRoleApplicationPayload
   tokenAuth(input: ObtainJSONWebTokenInput!): ObtainJSONWebTokenPayload
-  updateComment(input: UpdateCommentInput!): UpdateCommentResponse!
+  updateComment(input: UpdateCommentMutationInput!): UpdateCommentMutationPayload
   updatePreferences(input: UpdatePreferencesInput!): UpdatePreferencesPayload
   updateUserDetails(input: UpdateUserDetailsInput!): UpdateUserDetailsPayload
   updateUserRoles(input: UpdateUserRolesInput!): UpdateUserRolesPayload
@@ -435,6 +473,9 @@ type Mutation {
   """Verifies the user's email using the 6-digit code."""
   verifyEmail(input: VerifyEmailWithCodeInput!): VerifyEmailWithCodePayload
   verifyToken(input: VerifyInput!): VerifyPayload
+
+  """Verifies the email and adds to waitlist."""
+  verifyWaitlistEmail(input: VerifyWaitlistEmailInput!): VerifyWaitlistEmailPayload
 }
 
 """An object with an ID"""
@@ -497,15 +538,17 @@ type ProcessArtistRoleApplicationPayload {
   clientMutationId: String
 }
 
-input PublishAssetInput {
+input PublishAssetMutationInput {
   assetId: String!
+  clientMutationId: String
   price: Float
 }
 
-type PublishAssetResponse {
+type PublishAssetMutationPayload {
   asset: AssetType
+  clientMutationId: String
   error: String
-  success: Boolean!
+  success: Boolean
 }
 
 type Query {
@@ -520,54 +563,49 @@ type Query {
     id: ID
     status: ArtistApplicationsArtistRoleApplicationStatusChoices
   ): [ArtistRoleApplicationNode]
-
-  """ArtistRoleApplication list"""
-  allArtistProfiles(
-    appliedAt_Gte: DateTime
-    appliedAt_Lte: DateTime
-    experienceYears_Gte: Int
-    experienceYears_Lte: Int
-
-    """Django object unique identification field"""
-    id: ID
-    specialization: String
-    specialization_Icontains: String
-  ): [ArtistProfileNode]
-  allAssets: [AssetType!]!
+  allAssets: [AssetType]
   allUsers(after: String, before: String, email: String, first: Int, firstName: String, last: Int, lastName: String, offset: Int): UserNodeConnection
+  allWaitlist(after: String, before: String, email: String, first: Int, isVerified: Boolean, last: Int, offset: Int): WaitlistNodeConnection
   artistApplication(
     """The ID of the object"""
     id: ID!
   ): ArtistRoleApplicationNode
   artistApplicationsByStatus(status: String!): [ArtistRoleApplicationNode]
-  artistProfileByUser(userId: String!): ArtistProfileNode
   asset(assetId: String!): AssetType
-  assetAnalytics(assetId: String!): AssetAnalyticsType!
-  assetComments(after: String, assetId: String!, first: Int! = 10): CommentConnection!
-  assetMetrics(assetId: String!, endDate: String, startDate: String): [AssetMetricsType!]!
-  assetsByType(assetType: String!): [AssetType!]!
-  currentUser: String
+  assetAnalytics(assetId: String!): AssetAnalyticsType
+  assetComments(after: String, assetId: String!, first: Int = 10): CommentConnection
+  assetMetrics(assetId: String!, endDate: String, startDate: String): [AssetMetricsType]
+  assetsByLicense(licenseType: String!): [AssetType]
+  assetsByType(assetType: String!): [AssetType]
+  freeAssets: [AssetType]
   isAuthenticated: Boolean
-  marketplaceAssets: [AssetType!]!
+  marketplaceAssets: [AssetType]
   me: UserNode
-  myAssets: [AssetType!]!
-  searchArtistProfiles(limit: Int = 20, minExperience: Int, searchQuery: String, specialization: String): [ArtistProfileNode]
+  myArtistApplication: ArtistRoleApplicationNode
+  myAssets: [AssetType]
   user(
     """The ID of the object"""
     id: ID!
   ): UserNode
+  waitlist(
+    """The ID of the object"""
+    id: ID!
+  ): WaitlistNode
+  waitlistCount: Int
 }
 
-input RecordAssetEventInput {
+input RecordAssetEventMutationInput {
   assetId: String!
+  clientMutationId: String
   eventType: String!
-  metadata: JSON
+  metadata: JSONString
   userId: String
 }
 
-type RecordAssetEventResponse {
+type RecordAssetEventMutationPayload {
+  clientMutationId: String
   error: String
-  success: Boolean!
+  success: Boolean
 }
 
 input RefreshInput {
@@ -583,14 +621,16 @@ type RefreshPayload {
   token: String!
 }
 
-input ReportCommentInput {
+input ReportCommentMutationInput {
+  clientMutationId: String
   commentId: String!
   reason: String
 }
 
-type ReportCommentResponse {
+type ReportCommentMutationPayload {
+  clientMutationId: String
   error: String
-  success: Boolean!
+  success: Boolean
 }
 
 input RequestPasswordResetInput {
@@ -661,6 +701,21 @@ type SendVerificationCodePayload {
   success: Boolean
 }
 
+input SetAssetLicensingMutationInput {
+  assetId: String!
+  clientMutationId: String
+  downloadType: DownloadTypeEnum!
+  licenseDetails: LicenseDetailsInput!
+}
+
+"""Set or update licensing information for an asset"""
+type SetAssetLicensingMutationPayload {
+  asset: AssetType
+  clientMutationId: String
+  error: String
+  success: Boolean
+}
+
 input SubmitArtistRoleApplicationInput {
   clientMutationId: String
   contactNumber: String
@@ -684,15 +739,17 @@ type SubmitArtistRoleApplicationPayload {
   success: Boolean
 }
 
-input UpdateCommentInput {
+input UpdateCommentMutationInput {
+  clientMutationId: String
   commentId: String!
   content: String!
 }
 
-type UpdateCommentResponse {
+type UpdateCommentMutationPayload {
+  clientMutationId: String
   comment: CommentType
   error: String
-  success: Boolean!
+  success: Boolean
 }
 
 input UpdatePreferencesInput {
@@ -760,7 +817,7 @@ type UserNode implements Node {
   password: String!
   preferredLang: String!
   role: String
-  roles: [RoleNode]
+  roles: [RoleNode!]!
   updatedAt: DateTime!
   userpreferences: UserPreferencesNode
 }
@@ -825,5 +882,45 @@ input VerifyInput {
 type VerifyPayload {
   clientMutationId: String
   payload: GenericScalar!
+}
+
+input VerifyWaitlistEmailInput {
+  clientMutationId: String
+  code: String!
+  email: String!
+}
+
+"""Verifies the email and adds to waitlist."""
+type VerifyWaitlistEmailPayload {
+  clientMutationId: String
+  errors: [String]
+  success: Boolean
+}
+
+type WaitlistNode implements Node {
+  createdAt: DateTime!
+  email: String!
+
+  """The ID of the object"""
+  id: ID!
+  isVerified: Boolean!
+  verifiedAt: DateTime
+}
+
+type WaitlistNodeConnection {
+  """Contains the nodes in this connection."""
+  edges: [WaitlistNodeEdge]!
+
+  """Pagination data for this connection."""
+  pageInfo: PageInfo!
+}
+
+"""A Relay edge containing a `WaitlistNode` and its cursor."""
+type WaitlistNodeEdge {
+  """A cursor for use in pagination"""
+  cursor: String!
+
+  """The item at the end of the edge"""
+  node: WaitlistNode
 }
 

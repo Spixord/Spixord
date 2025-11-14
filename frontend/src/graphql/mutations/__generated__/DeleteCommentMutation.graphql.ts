@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<328df31037c8466401d3820be7a696ee>>
+ * @generated SignedSource<<e5537c1b0e659eb7e3105312ff392d39>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -9,17 +9,18 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
-export type DeleteCommentInput = {
+export type DeleteCommentMutationInput = {
+  clientMutationId?: string | null | undefined;
   commentId: string;
 };
 export type DeleteCommentMutation$variables = {
-  input: DeleteCommentInput;
+  input: DeleteCommentMutationInput;
 };
 export type DeleteCommentMutation$data = {
   readonly deleteComment: {
     readonly error: string | null | undefined;
-    readonly success: boolean;
-  };
+    readonly success: boolean | null | undefined;
+  } | null | undefined;
 };
 export type DeleteCommentMutation = {
   response: DeleteCommentMutation$data;
@@ -44,7 +45,7 @@ v1 = [
         "variableName": "input"
       }
     ],
-    "concreteType": "DeleteCommentResponse",
+    "concreteType": "DeleteCommentMutationPayload",
     "kind": "LinkedField",
     "name": "deleteComment",
     "plural": false,
@@ -85,16 +86,16 @@ return {
     "selections": (v1/*: any*/)
   },
   "params": {
-    "cacheID": "5a9ce0b89cb62542382e05392be3f0f4",
+    "cacheID": "2c466d4813af22f0ac98731a5e716781",
     "id": null,
     "metadata": {},
     "name": "DeleteCommentMutation",
     "operationKind": "mutation",
-    "text": "mutation DeleteCommentMutation(\n  $input: DeleteCommentInput!\n) {\n  deleteComment(input: $input) {\n    success\n    error\n  }\n}\n"
+    "text": "mutation DeleteCommentMutation(\n  $input: DeleteCommentMutationInput!\n) {\n  deleteComment(input: $input) {\n    success\n    error\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "6cfc1c951c7fdd8c155029f94652631d";
+(node as any).hash = "82bd6d054a042565f86bfb569c88f389";
 
 export default node;

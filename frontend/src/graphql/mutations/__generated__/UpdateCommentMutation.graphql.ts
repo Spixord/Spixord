@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<7523d3fb6619ef5afc4b13adfaed1eff>>
+ * @generated SignedSource<<c604286119abe74d09ae9066c43aab31>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -10,12 +10,13 @@
 
 import { ConcreteRequest } from 'relay-runtime';
 import { FragmentRefs } from "relay-runtime";
-export type UpdateCommentInput = {
+export type UpdateCommentMutationInput = {
+  clientMutationId?: string | null | undefined;
   commentId: string;
   content: string;
 };
 export type UpdateCommentMutation$variables = {
-  input: UpdateCommentInput;
+  input: UpdateCommentMutationInput;
 };
 export type UpdateCommentMutation$data = {
   readonly updateComment: {
@@ -23,8 +24,8 @@ export type UpdateCommentMutation$data = {
       readonly " $fragmentSpreads": FragmentRefs<"CommentFragment">;
     } | null | undefined;
     readonly error: string | null | undefined;
-    readonly success: boolean;
-  };
+    readonly success: boolean | null | undefined;
+  } | null | undefined;
 };
 export type UpdateCommentMutation = {
   response: UpdateCommentMutation$data;
@@ -70,7 +71,7 @@ return {
       {
         "alias": null,
         "args": (v1/*: any*/),
-        "concreteType": "UpdateCommentResponse",
+        "concreteType": "UpdateCommentMutationPayload",
         "kind": "LinkedField",
         "name": "updateComment",
         "plural": false,
@@ -109,7 +110,7 @@ return {
       {
         "alias": null,
         "args": (v1/*: any*/),
-        "concreteType": "UpdateCommentResponse",
+        "concreteType": "UpdateCommentMutationPayload",
         "kind": "LinkedField",
         "name": "updateComment",
         "plural": false,
@@ -203,16 +204,16 @@ return {
     ]
   },
   "params": {
-    "cacheID": "3fbd31f0619d3c00a2f4934d5fa191d6",
+    "cacheID": "e1d1e5561d1870928e4649de01306f55",
     "id": null,
     "metadata": {},
     "name": "UpdateCommentMutation",
     "operationKind": "mutation",
-    "text": "mutation UpdateCommentMutation(\n  $input: UpdateCommentInput!\n) {\n  updateComment(input: $input) {\n    success\n    error\n    comment {\n      ...CommentFragment\n    }\n  }\n}\n\nfragment CommentFragment on CommentType {\n  commentId\n  assetId\n  userId\n  authorDisplayName\n  content\n  createdAt\n  editedAt\n  parentId\n  status\n  reports\n}\n"
+    "text": "mutation UpdateCommentMutation(\n  $input: UpdateCommentMutationInput!\n) {\n  updateComment(input: $input) {\n    success\n    error\n    comment {\n      ...CommentFragment\n    }\n  }\n}\n\nfragment CommentFragment on CommentType {\n  commentId\n  assetId\n  userId\n  authorDisplayName\n  content\n  createdAt\n  editedAt\n  parentId\n  status\n  reports\n}\n"
   }
 };
 })();
 
-(node as any).hash = "7be6f45e1305e8795c3f87af2d25c29d";
+(node as any).hash = "9c018b0da56d2f929fb357a9a535a7de";
 
 export default node;

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<80af3d655eca3e0b5405ba06f00af24f>>
+ * @generated SignedSource<<a07486bd76fdb4125a62709dd82a1d05>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -9,17 +9,18 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
-export type DeleteAssetInput = {
+export type DeleteAssetMutationInput = {
   assetId: string;
+  clientMutationId?: string | null | undefined;
 };
 export type DeleteAssetMutation$variables = {
-  input: DeleteAssetInput;
+  input: DeleteAssetMutationInput;
 };
 export type DeleteAssetMutation$data = {
   readonly deleteAsset: {
     readonly error: string | null | undefined;
-    readonly success: boolean;
-  };
+    readonly success: boolean | null | undefined;
+  } | null | undefined;
 };
 export type DeleteAssetMutation = {
   response: DeleteAssetMutation$data;
@@ -44,7 +45,7 @@ v1 = [
         "variableName": "input"
       }
     ],
-    "concreteType": "DeleteAssetResponse",
+    "concreteType": "DeleteAssetMutationPayload",
     "kind": "LinkedField",
     "name": "deleteAsset",
     "plural": false,
@@ -85,16 +86,16 @@ return {
     "selections": (v1/*: any*/)
   },
   "params": {
-    "cacheID": "afdbffeaa4aad47cab7240670ef81070",
+    "cacheID": "1ebeef46f55e62b8fefb4babe347900f",
     "id": null,
     "metadata": {},
     "name": "DeleteAssetMutation",
     "operationKind": "mutation",
-    "text": "mutation DeleteAssetMutation(\n  $input: DeleteAssetInput!\n) {\n  deleteAsset(input: $input) {\n    success\n    error\n  }\n}\n"
+    "text": "mutation DeleteAssetMutation(\n  $input: DeleteAssetMutationInput!\n) {\n  deleteAsset(input: $input) {\n    success\n    error\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "cb0d1f7cf2e0a4a333d829e7b5636f74";
+(node as any).hash = "94e113e0981bcb2c9525b2e38b466c5c";
 
 export default node;

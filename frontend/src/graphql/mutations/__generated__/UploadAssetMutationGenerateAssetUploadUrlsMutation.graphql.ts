@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<3b91007cfbfc071db59b974758348a9d>>
+ * @generated SignedSource<<8f17b7d5b662f8cefa3968cd13307293>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -9,37 +9,38 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
-export type GenerateAssetUploadUrlsInput = {
+export type GenerateAssetUploadUrlsMutationInput = {
   assetType: string;
   category?: string | null | undefined;
+  clientMutationId?: string | null | undefined;
   description?: string | null | undefined;
-  files: ReadonlyArray<FileUploadInput>;
+  files: ReadonlyArray<FileUploadInput | null | undefined>;
   format?: string | null | undefined;
   polyCount?: number | null | undefined;
   previewImage: FileUploadInput;
   resolution?: string | null | undefined;
-  tags?: ReadonlyArray<string> | null | undefined;
+  tags?: ReadonlyArray<string | null | undefined> | null | undefined;
   title: string;
 };
 export type FileUploadInput = {
   contentType: string;
   filename: string;
-  isPrimary?: boolean;
+  isPrimary?: boolean | null | undefined;
   purpose: string;
   size: number;
 };
 export type UploadAssetMutationGenerateAssetUploadUrlsMutation$variables = {
-  input: GenerateAssetUploadUrlsInput;
+  input: GenerateAssetUploadUrlsMutationInput;
 };
 export type UploadAssetMutationGenerateAssetUploadUrlsMutation$data = {
   readonly generateAssetUploadUrls: {
     readonly assetId: string | null | undefined;
     readonly error: string | null | undefined;
-    readonly fileKeys: ReadonlyArray<string> | null | undefined;
+    readonly fileKeys: ReadonlyArray<string | null | undefined> | null | undefined;
     readonly previewFileKey: string | null | undefined;
     readonly previewUploadUrl: string | null | undefined;
-    readonly uploadUrls: ReadonlyArray<string> | null | undefined;
-  };
+    readonly uploadUrls: ReadonlyArray<string | null | undefined> | null | undefined;
+  } | null | undefined;
 };
 export type UploadAssetMutationGenerateAssetUploadUrlsMutation = {
   response: UploadAssetMutationGenerateAssetUploadUrlsMutation$data;
@@ -64,7 +65,7 @@ v1 = [
         "variableName": "input"
       }
     ],
-    "concreteType": "GenerateAssetUploadUrlsResponse",
+    "concreteType": "GenerateAssetUploadUrlsMutationPayload",
     "kind": "LinkedField",
     "name": "generateAssetUploadUrls",
     "plural": false,
@@ -133,16 +134,16 @@ return {
     "selections": (v1/*: any*/)
   },
   "params": {
-    "cacheID": "c85c834820c3648619c5ea9d17481385",
+    "cacheID": "6d3edc8e355c74ec35c3f2222ce60daf",
     "id": null,
     "metadata": {},
     "name": "UploadAssetMutationGenerateAssetUploadUrlsMutation",
     "operationKind": "mutation",
-    "text": "mutation UploadAssetMutationGenerateAssetUploadUrlsMutation(\n  $input: GenerateAssetUploadUrlsInput!\n) {\n  generateAssetUploadUrls(input: $input) {\n    assetId\n    uploadUrls\n    fileKeys\n    previewUploadUrl\n    previewFileKey\n    error\n  }\n}\n"
+    "text": "mutation UploadAssetMutationGenerateAssetUploadUrlsMutation(\n  $input: GenerateAssetUploadUrlsMutationInput!\n) {\n  generateAssetUploadUrls(input: $input) {\n    assetId\n    uploadUrls\n    fileKeys\n    previewUploadUrl\n    previewFileKey\n    error\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "a38ff6063c21486b49ff129c8cbd5e8b";
+(node as any).hash = "1f887d8798ce9275b91a37c65a03b9d3";
 
 export default node;

@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<53072aed65ba20838f55a2a2b478f817>>
+ * @generated SignedSource<<3b628b826ec87fd34f27c789595e8e74>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -29,7 +29,7 @@ export type MarketLandingQuery$data = {
       readonly s3Key: string;
       readonly size: number;
       readonly uploadedAt: string;
-    }> | null | undefined;
+    } | null | undefined> | null | undefined;
     readonly isPublished: boolean | null | undefined;
     readonly mainModelFile: {
       readonly downloadUrl: string | null | undefined;
@@ -41,9 +41,9 @@ export type MarketLandingQuery$data = {
     readonly price: number | null | undefined;
     readonly resolution: string | null | undefined;
     readonly status: string | null | undefined;
-    readonly tags: ReadonlyArray<string> | null | undefined;
+    readonly tags: ReadonlyArray<string | null | undefined> | null | undefined;
     readonly title: string;
-  }>;
+  } | null | undefined> | null | undefined;
 };
 export type MarketLandingQuery = {
   response: MarketLandingQuery$data;

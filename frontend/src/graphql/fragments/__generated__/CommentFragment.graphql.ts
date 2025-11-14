@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<b70d1b254feddde0a0098b36bba8a4d3>>
+ * @generated SignedSource<<449cf59b6de42695a0c2d11ddb9a5bcb>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -18,7 +18,7 @@ export type CommentFragment$data = {
   readonly createdAt: string | null | undefined;
   readonly editedAt: string | null | undefined;
   readonly parentId: string | null | undefined;
-  readonly reports: ReadonlyArray<string> | null | undefined;
+  readonly reports: ReadonlyArray<string | null | undefined> | null | undefined;
   readonly status: string | null | undefined;
   readonly userId: string | null | undefined;
   readonly " $fragmentType": "CommentFragment";

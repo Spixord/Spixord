@@ -10,7 +10,7 @@ import type {
 } from './__generated__/DeleteAssetMutation.graphql';
 
 const mutation = graphql`
-    mutation DeleteAssetMutation($input: DeleteAssetInput!) {
+    mutation DeleteAssetMutation($input: DeleteAssetMutationInput!) {
         deleteAsset(input: $input) {
             success
             error
@@ -44,7 +44,9 @@ export const deleteAsset = (
 
             if (!response.deleteAsset?.success) {
                 callbacks?.onError?.(
-                    new Error(response.deleteAsset?.error || 'Unknown error occurred')
+                    new Error(
+                        response.deleteAsset?.error || 'Unknown error occurred'
+                    )
                 );
                 return;
             }
@@ -57,7 +59,7 @@ export const deleteAsset = (
         updater: (store) => {
             // Remove the asset from all connections
             const root = store.getRoot();
-            
+
             // Remove from my assets connection
             const myAssetsConnection = ConnectionHandler.getConnection(
                 root,
@@ -94,7 +96,7 @@ export const deleteAsset = (
         optimisticUpdater: (store) => {
             // Optimistically remove the asset from connections
             const root = store.getRoot();
-            
+
             // Remove from my assets connection
             const myAssetsConnection = ConnectionHandler.getConnection(
                 root,
@@ -130,10 +132,7 @@ export const deleteAsset = (
 
 // Convenience function for React components with environment handling
 export const useDeleteAsset = () => {
-    return (
-        assetId: string,
-        callbacks?: DeleteAssetCallbacks
-    ) => {
+    return (assetId: string, callbacks?: DeleteAssetCallbacks) => {
         deleteAsset(assetId, callbacks);
     };
 };

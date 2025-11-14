@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<5c0ecd1ee93ded0cdc4f9efd147081d3>>
+ * @generated SignedSource<<b6efa65715850c48f563fe126950691d>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -9,18 +9,19 @@
 // @ts-nocheck
 
 import { ConcreteRequest } from 'relay-runtime';
-export type ReportCommentInput = {
+export type ReportCommentMutationInput = {
+  clientMutationId?: string | null | undefined;
   commentId: string;
   reason?: string | null | undefined;
 };
 export type ReportCommentMutation$variables = {
-  input: ReportCommentInput;
+  input: ReportCommentMutationInput;
 };
 export type ReportCommentMutation$data = {
   readonly reportComment: {
     readonly error: string | null | undefined;
-    readonly success: boolean;
-  };
+    readonly success: boolean | null | undefined;
+  } | null | undefined;
 };
 export type ReportCommentMutation = {
   response: ReportCommentMutation$data;
@@ -45,7 +46,7 @@ v1 = [
         "variableName": "input"
       }
     ],
-    "concreteType": "ReportCommentResponse",
+    "concreteType": "ReportCommentMutationPayload",
     "kind": "LinkedField",
     "name": "reportComment",
     "plural": false,
@@ -86,16 +87,16 @@ return {
     "selections": (v1/*: any*/)
   },
   "params": {
-    "cacheID": "44deddf502e96d87e877f3af3480b0de",
+    "cacheID": "8f0d7707bd317b1f239578388f333e0a",
     "id": null,
     "metadata": {},
     "name": "ReportCommentMutation",
     "operationKind": "mutation",
-    "text": "mutation ReportCommentMutation(\n  $input: ReportCommentInput!\n) {\n  reportComment(input: $input) {\n    success\n    error\n  }\n}\n"
+    "text": "mutation ReportCommentMutation(\n  $input: ReportCommentMutationInput!\n) {\n  reportComment(input: $input) {\n    success\n    error\n  }\n}\n"
   }
 };
 })();
 
-(node as any).hash = "4ae4d7466afaa95c38e9513d6b24ff3e";
+(node as any).hash = "5c4e2b009f2cb70c7d04a3a9cd330e96";
 
 export default node;

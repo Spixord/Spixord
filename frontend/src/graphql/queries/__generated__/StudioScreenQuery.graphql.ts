@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<f93e9f7908966c0c57d31781d4fa150f>>
+ * @generated SignedSource<<dffac4630bb56fdddd0505d94383d8ab>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -23,7 +23,7 @@ export type StudioScreenQuery$data = {
     readonly price: number | null | undefined;
     readonly status: string | null | undefined;
     readonly title: string;
-  }>;
+  } | null | undefined> | null | undefined;
 };
 export type StudioScreenQuery = {
   response: StudioScreenQuery$data;

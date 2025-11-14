@@ -46,7 +46,6 @@ INSTALLED_APPS = [
     "graphql_jwt",
     "graphene_django",
     "asset",
-    "strawberry.django",
     "channels",
     "channels_redis",
 ]
@@ -66,8 +65,13 @@ MIDDLEWARE = [
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
-STRAWBERRY = {
+GRAPHENE = {
     "SCHEMA": "upload.schema.schema",
+    "MIDDLEWARE": [
+        "graphql_jwt.middleware.JSONWebTokenMiddleware",
+    ],
+    "RELAY_CONNECTION_MAX_LIMIT": 1000,
+    "DEBUG": True,
 }
 
 # Uncomment & configure for S3
@@ -142,6 +146,16 @@ AWS_DYNAMODB_ENDPOINT_URL = os.getenv(
 AWS_DYNAMODB_REGION = os.getenv("AWS_DYNAMODB_REGION", "us-east-1")
 AWS_DYNAMODB_TABLE = os.getenv("AWS_DYNAMODB_TABLE", "Assets")
 
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.getenv("POSTGRES_DB", ""),
+        "USER": os.getenv("POSTGRES_USER", ""),
+        "PASSWORD": os.getenv("POSTGRES_PASSWORD", ""),
+        "HOST": os.getenv("POSTGRES_HOST", ""),
+        "PORT": os.getenv("POSTGRES_PORT", "5432"),
+    }
+}
 
 # Password validation
 # https://docs.djangoproject.com/en/3.2/ref/settings/#auth-password-validators

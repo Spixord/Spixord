@@ -1,5 +1,5 @@
 /**
- * @generated SignedSource<<1294dae51fd45feba487a7d144fca74a>>
+ * @generated SignedSource<<d2029d75a665ea94fee77c8aafa069f6>>
  * @lightSyntaxTransform
  * @nogrep
  */
@@ -24,14 +24,14 @@ export type AnalyticsQuery$data = {
       readonly revenue: number | null | undefined;
       readonly searchImpressions: number | null | undefined;
       readonly views: number | null | undefined;
-    }> | null | undefined;
+    } | null | undefined> | null | undefined;
     readonly performanceScore: number | null | undefined;
     readonly totalDownloads: number | null | undefined;
     readonly totalLikes: number | null | undefined;
     readonly totalPurchases: number | null | undefined;
     readonly totalRevenue: number | null | undefined;
     readonly totalViews: number | null | undefined;
-  };
+  } | null | undefined;
 };
 export type AnalyticsQuery = {
   response: AnalyticsQuery$data;
