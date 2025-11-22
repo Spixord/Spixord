@@ -174,7 +174,7 @@ def broadcast_comment_update(
             data["deleted_comment_id"] = deleted_comment_id
 
         async_to_sync(channel_layer.group_send)(
-            room_group_name, {"type": "comment_update", "data": data}
+            room_group_name, {"type": "comment_message", "data": data}
         )
 
 # ─── FILE TYPE ─────────────────────────────────────────────────

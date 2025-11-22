@@ -20,6 +20,11 @@ import type { UpdateCommentMutation as UpdateCommentMutationType } from '@graphq
 import type { CommentFragment$key } from '@graphql/fragments/__generated__/CommentFragment.graphql';
 import { useAuthStore } from '@stores/authStore';
 import environment from '../../environment';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader';
+import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader';
 
 const AssetDetailScreen: React.FC = () => {
     const { id } = useParams<{ id: string }>();
@@ -54,10 +59,18 @@ const AssetDetailScreen: React.FC = () => {
     const isMarketplaceContext = location.pathname.includes('/store/');
 
     // preview state
-    const [showPreview, setShowPreview] = useState(false);
-    const [currentModelUrl, setCurrentModelUrl] = useState<string | null>(null);
+
+    const [showPreview, setShowPreview] = useState(true); // Changed to true
+
     const [isLoadingPreview, setIsLoadingPreview] = useState(false);
     const [previewError, setPreviewError] = useState<string | null>(null);
+    const viewerContainerRef = useRef<HTMLDivElement | null>(null);
+    const sceneRef = useRef<THREE.Scene | null>(null);
+    const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+    const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+    const controlsRef = useRef<OrbitControls | null>(null);
+    const animationFrameRef = useRef<number | null>(null);
+
     const [newComment, setNewComment] = useState('');
     const [isSubmittingComment, setIsSubmittingComment] = useState(false);
     const [editingCommentId, setEditingCommentId] = useState<string | null>(
@@ -93,6 +106,12 @@ const AssetDetailScreen: React.FC = () => {
 
     const fixUrl = (url: string) =>
         url.replace('://localstack:4566', '://127.0.0.1:4566');
+
+    const [currentModelUrl, setCurrentModelUrl] = useState<string | null>(
+        asset.mainModelFile?.downloadUrl
+            ? fixUrl(asset.mainModelFile.downloadUrl)
+            : null
+    );
 
     const allFiles = asset.files ?? [];
     const filesNonNull = allFiles.filter(
@@ -163,39 +182,211 @@ const AssetDetailScreen: React.FC = () => {
         // Navigate to checkout or show purchase modal
     };
 
-    // Listen for editor messages (MODEL_LOADED / MODEL_ERROR)
     useEffect(() => {
-        const onMessage = (event: MessageEvent) => {
-            if (event.origin !== window.location.origin) return;
+        if (asset.mainModelFile?.downloadUrl) {
+            setCurrentModelUrl(fixUrl(asset.mainModelFile.downloadUrl));
+        }
+    }, [asset.mainModelFile?.downloadUrl]);
 
-            const { type, error } = event.data || {};
-            if (type === 'MODEL_LOADED') {
+    useEffect(() => {
+        if (!showPreview || !currentModelUrl || !viewerContainerRef.current)
+            return;
+
+        const container = viewerContainerRef.current;
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+
+        // Scene setup
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x1a1a2e);
+        sceneRef.current = scene;
+
+        // Camera setup
+        const camera = new THREE.PerspectiveCamera(
+            50,
+            width / height,
+            0.1,
+            2000
+        );
+        camera.position.set(0, 0, 5);
+        cameraRef.current = camera;
+
+        // Renderer setup
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(width, height);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        container.appendChild(renderer.domElement);
+        rendererRef.current = renderer;
+
+        // Enhanced Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        const directionalLight1 = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight1.position.set(5, 10, 7);
+        directionalLight1.castShadow = true;
+        scene.add(directionalLight1);
+
+        const directionalLight2 = new THREE.DirectionalLight(0xffffff, 0.4);
+        directionalLight2.position.set(-5, -5, -5);
+        scene.add(directionalLight2);
+
+        const hemisphereLight = new THREE.HemisphereLight(
+            0xffffff,
+            0x444444,
+            0.3
+        );
+        scene.add(hemisphereLight);
+
+        // Controls - Initialize before loading model
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.screenSpacePanning = false;
+        controls.minDistance = 1;
+        controls.maxDistance = 100;
+        controls.maxPolarAngle = Math.PI;
+        controls.target.set(0, 0, 0);
+        controlsRef.current = controls;
+
+        // Load model
+        setIsLoadingPreview(true);
+        setPreviewError(null);
+
+        const urlWithoutQuery = currentModelUrl.split('?')[0];
+        const fileExtension = urlWithoutQuery.split('.').pop()?.toLowerCase();
+        let loader: GLTFLoader | FBXLoader | OBJLoader;
+
+        if (fileExtension === 'gltf' || fileExtension === 'glb') {
+            loader = new GLTFLoader();
+        } else if (fileExtension === 'fbx') {
+            loader = new FBXLoader();
+        } else if (fileExtension === 'obj') {
+            loader = new OBJLoader();
+        } else {
+            setPreviewError(`Unsupported file format: ${fileExtension}`);
+            setIsLoadingPreview(false);
+            return;
+        }
+
+        loader.load(
+            currentModelUrl,
+            (object) => {
+                const model = 'scene' in object ? object.scene : object;
+
+                // Calculate bounding box
+                const box = new THREE.Box3().setFromObject(model);
+                const center = box.getCenter(new THREE.Vector3());
+                const size = box.getSize(new THREE.Vector3());
+
+                // Get the maximum dimension
+                const maxDim = Math.max(size.x, size.y, size.z);
+                const scale = 3 / maxDim; // Scale to fit in view
+
+                // Center the model
+                model.position.x = -center.x * scale;
+                model.position.y = -center.y * scale;
+                model.position.z = -center.z * scale;
+                model.scale.set(scale, scale, scale);
+
+                // Add model to scene
+                scene.add(model);
+
+                // Position camera based on model size
+                const distance = maxDim * 2;
+                camera.position.set(
+                    distance * 0.7,
+                    distance * 0.5,
+                    distance * 0.7
+                );
+                camera.lookAt(0, 0, 0);
+
+                // Update controls
+                controls.target.set(0, 0, 0);
+                controls.update();
+
                 setIsLoadingPreview(false);
-                setPreviewError(null);
-            } else if (type === 'MODEL_ERROR') {
+            },
+            (progress) => {
+                if (progress.lengthComputable) {
+                    const percentComplete =
+                        (progress.loaded / progress.total) * 100;
+                    console.log(
+                        'Loading progress:',
+                        percentComplete.toFixed(2) + '%'
+                    );
+                }
+            },
+            (error) => {
+                console.error('Error loading model:', error);
+                setPreviewError(
+                    'Failed to load 3D model. Please check the file format and try again.'
+                );
                 setIsLoadingPreview(false);
-                setPreviewError(error || 'Failed to load model');
+            }
+        );
+
+        // Animation loop
+        const animate = () => {
+            animationFrameRef.current = requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        };
+        animate();
+
+        // Handle window resize
+        const handleResize = () => {
+            if (!container) return;
+            const newWidth = container.clientWidth;
+            const newHeight = container.clientHeight;
+
+            camera.aspect = newWidth / newHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(newWidth, newHeight);
+        };
+        window.addEventListener('resize', handleResize);
+
+        // Cleanup
+        return () => {
+            window.removeEventListener('resize', handleResize);
+            if (animationFrameRef.current) {
+                cancelAnimationFrame(animationFrameRef.current);
+            }
+            if (controlsRef.current) {
+                controlsRef.current.dispose();
+            }
+            if (rendererRef.current) {
+                rendererRef.current.dispose();
+                if (
+                    container &&
+                    rendererRef.current.domElement.parentNode === container
+                ) {
+                    container.removeChild(rendererRef.current.domElement);
+                }
+            }
+            // Clear scene
+            if (sceneRef.current) {
+                sceneRef.current.traverse((object) => {
+                    if (object instanceof THREE.Mesh) {
+                        object.geometry.dispose();
+                        if (Array.isArray(object.material)) {
+                            object.material.forEach((material) =>
+                                material.dispose()
+                            );
+                        } else {
+                            object.material.dispose();
+                        }
+                    }
+                });
             }
         };
-
-        window.addEventListener('message', onMessage);
-        return () => window.removeEventListener('message', onMessage);
-    }, []);
-
-    useEffect(() => {
-        if (showPreview && currentModelUrl) {
-            setIsLoadingPreview(true);
-            setPreviewError(null);
-        } else {
-            setIsLoadingPreview(false);
-            setPreviewError(null);
-        }
     }, [showPreview, currentModelUrl]);
 
     useEffect(() => {
         if (!id) return;
 
-        const wsUrl = `ws://localhost:8000/ws/comments/${id}/`;
+        const wsUrl = `ws://${window.location.host}/ws/comments/${id}/`;
         const ws = new WebSocket(wsUrl);
 
         ws.onopen = () => {
@@ -347,35 +538,47 @@ const AssetDetailScreen: React.FC = () => {
                 }
             });
         } else if (mutation_type === 'DELETE' && deleted_comment_id) {
-        // **FIXED**: Use the correct record ID format and proper deletion
-        environment.commitUpdate(store => {
-            const commentRecord = store.get(`CommentType:${deleted_comment_id}`);
-            if (commentRecord) {
-                // Mark as deleted and clear content
-                commentRecord.setValue('deleted', 'status');
-                commentRecord.setValue(null, 'content');
-                
-                // **CRITICAL**: Force Relay to notify components of the change
-                commentRecord.invalidateRecord();
-                
-                // Alternatively, you could remove the edge from the connection:
-                // This approach removes the comment entirely from the list
-                const root = store.getRoot();
-                const assetCommentsField = root.getLinkedRecord('assetComments', {
-                    assetId: id,
-                    first: 10
-                });
-                
-                if (assetCommentsField) {
-                    const edges = assetCommentsField.getLinkedRecords('edges') || [];
-                    const filteredEdges = edges.filter(edge => {
-                        const node = edge?.getLinkedRecord('node');
-                        return node?.getValue('commentId') !== deleted_comment_id;
-                    });
-                    assetCommentsField.setLinkedRecords(filteredEdges, 'edges');
+            // **FIXED**: Use the correct record ID format and proper deletion
+            environment.commitUpdate((store) => {
+                const commentRecord = store.get(
+                    `CommentType:${deleted_comment_id}`
+                );
+                if (commentRecord) {
+                    // Mark as deleted and clear content
+                    commentRecord.setValue('deleted', 'status');
+                    commentRecord.setValue(null, 'content');
+
+                    // **CRITICAL**: Force Relay to notify components of the change
+                    commentRecord.invalidateRecord();
+
+                    // Alternatively, you could remove the edge from the connection:
+                    // This approach removes the comment entirely from the list
+                    const root = store.getRoot();
+                    const assetCommentsField = root.getLinkedRecord(
+                        'assetComments',
+                        {
+                            assetId: id,
+                            first: 10,
+                        }
+                    );
+
+                    if (assetCommentsField) {
+                        const edges =
+                            assetCommentsField.getLinkedRecords('edges') || [];
+                        const filteredEdges = edges.filter((edge) => {
+                            const node = edge?.getLinkedRecord('node');
+                            return (
+                                node?.getValue('commentId') !==
+                                deleted_comment_id
+                            );
+                        });
+                        assetCommentsField.setLinkedRecords(
+                            filteredEdges,
+                            'edges'
+                        );
+                    }
                 }
-            }
-        });
+            });
         }
     };
 
@@ -874,94 +1077,164 @@ const AssetDetailScreen: React.FC = () => {
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-600/10 to-purple-600/10"></div>
                 <div className="relative mx-auto max-w-7xl px-6 py-12">
                     <div className="grid items-start gap-12 lg:grid-cols-2">
-                        {/* Preview Image */}
+                        {/* Replace the entire preview image div with this */}
                         <div className="group relative">
                             <div className="aspect-square overflow-hidden rounded-2xl border border-gray-700/50 bg-gradient-to-br from-gray-800 to-gray-900 shadow-2xl">
-                                {showPreview && currentModelUrl ? (
+                                {currentModelUrl &&
+                                asset.mainModelFile?.downloadUrl ? (
                                     <div className="relative h-full w-full">
+                                        {/* Toggle button - Switch between 3D and static preview */}
                                         <button
                                             onClick={(e) => {
                                                 e.stopPropagation();
-                                                setShowPreview(false);
+                                                setShowPreview(!showPreview);
                                             }}
-                                            className="absolute top-2 right-2 z-10 rounded-full bg-black/30 p-1 text-white"
+                                            className="absolute top-4 right-4 z-10 flex items-center gap-2 rounded-lg bg-black/50 px-3 py-2 text-sm text-white backdrop-blur-sm transition-colors hover:bg-black/70"
+                                            title={
+                                                showPreview
+                                                    ? 'Show static preview'
+                                                    : 'Show 3D preview'
+                                            }
                                         >
-                                            ×
-                                        </button>
-                                        {isLoadingPreview && (
-                                            <div className="absolute inset-0 z-20 flex items-center justify-center bg-gray-900/70">
-                                                <div className="text-center text-white">
-                                                    <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2 border-white"></div>
-                                                    <p>Loading 3D Preview…</p>
-                                                    <p className="mt-2 text-sm text-gray-400">
-                                                        Initializing editor…
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        )}
-
-                                        {previewError && (
-                                            <div className="absolute inset-0 z-30 flex items-center justify-center bg-gray-900/80">
-                                                <div className="max-w-md p-6 text-center text-white">
-                                                    <div className="mb-4 text-6xl text-red-400">
-                                                        ⚠
-                                                    </div>
-                                                    <h2 className="mb-2 text-xl font-bold">
-                                                        Preview Failed
-                                                    </h2>
-                                                    <p className="mb-4 text-gray-300">
-                                                        {previewError}
-                                                    </p>
-                                                    <div className="flex justify-center gap-3">
-                                                        <button
-                                                            onClick={() => {
-                                                                setPreviewError(
-                                                                    null
-                                                                );
-                                                                setIsLoadingPreview(
-                                                                    true
-                                                                );
-                                                                if (
-                                                                    iframeRef.current
-                                                                ) {
-                                                                    iframeRef.current.src =
-                                                                        buildEditorPreviewSrc(
-                                                                            currentModelUrl!
-                                                                        );
-                                                                }
-                                                            }}
-                                                            className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
-                                                        >
-                                                            Retry
-                                                        </button>
-                                                        <button
-                                                            onClick={() => {
-                                                                setShowPreview(
-                                                                    false
-                                                                );
-                                                                setCurrentModelUrl(
-                                                                    null
-                                                                );
-                                                            }}
-                                                            className="rounded bg-gray-700 px-4 py-2 text-white hover:bg-gray-600"
-                                                        >
-                                                            Close
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )}
-                                        <iframe
-                                            ref={iframeRef}
-                                            src={buildEditorPreviewSrc(
-                                                currentModelUrl
+                                            {showPreview ? (
+                                                <>
+                                                    <svg
+                                                        className="h-4 w-4"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        viewBox="0 0 24 24"
+                                                    >
+                                                        <path
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                            strokeWidth={2}
+                                                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                                        />
+                                                    </svg>
+                                                    Image
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <svg
+                                                        className="h-4 w-4"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        viewBox="0 0 24 24"
+                                                    >
+                                                        <path
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                            strokeWidth={2}
+                                                            d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"
+                                                        />
+                                                        <path
+                                                            strokeLinecap="round"
+                                                            strokeLinejoin="round"
+                                                            strokeWidth={2}
+                                                            d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                                                        />
+                                                    </svg>
+                                                    3D View
+                                                </>
                                             )}
-                                            className="h-full w-full border-none"
-                                            title="3D Model Preview"
-                                            allow="autoplay; fullscreen"
-                                        />
+                                        </button>
+
+                                        {showPreview ? (
+                                            <>
+                                                {/* Loading overlay */}
+                                                {isLoadingPreview && (
+                                                    <div className="absolute inset-0 z-20 flex items-center justify-center bg-gray-900/70">
+                                                        <div className="text-center text-white">
+                                                            <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-blue-500 border-t-transparent"></div>
+                                                            <p>
+                                                                Loading 3D
+                                                                Model...
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* Error overlay */}
+                                                {previewError && (
+                                                    <div className="absolute inset-0 z-30 flex items-center justify-center bg-gray-900/80">
+                                                        <div className="max-w-md p-6 text-center text-white">
+                                                            <div className="mb-4 text-6xl text-red-400">
+                                                                ⚠
+                                                            </div>
+                                                            <h2 className="mb-2 text-xl font-bold">
+                                                                Preview Failed
+                                                            </h2>
+                                                            <p className="mb-4 text-gray-300">
+                                                                {previewError}
+                                                            </p>
+                                                            <button
+                                                                onClick={() => {
+                                                                    setShowPreview(
+                                                                        false
+                                                                    );
+                                                                }}
+                                                                className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+                                                            >
+                                                                Show Image
+                                                                Instead
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                )}
+
+                                                {/* 3D Viewer Container */}
+                                                <div
+                                                    ref={viewerContainerRef}
+                                                    className="h-full w-full"
+                                                />
+
+                                                {/* Controls hint */}
+                                                {!isLoadingPreview &&
+                                                    !previewError && (
+                                                        <div className="absolute bottom-4 left-4 rounded-lg bg-black/50 px-3 py-2 text-xs text-white backdrop-blur-sm">
+                                                            🖱️ Left click:
+                                                            Rotate • Right
+                                                            click: Pan • Scroll:
+                                                            Zoom
+                                                        </div>
+                                                    )}
+                                            </>
+                                        ) : // Static preview image fallback
+                                        previewUrl ? (
+                                            <img
+                                                src={previewUrl}
+                                                alt="Asset Preview"
+                                                className="h-full w-full object-cover"
+                                            />
+                                        ) : (
+                                            <div className="flex h-full w-full items-center justify-center">
+                                                <div className="text-center">
+                                                    <div className="mx-auto mb-4 flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-r from-gray-700 to-gray-600">
+                                                        <svg
+                                                            className="h-12 w-12 text-gray-400"
+                                                            fill="none"
+                                                            stroke="currentColor"
+                                                            viewBox="0 0 24 24"
+                                                        >
+                                                            <path
+                                                                strokeLinecap="round"
+                                                                strokeLinejoin="round"
+                                                                strokeWidth={
+                                                                    1.5
+                                                                }
+                                                                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+                                                            />
+                                                        </svg>
+                                                    </div>
+                                                    <p className="text-lg text-gray-400">
+                                                        No Preview Available
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
                                 ) : previewUrl ? (
+                                    // Fallback to static image if no 3D model
                                     <img
                                         src={previewUrl}
                                         alt="Asset Preview"
@@ -992,40 +1265,18 @@ const AssetDetailScreen: React.FC = () => {
                                     </div>
                                 )}
                             </div>
-                            {!showPreview &&
-                                asset.mainModelFile?.downloadUrl && (
-                                    <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                                        <button
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                const url = fixUrl(
-                                                    asset.mainModelFile
-                                                        ?.downloadUrl!
-                                                );
-                                                setCurrentModelUrl(url);
-                                                setShowPreview(true);
-                                            }}
-                                            className="rounded-full bg-white/20 px-4 py-2 text-sm text-white backdrop-blur-sm transition-colors hover:bg-white/30"
-                                        >
-                                            Preview 3D
-                                        </button>
-                                    </div>
-                                )}
-                            {/* Floating badges */}
-                            {!showPreview && (
-                                <div className="absolute top-4 left-4 flex gap-2">
-                                    <span
-                                        className={`rounded-full border px-3 py-1 text-sm font-medium backdrop-blur-sm ${getStatusBadge(asset.status ?? '')}`}
-                                    >
-                                        {asset.status
-                                            ? asset.status
-                                                  .charAt(0)
-                                                  .toUpperCase() +
-                                              asset.status.slice(1)
-                                            : 'Unknown'}
-                                    </span>
-                                </div>
-                            )}
+
+                            {/* Status badge */}
+                            <div className="absolute top-4 left-4 flex gap-2">
+                                <span
+                                    className={`rounded-full border px-3 py-1 text-sm font-medium backdrop-blur-sm ${getStatusBadge(asset.status ?? '')}`}
+                                >
+                                    {asset.status
+                                        ? asset.status.charAt(0).toUpperCase() +
+                                          asset.status.slice(1)
+                                        : 'Unknown'}
+                                </span>
+                            </div>
                         </div>
 
                         {/* Asset Info */}

@@ -1,18 +1,24 @@
 # backend/upload/upload/asgi.py
+
 import os
 from django.core.asgi import get_asgi_application
 from channels.routing import ProtocolTypeRouter, URLRouter
 from channels.auth import AuthMiddlewareStack
-from django.urls import path
-from upload.consumers import CommentConsumer
+# from channels.security.websocket import AllowedHostsOriginValidator
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'upload.settings')
+env = os.getenv("DJANGO_ENV", "local")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", f"upload.settings.{env}")
+
+django_asgi_app = get_asgi_application()
+
+from upload.routing import websocket_urlpatterns
 
 application = ProtocolTypeRouter({
-    "http": get_asgi_application(),
-    "websocket": AuthMiddlewareStack(
-        URLRouter([
-            path("ws/comments/<str:asset_id>/", CommentConsumer.as_asgi()),
-        ])
-    ),
+    "http": django_asgi_app,
+    # "websocket": AllowedHostsOriginValidator(
+    #     AuthMiddlewareStack(
+    #         URLRouter(websocket_urlpatterns)
+    #     )
+    # ),
+    "websocket": AuthMiddlewareStack(URLRouter(websocket_urlpatterns)),
 })

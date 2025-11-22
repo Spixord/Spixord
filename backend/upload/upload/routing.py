@@ -1,9 +1,8 @@
-# # backend/upload/upload/routing.py
+# backend/upload/upload/routing.py
 
-# from django.urls import path
-# from strawberry.channels import GraphQLWebsocketConsumer
-# from upload.schema import schema
+from django.urls import re_path
+from . import consumers
 
-# websocket_urlpatterns = [
-#     path("ws/graphql/", GraphQLWebsocketConsumer.as_asgi(schema=schema)),
-# ]
+websocket_urlpatterns = [
+    re_path(r'ws/comments/(?P<asset_id>[^/]+)/$', consumers.CommentConsumer.as_asgi()),
+]

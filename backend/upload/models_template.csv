@@ -1,101 +1,101 @@
 email,title,description,format,asset_type,poly_count,resolution,category,tags,files,preview_file
 oscar.adams1@example.com,Basefield HDRI 1,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 oscar.adams1@example.com,Stone Texture 2,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
-oscar.adams1@example.com,Cube Primitive 3,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+oscar.adams1@example.com,Cube Primitive 3,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/arctic_cliffs.jpg
 oscar.adams1@example.com,M4A1 Rigged 4,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 alice.adams2@example.com,Basefield HDRI 5,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 alice.adams2@example.com,Foam Texture 6,High-resolution foam texture.,tiff,texture,0,4096x4096,Material,texture;foam,models/acoustic_foam.tiff,models/acoustic_foam.jpg
-alice.adams2@example.com,Cube Primitive 7,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+alice.adams2@example.com,Cube Primitive 7,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/assault_rifle.jpg
 alice.adams2@example.com,M4A1 Rigged 8,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 bob.brown3@example.com,Basefield HDRI 9,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 bob.brown3@example.com,Rope Texture 10,High-resolution rope texture.,tiff,texture,0,4096x4096,Material,texture;rope,models/mooring_rope.tiff,models/mooring_rope.jpg
-bob.brown3@example.com,Cube Primitive 11,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+bob.brown3@example.com,Cube Primitive 11,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/astronaut_suit.jpg
 bob.brown3@example.com,M4A1 Rigged 12,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 george.allen4@example.com,Basefield HDRI 13,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 george.allen4@example.com,Solar cells Texture 14,High-resolution solar cells texture.,tiff,texture,0,4096x4096,Material,texture;solar;cells,models/solar_cells.tiff,models/solar_cells.jpg
-george.allen4@example.com,Cube Primitive 15,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+george.allen4@example.com,Cube Primitive 15,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/ATM.jpg
 george.allen4@example.com,M4A1 Rigged 16,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 laura.clark5@example.com,Basefield HDRI 17,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 laura.clark5@example.com,Space blanket Texture 18,High-resolution space blanket texture.,tiff,texture,0,4096x4096,Material,texture;space;blanket,models/space_blanket.tiff,models/space_blanket.jpg
-laura.clark5@example.com,Cube Primitive 19,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+laura.clark5@example.com,Cube Primitive 19,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/bakery_food.jpg
 laura.clark5@example.com,M4A1 Rigged 20,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 oscar.adams1@example.com,Basefield HDRI 21,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 oscar.adams1@example.com,Stone Wall Texture 22,High-resolution stone wall texture.,tiff,texture,0,4096x4096,Material,texture;stone;wall,models/stone_wall.tiff,models/stone_wall.jpg
-oscar.adams1@example.com,Cube Primitive 23,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+oscar.adams1@example.com,Cube Primitive 23,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/carousel.jpg
 oscar.adams1@example.com,M4A1 Rigged 24,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 alice.adams2@example.com,Basefield HDRI 25,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 alice.adams2@example.com,Stone Texture 26,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
-alice.adams2@example.com,Cube Primitive 27,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+alice.adams2@example.com,Cube Primitive 27,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/classroom.jpg
 alice.adams2@example.com,M4A1 Rigged 28,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 bob.brown3@example.com,Basefield HDRI 29,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 bob.brown3@example.com,Foam Texture 30,High-resolution foam texture.,tiff,texture,0,4096x4096,Material,texture;foam,models/acoustic_foam.tiff,models/acoustic_foam.jpg
-bob.brown3@example.com,Cube Primitive 31,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+bob.brown3@example.com,Cube Primitive 31,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/furniture.jpg
 bob.brown3@example.com,M4A1 Rigged 32,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 george.allen4@example.com,Basefield HDRI 33,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 george.allen4@example.com,Rope Texture 34,High-resolution rope texture.,tiff,texture,0,4096x4096,Material,texture;rope,models/mooring_rope.tiff,models/mooring_rope.jpg
-george.allen4@example.com,Cube Primitive 35,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+george.allen4@example.com,Cube Primitive 35,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/flowers.jpg
 george.allen4@example.com,M4A1 Rigged 36,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 laura.clark5@example.com,Basefield HDRI 37,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 laura.clark5@example.com,Solar cells Texture 38,High-resolution solar cells texture.,tiff,texture,0,4096x4096,Material,texture;solar;cells,models/solar_cells.tiff,models/solar_cells.jpg
-laura.clark5@example.com,Cube Primitive 39,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+laura.clark5@example.com,Cube Primitive 39,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/furniture.jpg
 laura.clark5@example.com,M4A1 Rigged 40,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 oscar.adams1@example.com,Basefield HDRI 41,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 oscar.adams1@example.com,Space blanket Texture 42,High-resolution space blanket texture.,tiff,texture,0,4096x4096,Material,texture;space;blanket,models/space_blanket.tiff,models/space_blanket.jpg
-oscar.adams1@example.com,Cube Primitive 43,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+oscar.adams1@example.com,Cube Primitive 43,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/gas_station.jpg
 oscar.adams1@example.com,M4A1 Rigged 44,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 alice.adams2@example.com,Basefield HDRI 45,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 alice.adams2@example.com,Stone Wall Texture 46,High-resolution stone wall texture.,tiff,texture,0,4096x4096,Material,texture;stone;wall,models/stone_wall.tiff,models/stone_wall.jpg
-alice.adams2@example.com,Cube Primitive 47,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+alice.adams2@example.com,Cube Primitive 47,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/grocery.jpg
 alice.adams2@example.com,M4A1 Rigged 48,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 bob.brown3@example.com,Basefield HDRI 49,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 bob.brown3@example.com,Stone Texture 50,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
-bob.brown3@example.com,Cube Primitive 51,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+bob.brown3@example.com,Cube Primitive 51,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/Irish_Pub.jpg
 bob.brown3@example.com,M4A1 Rigged 52,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 george.allen4@example.com,Basefield HDRI 53,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 george.allen4@example.com,Foam Texture 54,High-resolution foam texture.,tiff,texture,0,4096x4096,Material,texture;foam,models/acoustic_foam.tiff,models/acoustic_foam.jpg
-george.allen4@example.com,Cube Primitive 55,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+george.allen4@example.com,Cube Primitive 55,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/laboratory.jpg
 george.allen4@example.com,M4A1 Rigged 56,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 laura.clark5@example.com,Basefield HDRI 57,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 laura.clark5@example.com,Rope Texture 58,High-resolution rope texture.,tiff,texture,0,4096x4096,Material,texture;rope,models/mooring_rope.tiff,models/mooring_rope.jpg
-laura.clark5@example.com,Cube Primitive 59,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+laura.clark5@example.com,Cube Primitive 59,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/M249.jpg
 laura.clark5@example.com,M4A1 Rigged 60,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 oscar.adams1@example.com,Basefield HDRI 61,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 oscar.adams1@example.com,Solar cells Texture 62,High-resolution solar cells texture.,tiff,texture,0,4096x4096,Material,texture;solar;cells,models/solar_cells.tiff,models/solar_cells.jpg
-oscar.adams1@example.com,Cube Primitive 63,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+oscar.adams1@example.com,Cube Primitive 63,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/military_vehicle.jpg
 oscar.adams1@example.com,M4A1 Rigged 64,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 alice.adams2@example.com,Basefield HDRI 65,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 alice.adams2@example.com,Space blanket Texture 66,High-resolution space blanket texture.,tiff,texture,0,4096x4096,Material,texture;space;blanket,models/space_blanket.tiff,models/space_blanket.jpg
-alice.adams2@example.com,Cube Primitive 67,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+alice.adams2@example.com,Cube Primitive 67,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/npc.jpg
 alice.adams2@example.com,M4A1 Rigged 68,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 bob.brown3@example.com,Basefield HDRI 69,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 bob.brown3@example.com,Stone Wall Texture 70,High-resolution stone wall texture.,tiff,texture,0,4096x4096,Material,texture;stone;wall,models/stone_wall.tiff,models/stone_wall.jpg
-bob.brown3@example.com,Cube Primitive 71,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+bob.brown3@example.com,Cube Primitive 71,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/old_devices.jpg
 bob.brown3@example.com,M4A1 Rigged 72,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 george.allen4@example.com,Basefield HDRI 73,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 george.allen4@example.com,Stone Texture 74,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
-george.allen4@example.com,Cube Primitive 75,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+george.allen4@example.com,Cube Primitive 75,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/rocky_desert.jpg
 george.allen4@example.com,M4A1 Rigged 76,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 laura.clark5@example.com,Basefield HDRI 77,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 laura.clark5@example.com,Foam Texture 78,High-resolution foam texture.,tiff,texture,0,4096x4096,Material,texture;foam,models/acoustic_foam.tiff,models/acoustic_foam.jpg
-laura.clark5@example.com,Cube Primitive 79,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+laura.clark5@example.com,Cube Primitive 79,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/sci-fi_furniture.jpg
 laura.clark5@example.com,M4A1 Rigged 80,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 oscar.adams1@example.com,Basefield HDRI 81,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 oscar.adams1@example.com,Rope Texture 82,High-resolution rope texture.,tiff,texture,0,4096x4096,Material,texture;rope,models/mooring_rope.tiff,models/mooring_rope.jpg
-oscar.adams1@example.com,Cube Primitive 83,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+oscar.adams1@example.com,Cube Primitive 83,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/Skeleton.jpg
 oscar.adams1@example.com,M4A1 Rigged 84,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 alice.adams2@example.com,Basefield HDRI 85,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 alice.adams2@example.com,Solar cells Texture 86,High-resolution solar cells texture.,tiff,texture,0,4096x4096,Material,texture;solar;cells,models/solar_cells.tiff,models/solar_cells.jpg
-alice.adams2@example.com,Cube Primitive 87,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+alice.adams2@example.com,Cube Primitive 87,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/spruces.jpg
 alice.adams2@example.com,M4A1 Rigged 88,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 bob.brown3@example.com,Basefield HDRI 89,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 bob.brown3@example.com,Space blanket Texture 90,High-resolution space blanket texture.,tiff,texture,0,4096x4096,Material,texture;space;blanket,models/space_blanket.tiff,models/space_blanket.jpg
-bob.brown3@example.com,Cube Primitive 91,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+bob.brown3@example.com,Cube Primitive 91,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/steam_train.jpg
 bob.brown3@example.com,M4A1 Rigged 92,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 george.allen4@example.com,Basefield HDRI 93,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 george.allen4@example.com,Stone Wall Texture 94,High-resolution stone wall texture.,tiff,texture,0,4096x4096,Material,texture;stone;wall,models/stone_wall.tiff,models/stone_wall.jpg
-george.allen4@example.com,Cube Primitive 95,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+george.allen4@example.com,Cube Primitive 95,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/winter_env.jpg
 george.allen4@example.com,M4A1 Rigged 96,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
 laura.clark5@example.com,Basefield HDRI 97,HDRI environment map basefield.,exr,hdri,,8192x4096,Environment,hdri;environment,models/basefield_hdri.exr,models/HDRI_preview.jpg
 laura.clark5@example.com,Stone Texture 98,High-resolution stone texture.,tiff,texture,0,4096x4096,Material,texture;stone,models/stone_texture.tiff,models/Texture_preview.jpg
-laura.clark5@example.com,Cube Primitive 99,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/Cube_preview.jpg
+laura.clark5@example.com,Cube Primitive 99,Primitive cube model.,obj,model,12,,Primitive,cube;primitive;3d,models/cube_3d.obj,models/3D_preview/womens_clothing.jpg
 laura.clark5@example.com,M4A1 Rigged 100,Rigged M4A1 weapon model.,fbx,rig,15000,,Weapon,m4a1;weapon;rig,models/M4A1_rig.fbx,models/Rig_preview.jpg
