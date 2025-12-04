@@ -392,22 +392,23 @@ class WorkingSnapshotView(APIView):
         except SceneHead.DoesNotExist:
             return Response({"detail": "scene_not_found"}, status=404)
 
-        draft = (
-            WorkingSnapshot.objects.filter(scene=scene).order_by("-created_at").first()
-        )
+        drafts = WorkingSnapshot.objects.filter(scene=scene).order_by("-created_at")
 
-        if not draft:
-            return Response(None)
+        if not drafts.exists():
+            return Response([])
 
-        return Response(
+        result = [
             {
-                "id": str(draft.id),
-                "content_id": draft.content_id,
-                "size_bytes": draft.size_bytes,
-                "stored_as": "blob" if draft.data_blob else "json",
-                "created_at": draft.created_at.isoformat(),
+                "id": str(d.id),
+                "content_id": d.content_id,
+                "size_bytes": d.size_bytes,
+                "stored_as": "blob" if d.data_blob else "json",
+                "created_at": d.created_at.isoformat(),
             }
-        )
+            for d in drafts
+        ]
+
+        return Response(result)
 
     @transaction.atomic
     def post(self, request, scene_id):

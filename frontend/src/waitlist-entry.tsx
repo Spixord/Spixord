@@ -4,9 +4,8 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { RelayEnvironmentProvider } from 'react-relay/hooks';
 import RelayEnvironment from './environment';
 import { SnackbarProvider } from 'notistack';
-import { WaitList } from '@pages/WaitList';
 import './index.css';
-import {WaitListDemo} from "@pages/WaitListDemo";
+import { WaitListDemo } from '@pages/WaitListDemo';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Root container not found');

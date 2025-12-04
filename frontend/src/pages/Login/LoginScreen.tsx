@@ -130,7 +130,7 @@ const LoginScreen: React.FC = () => {
     };
 
     return (
-        <div className="m-auto grid h-screen grid-cols-2 max-md:grid-cols-1 dark:bg-neutral-900">
+        <div className="m-auto grid h-full grid-cols-2 max-md:grid-cols-1 dark:bg-neutral-900">
             <div className="tile h-full">
                 <BackButton
                     onClick={() => navigate(-1)}
@@ -138,7 +138,7 @@ const LoginScreen: React.FC = () => {
                     classname="fill-neutral-900 transition-colors duration-200 hover:fill-neutral-700 dark:fill-neutral-50 dark:hover:fill-neutral-300"
                 />
                 <form
-                    className="flex h-full flex-col items-center justify-center"
+                    className="flex h-screen flex-col items-center justify-center"
                     onSubmit={handleSubmit}
                 >
                     <Logo width={'48px'} classname="mb-4" />
