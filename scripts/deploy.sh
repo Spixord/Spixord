@@ -160,7 +160,7 @@ else
 fi
 
 # ============================================================================
-# STEP 4: ECR Authentication
+# STEP 4: ECR Authentication (robust)
 # ============================================================================
 log ""
 log "--- STEP 4: ECR Authentication ---"
@@ -169,11 +169,36 @@ log "Authenticating with ECR registry"
 registry=$(echo "${ECR_REGISTRY}" | cut -d'/' -f1)
 log "Registry: $registry"
 
-if ! aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "$registry" 2>&1 | grep -i "login succeeded"; then
-  log "✗ FAILED: ECR login failed"
-  exit 1
-fi
-log "✓ ECR login successful"
+# Retry loop
+max_attempts=3
+attempt=1
+while [ $attempt -le $max_attempts ]; do
+  log "Attempt $attempt/$max_attempts: getting ECR login password and logging in..."
+  login_output=$(aws ecr get-login-password --region "${AWS_REGION}" 2>&1 | docker login --username AWS --password-stdin "$registry" 2>&1) || login_err=$?
+  rc=$?
+  # If docker login succeeded (exit code 0) we break.
+  if [ $rc -eq 0 ]; then
+    log "✓ ECR login successful"
+    # optional: log the first line of docker output
+    log "docker login output: $(echo "$login_output" | head -n1)"
+    break
+  fi
+
+  # On failure, log what happened
+  log "✗ ECR login failed (attempt $attempt). Output:"
+  echo "$login_output" | sed -n '1,40p' | sed 's/^/    /'
+  # last attempt -> bail out
+  if [ $attempt -eq $max_attempts ]; then
+    log "✗ FAILED: ECR login failed after $max_attempts attempts"
+    exit 1
+  fi
+  # backoff
+  sleep_time=$((attempt * 5))
+  log "Retrying in ${sleep_time}s..."
+  sleep $sleep_time
+  attempt=$((attempt + 1))
+done
+
 
 # ============================================================================
 # STEP 5: Stop existing containers
