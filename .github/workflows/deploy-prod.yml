@@ -101,6 +101,24 @@ jobs:
           EOF
           npm ci
           npm run build
+      - name: Inspect built assets
+        run: |
+          echo "Listing assets:"
+          ls -lh frontend/dist-waitlist/assets || true
+          echo "File types and sizes:"
+          file frontend/dist-waitlist/assets/* || true
+          echo "Show start of mp4s (may reveal git-lfs pointers):"
+          for f in frontend/dist-waitlist/assets/*.mp4; do
+            echo "=== $f ==="
+            head -n 5 "$f" || true
+            echo
+          done
+          # Fail if any mp4 is suspiciously small
+          if find frontend/dist-waitlist/assets -type f -name '*.mp4' -size -1M | grep -q .; then
+            echo "ERROR: Found MP4(s) < 1MB in build artifacts. Aborting."
+            exit 1
+          fi
+
 
       - name: Upload frontend to S3
         env:
