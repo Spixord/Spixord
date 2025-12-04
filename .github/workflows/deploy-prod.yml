@@ -80,6 +80,9 @@ jobs:
     needs: build-and-push
     steps:
       - uses: actions/checkout@v4
+        with:
+          lfs: true
+          fetch-depth: 0
 
       - name: Configure AWS credentials (Assume Role via OIDC)
         uses: aws-actions/configure-aws-credentials@v4
@@ -101,6 +104,7 @@ jobs:
           EOF
           npm ci
           npm run build
+
       - name: Inspect built assets
         run: |
           echo "Listing assets:"
