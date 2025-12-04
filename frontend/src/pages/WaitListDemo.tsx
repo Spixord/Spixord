@@ -1,50 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import Logo from '@assets/svg/logo';
-import carDemo from '@assets/video/cardemo.MP4';
-import roomDemo from '@assets/video/roomdemo.MP4';
 
 const DemoHeroSection = () => {
     const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
-    const [isDragging, setIsDragging] = useState(false);
-    const videoRef = useRef<HTMLVideoElement>(null);
-    const dragStartX = useRef(0);
-    const dragThreshold = 50;
 
-    const videos = [carDemo, roomDemo];
+    const videos = ['Oa7BBA-5gkg', 'BNeEPNTFoP4'];
 
     const animationRef = useRef<gsap.core.Tween | null>(null);
-
-    const handleVideoEnd = () => {
-        setCurrentVideoIndex((prev) => (prev + 1) % videos.length);
-    };
-
-    const handleDragStart = (e: React.MouseEvent | React.TouchEvent) => {
-        setIsDragging(true);
-        dragStartX.current = 'touches' in e ? e.touches[0].clientX : e.clientX;
-    };
-
-    const handleDragEnd = (e: React.MouseEvent | React.TouchEvent) => {
-        if (!isDragging) return;
-
-        const endX =
-            'changedTouches' in e ? e.changedTouches[0].clientX : e.clientX;
-        const diff = dragStartX.current - endX;
-
-        if (Math.abs(diff) > dragThreshold) {
-            if (diff > 0) {
-                // Dragged left - next video
-                setCurrentVideoIndex((prev) => (prev + 1) % videos.length);
-            } else {
-                // Dragged right - previous video
-                setCurrentVideoIndex(
-                    (prev) => (prev - 1 + videos.length) % videos.length
-                );
-            }
-        }
-
-        setIsDragging(false);
-    };
 
     useEffect(() => {
         if (animationRef.current) animationRef.current.kill();
@@ -74,7 +37,7 @@ const DemoHeroSection = () => {
                 <span className="fixed top-5 left-5">
                     <Logo width={'20px'} classname="w-32 sm:w-56" />
                 </span>
-                <div className="fixed right-5 bottom-5 flex items-center space-x-4">
+                <div className="fixed top-5 right-5 flex items-center space-x-4">
                     <span>
                         <a href="https://www.instagram.com/spixordofficial/">
                             <svg
@@ -122,25 +85,15 @@ const DemoHeroSection = () => {
                 {/* Hero text */}
                 <div className="relative flex w-full flex-col items-center justify-center px-2 text-center">
                     <div className="flex h-full w-full max-w-3xl flex-col items-center justify-center gap-y-3 sm:gap-y-4 lg:gap-y-6">
-                        <div className="mt-20 rounded-xl ring-4 ring-purple-800">
-                            <video
-                                ref={videoRef}
-                                className="h-[360px] w-full cursor-grab rounded-xl object-cover active:cursor-grabbing max-md:h-[250px]"
-                                autoPlay
-                                muted
-                                playsInline
-                                onEnded={handleVideoEnd}
-                                onMouseDown={handleDragStart}
-                                onMouseUp={handleDragEnd}
-                                onTouchStart={handleDragStart}
-                                onTouchEnd={handleDragEnd}
-                                key={currentVideoIndex}
-                            >
-                                <source
-                                    src={videos[currentVideoIndex]}
-                                    type="video/mp4"
-                                />
-                            </video>
+                        <div className="h-[360px] w-full rounded-xl ring-4 ring-purple-800 max-md:h-[250px]">
+                            <iframe
+                                className="h-full w-full rounded-xl"
+                                src={`https://www.youtube.com/embed/${videos[currentVideoIndex]}?autoplay=1&mute=1&loop=1`}
+                                title="Demo Video"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                allowFullScreen
+                                referrerPolicy="strict-origin-when-cross-origin"
+                            />
                         </div>
                         <div className="mt-3 flex gap-2">
                             {videos.map((_, index) => (
