@@ -203,7 +203,7 @@ def main():
         "JWT_PRIVATE_KEY_PATH": "keys/private.pem",
         "JWT_KID": rsa_info["kid"],
         "JWT_ISSUER": jwt_issuer,
-        "JWT_ACCESS_TOKEN_EXPIRES_SECONDS": "900",
+        "JWT_ACCESS_TOKEN_EXPIRES_SECONDS": "86400",
         "JWT_REFRESH_TOKEN_EXPIRES_SECONDS": "1209600",
         "AUTH_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
         "EMAIL_HOST_USER": email_user,
