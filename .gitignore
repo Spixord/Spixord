@@ -36,6 +36,7 @@ yarn-error.log*
 /backend/**/*.fsp
 /gateway/**/*.fgp
 /backend/auth/auth/__pycache__/
+/backend/auth/.well-known
 /backend/auth/accounts/__pycache__/
 /backend/local_settings.py
 /backend/db.sqlite3
