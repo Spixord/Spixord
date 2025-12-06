@@ -10,6 +10,7 @@
 schema.graphql
 user_ids_mapping.json
 models.csv
+celerybeat-schedule
 
 # testing
 /coverage
