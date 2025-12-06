@@ -35,7 +35,7 @@ export const TexturesPage: React.FC<TexturesPageProps> = ({ assetType }) => {
 
     return (
         <>
-            <div className="w-full sm:px-14 px-8 mt-8 flex justify-between items-center">
+            <div className="w-full px-8 mt-8 flex justify-between items-center">
                 <Heading
                     classname={'text-xl dark:text-neutral-300'}
                     text={`Results (${assets.length})`}
@@ -56,7 +56,7 @@ export const TexturesPage: React.FC<TexturesPageProps> = ({ assetType }) => {
                 </div>
             </div>
 
-            <div className="w-full px-8 sm:px-14 mt-8">
+            <div className="w-full px-8 mt-8">
                 {assets.length > 0 ? (
                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {assets.map((asset) => {
@@ -67,7 +67,7 @@ export const TexturesPage: React.FC<TexturesPageProps> = ({ assetType }) => {
                                                                 asset={{
                                                                     ...asset,
                                                                     tags: asset.tags
-                                                                        ? asset.tags.filter((tag): tag is string | null => tag !== undefined)
+                                                                        ? asset.tags.filter((tag) => tag !== undefined)
                                                                         : asset.tags
                                                                 }}
                                                                 fixUrl={fixUrl}

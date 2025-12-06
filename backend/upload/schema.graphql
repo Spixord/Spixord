@@ -66,6 +66,29 @@ type AssetType {
   licenseDetails: LicenseDetailsType
 }
 
+type CommentConnection {
+  edges: [CommentEdge]!
+  pageInfo: PageInfoType!
+}
+
+type CommentEdge {
+  node: CommentType!
+  cursor: String!
+}
+
+type CommentType {
+  commentId: String!
+  assetId: String!
+  userId: String
+  authorDisplayName: String
+  content: String
+  createdAt: String
+  editedAt: String
+  parentId: String
+  status: String
+  reports: [String]
+}
+
 input CompleteAssetUploadMutationInput {
   assetId: String!
   clientMutationId: String
@@ -73,6 +96,21 @@ input CompleteAssetUploadMutationInput {
 
 type CompleteAssetUploadMutationPayload {
   asset: AssetType
+  success: Boolean
+  error: String
+  clientMutationId: String
+}
+
+input CreateCommentMutationInput {
+  assetId: String!
+  content: String!
+  authorDisplayName: String!
+  parentId: String
+  clientMutationId: String
+}
+
+type CreateCommentMutationPayload {
+  comment: CommentType
   success: Boolean
   error: String
   clientMutationId: String
@@ -97,6 +135,18 @@ input DeleteAssetMutationInput {
 
 type DeleteAssetMutationPayload {
   success: Boolean
+  error: String
+  clientMutationId: String
+}
+
+input DeleteCommentMutationInput {
+  commentId: String!
+  clientMutationId: String
+}
+
+type DeleteCommentMutationPayload {
+  success: Boolean
+  deletedCommentId: String
   error: String
   clientMutationId: String
 }
@@ -208,6 +258,15 @@ type Mutation {
   deleteAsset(input: DeleteAssetMutationInput!): DeleteAssetMutationPayload
   analyzeAsset(input: AnalyzeAssetMutationInput!): AnalyzeAssetMutationPayload
   recordAssetEvent(input: RecordAssetEventMutationInput!): RecordAssetEventMutationPayload
+  createComment(input: CreateCommentMutationInput!): CreateCommentMutationPayload
+  updateComment(input: UpdateCommentMutationInput!): UpdateCommentMutationPayload
+  deleteComment(input: DeleteCommentMutationInput!): DeleteCommentMutationPayload
+  reportComment(input: ReportCommentMutationInput!): ReportCommentMutationPayload
+}
+
+type PageInfoType {
+  hasNextPage: Boolean!
+  endCursor: String
 }
 
 input PublishAssetMutationInput {
@@ -230,6 +289,7 @@ type Query {
   marketplaceAssets: [AssetType]
   assetAnalytics(assetId: String!): AssetAnalyticsType
   assetMetrics(assetId: String!, startDate: String, endDate: String): [AssetMetricsType]
+  assetComments(assetId: String!, first: Int = 10, after: String): CommentConnection
   assetsByType(assetType: String!): [AssetType]
   assetsByLicense(licenseType: String!): [AssetType]
   freeAssets: [AssetType]
@@ -249,6 +309,18 @@ type RecordAssetEventMutationPayload {
   clientMutationId: String
 }
 
+input ReportCommentMutationInput {
+  commentId: String!
+  reason: String
+  clientMutationId: String
+}
+
+type ReportCommentMutationPayload {
+  success: Boolean
+  error: String
+  clientMutationId: String
+}
+
 input SetAssetLicensingMutationInput {
   assetId: String!
   downloadType: DownloadTypeEnum!
@@ -259,6 +331,19 @@ input SetAssetLicensingMutationInput {
 """Set or update licensing information for an asset"""
 type SetAssetLicensingMutationPayload {
   asset: AssetType
+  success: Boolean
+  error: String
+  clientMutationId: String
+}
+
+input UpdateCommentMutationInput {
+  commentId: String!
+  content: String!
+  clientMutationId: String
+}
+
+type UpdateCommentMutationPayload {
+  comment: CommentType
   success: Boolean
   error: String
   clientMutationId: String

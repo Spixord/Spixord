@@ -39,7 +39,7 @@ export type GenerateAssetInput = {
     category?: string;
     tags?: Array<string>;
     files: Array<FileUploadInput>;
-    previewImage: FileUploadInput; 
+    previewImage: FileUploadInput;
 };
 
 export function generateAssetUploadUrls(
@@ -59,11 +59,11 @@ export function generateAssetUploadUrls(
     }));
 
     const preview = {
-    filename: input.previewImage.filename,
-    contentType: input.previewImage.contentType || '',
-    size: input.previewImage.size || 0,
-    isPrimary: true,                    // always primary
-    purpose: input.previewImage.purpose,
+        filename: input.previewImage.filename,
+        contentType: input.previewImage.contentType || '',
+        size: input.previewImage.size || 0,
+        isPrimary: true, // always primary
+        purpose: input.previewImage.purpose,
     };
 
     const variables = {

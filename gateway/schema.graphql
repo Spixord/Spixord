@@ -172,6 +172,29 @@ type AssetType {
   uploadedBy: String
 }
 
+type CommentConnection {
+  edges: [CommentEdge]!
+  pageInfo: PageInfoType!
+}
+
+type CommentEdge {
+  cursor: String!
+  node: CommentType!
+}
+
+type CommentType {
+  assetId: String!
+  authorDisplayName: String
+  commentId: String!
+  content: String
+  createdAt: String
+  editedAt: String
+  parentId: String
+  reports: [String]
+  status: String
+  userId: String
+}
+
 input CompleteAssetUploadMutationInput {
   assetId: String!
   clientMutationId: String
@@ -180,6 +203,21 @@ input CompleteAssetUploadMutationInput {
 type CompleteAssetUploadMutationPayload {
   asset: AssetType
   clientMutationId: String
+  error: String
+  success: Boolean
+}
+
+input CreateCommentMutationInput {
+  assetId: String!
+  authorDisplayName: String!
+  clientMutationId: String
+  content: String!
+  parentId: String
+}
+
+type CreateCommentMutationPayload {
+  clientMutationId: String
+  comment: CommentType
   error: String
   success: Boolean
 }
@@ -230,6 +268,18 @@ input DeleteAssetMutationInput {
 
 type DeleteAssetMutationPayload {
   clientMutationId: String
+  error: String
+  success: Boolean
+}
+
+input DeleteCommentMutationInput {
+  clientMutationId: String
+  commentId: String!
+}
+
+type DeleteCommentMutationPayload {
+  clientMutationId: String
+  deletedCommentId: String
   error: String
   success: Boolean
 }
@@ -374,9 +424,11 @@ enum LicenseTypeEnum {
 type Mutation {
   analyzeAsset(input: AnalyzeAssetMutationInput!): AnalyzeAssetMutationPayload
   completeAssetUpload(input: CompleteAssetUploadMutationInput!): CompleteAssetUploadMutationPayload
+  createComment(input: CreateCommentMutationInput!): CreateCommentMutationPayload
   createUser(input: CreateUserInput!): CreateUserPayload
   deleteAsset(input: DeleteAssetMutationInput!): DeleteAssetMutationPayload
   deleteAssetFile(input: DeleteAssetFileMutationInput!): DeleteAssetFileMutationPayload
+  deleteComment(input: DeleteCommentMutationInput!): DeleteCommentMutationPayload
   deleteRefreshTokenCookie(input: DeleteRefreshTokenCookieInput!): DeleteRefreshTokenCookiePayload
   deleteTokenCookie(input: DeleteJSONWebTokenCookieInput!): DeleteJSONWebTokenCookiePayload
   generateAssetUploadUrls(input: GenerateAssetUploadUrlsMutationInput!): GenerateAssetUploadUrlsMutationPayload
@@ -395,6 +447,7 @@ type Mutation {
   publishAsset(input: PublishAssetMutationInput!): PublishAssetMutationPayload
   recordAssetEvent(input: RecordAssetEventMutationInput!): RecordAssetEventMutationPayload
   refreshToken(input: RefreshInput!): RefreshPayload
+  reportComment(input: ReportCommentMutationInput!): ReportCommentMutationPayload
   requestPasswordReset(input: RequestPasswordResetInput!): RequestPasswordResetPayload
   requestRoleUpgrade(input: RequestRoleUpgradeInput!): RequestRoleUpgradePayload
   resetPassword(input: ResetPasswordInput!): ResetPasswordPayload
@@ -411,6 +464,7 @@ type Mutation {
   """
   submitArtistRoleApplication(input: SubmitArtistRoleApplicationInput!): SubmitArtistRoleApplicationPayload
   tokenAuth(input: ObtainJSONWebTokenInput!): ObtainJSONWebTokenPayload
+  updateComment(input: UpdateCommentMutationInput!): UpdateCommentMutationPayload
   updatePreferences(input: UpdatePreferencesInput!): UpdatePreferencesPayload
   updateUserDetails(input: UpdateUserDetailsInput!): UpdateUserDetailsPayload
   updateUserRoles(input: UpdateUserRolesInput!): UpdateUserRolesPayload
@@ -464,6 +518,11 @@ type PageInfo {
   startCursor: String
 }
 
+type PageInfoType {
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
 input ProcessArtistRoleApplicationInput {
   applicationId: ID!
   clientMutationId: String
@@ -514,6 +573,7 @@ type Query {
   artistApplicationsByStatus(status: String!): [ArtistRoleApplicationNode]
   asset(assetId: String!): AssetType
   assetAnalytics(assetId: String!): AssetAnalyticsType
+  assetComments(after: String, assetId: String!, first: Int = 10): CommentConnection
   assetMetrics(assetId: String!, endDate: String, startDate: String): [AssetMetricsType]
   assetsByLicense(licenseType: String!): [AssetType]
   assetsByType(assetType: String!): [AssetType]
@@ -559,6 +619,18 @@ type RefreshPayload {
   refreshExpiresIn: Int!
   refreshToken: String!
   token: String!
+}
+
+input ReportCommentMutationInput {
+  clientMutationId: String
+  commentId: String!
+  reason: String
+}
+
+type ReportCommentMutationPayload {
+  clientMutationId: String
+  error: String
+  success: Boolean
 }
 
 input RequestPasswordResetInput {
@@ -663,6 +735,19 @@ Submits an artist role application, storing the pre-signed S3 file key in the da
 type SubmitArtistRoleApplicationPayload {
   application: ArtistRoleApplicationNode
   clientMutationId: String
+  error: String
+  success: Boolean
+}
+
+input UpdateCommentMutationInput {
+  clientMutationId: String
+  commentId: String!
+  content: String!
+}
+
+type UpdateCommentMutationPayload {
+  clientMutationId: String
+  comment: CommentType
   error: String
   success: Boolean
 }
