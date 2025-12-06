@@ -4,9 +4,12 @@
 /frontend/node_modules
 /frontend/src/graphql/mutations/__generated__
 /frontend/src/graphql/queries/__generated__
+/frontend/src/graphql/fragments/__generated__
 /.pnp
 .pnp.js
 schema.graphql
+user_ids_mapping.json
+models.csv
 
 # testing
 /coverage

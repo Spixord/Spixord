@@ -18,6 +18,7 @@ import {
     generateAssetUploadUrls,
 } from '@graphql/mutations/UploadAssetMutation';
 import { UserProfilePicture } from '@components/UserProfilePicture';
+import BackButton from '@components/BackButton';
 
 // Visibility Service (unchanged)
 class VisibilityService {
@@ -376,6 +377,11 @@ const Publish = () => {
                     className={`fixed top-0 left-0 flex h-screen flex-col items-center justify-between overflow-hidden border-r border-gray-600 bg-neutral-900 p-3 text-white transition-all duration-300`}
                     style={{ width: visibility.leftSideBar ? 200 : 100 }}
                 >
+                    <BackButton
+                        onClick={() => navigate(-1)}
+                        baseclass="absolute top-0 left-0"
+                        classname="fill-neutral-900 transition-colors duration-200 hover:fill-neutral-700 dark:fill-neutral-50 dark:hover:fill-neutral-300"
+                    />
                     <div className="flex items-center gap-3 p-3">
                         <Logo width="24px" />
                         {visibility.leftSideBar && (
