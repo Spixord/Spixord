@@ -2,8 +2,11 @@
 
 # dependencies
 /frontend/node_modules
+/frontend/src/graphql/mutations/__generated__
+/frontend/src/graphql/queries/__generated__
 /.pnp
 .pnp.js
+schema.graphql
 
 # testing
 /coverage
@@ -28,7 +31,7 @@ yarn-error.log*
 /.idea
 
 ### Backend - applications microservice
-
+*.fsp
 /commands.txt
 /backend/*.log
 /backend/*.pot
