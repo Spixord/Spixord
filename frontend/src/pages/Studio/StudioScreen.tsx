@@ -327,7 +327,7 @@ const StudioScreen: React.FC = () => {
     const assets = data.myAssets || [];
 
     return (
-        <div className="relative min-h-screen w-full overflow-hidden bg-neutral-50 dark:bg-neutral-900">
+        <div className="relative min-h-screen w-full overflow-hidden bg-neutral-50 text-neutral-900 dark:bg-neutral-900">
             <div className="absolute -right-[100px] -bottom-[100px] h-[450px] w-[450px] rounded-full bg-[radial-gradient(circle,_#ffcf5c,_#ff9147,_#d63448,_#8e2ba0,_#3b1672,_#0b1039)] opacity-75"></div>
             <div className="absolute -top-[100px] -left-[100px] h-[450px] w-[450px] overflow-hidden rounded-full bg-[radial-gradient(circle,_#ff007f,_#ff007f,_#ff007f,_#632bff,_#632bff,_#632bff)] opacity-75" />
 
@@ -469,9 +469,12 @@ const StudioScreen: React.FC = () => {
                 >
                     <button
                         onClick={toggleSidebar}
-                        className="rounded-lg border border-neutral-50/50 bg-neutral-50 p-2 dark:bg-neutral-900 dark:text-neutral-50"
+                        className="rounded-lg border border-neutral-900/50 bg-neutral-50 p-2 dark:border-neutral-50/50 dark:bg-neutral-900 dark:text-neutral-50"
                     >
-                        <RightArrow width={'24px'} classname={'fill-white'} />
+                        <RightArrow
+                            width={'24px'}
+                            classname={'dark:fill-neutral-50'}
+                        />
                     </button>
                 </div>
 
@@ -481,24 +484,24 @@ const StudioScreen: React.FC = () => {
                     style={{ marginLeft: visibility.leftSideBar ? 250 : 100 }}
                 >
                     {/* Top Bar */}
-                    <div className="flex w-full items-center justify-between py-3 text-white">
-                        <div className="text-2xl font-bold">
+                    <div className="flex w-full items-center justify-between py-3">
+                        <span className="text-2xl font-bold dark:text-neutral-50">
                             Studio Dashboard
-                        </div>
+                        </span>
                         <div className="flex items-center gap-4">
-                            <div className="flex max-w-full gap-x-2 rounded-xl border border-neutral-50/50 p-3">
+                            <div className="flex max-w-full gap-x-2 rounded-xl border border-neutral-900/50 p-3 dark:border-neutral-50/50">
                                 <label htmlFor="gsearch">
                                     <Search
                                         width="24px"
                                         height="24px"
-                                        classname={'fill-gray-400'}
+                                        classname={'dark:stroke-neutral-50'}
                                     />
                                 </label>
                                 <input
                                     type="search"
                                     id="gsearch"
                                     placeholder="Search assets..."
-                                    className="w-48 bg-transparent text-white placeholder-gray-400 outline-none"
+                                    className="w-48 placeholder-gray-400 outline-none dark:text-neutral-50"
                                 />
                             </div>
                         </div>
@@ -595,7 +598,7 @@ const StudioScreen: React.FC = () => {
                             return (
                                 <div
                                     key={asset.assetId}
-                                    className="group relative cursor-pointer rounded-2xl border border-gray-700 bg-neutral-50/10 p-4 text-white backdrop-blur-xs transition-all hover:border-purple-600 hover:shadow-2xl hover:shadow-blue-500/10 dark:bg-neutral-800/10"
+                                    className="group relative cursor-pointer rounded-xl border border-neutral-900/50 bg-neutral-50/10 p-4 backdrop-blur-xs transition-all hover:border-purple-600 dark:border-neutral-50/50 dark:bg-neutral-800/10"
                                     onClick={() =>
                                         navigate(
                                             `/studio/asset/${asset.assetId}`
@@ -635,7 +638,7 @@ const StudioScreen: React.FC = () => {
 
                                     <div className="flex justify-between">
                                         <div>
-                                            <h3 className="mb-2 line-clamp-1 text-lg transition-colors group-hover:text-purple-600">
+                                            <h3 className="mb-2 line-clamp-1 text-lg transition-colors group-hover:text-purple-600 dark:text-neutral-50">
                                                 {asset.title}
                                             </h3>
                                             <div className="flex items-center justify-between text-sm">
@@ -660,7 +663,7 @@ const StudioScreen: React.FC = () => {
                                                         );
                                                         setShowPreview(true);
                                                     }}
-                                                    className="rounded-full border border-neutral-50/50 px-3 py-1 text-xs font-medium shadow-lg backdrop-blur-sm transition-all hover:bg-purple-600"
+                                                    className="rounded-lg border border-neutral-900/50 px-3 py-1 text-xs font-medium hover:text-purple-600 dark:border-neutral-50/50"
                                                 >
                                                     Preview
                                                 </button>
@@ -673,7 +676,7 @@ const StudioScreen: React.FC = () => {
                                                 disabled={analyzingAssets.has(
                                                     asset.assetId
                                                 )}
-                                                className="rounded-full border border-neutral-50/50 px-3 py-1 text-xs font-medium shadow-lg backdrop-blur-sm transition-all hover:bg-purple-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                                className="rounded-lg border border-neutral-900/50 px-3 py-1 text-xs font-medium hover:text-purple-600 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-50/50"
                                             >
                                                 {analyzingAssets.has(
                                                     asset.assetId
@@ -698,7 +701,7 @@ const StudioScreen: React.FC = () => {
                                                     disabled={publishingAssets.has(
                                                         asset.assetId
                                                     )}
-                                                    className="rounded-full border border-neutral-50/50 px-3 py-1 text-xs font-medium shadow-lg backdrop-blur-sm transition-all hover:bg-purple-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                                    className="rounded-lg border border-neutral-900/50 px-3 py-1 text-xs font-medium hover:text-purple-600 disabled:cursor-not-allowed disabled:opacity-50 dark:border-neutral-50/50"
                                                 >
                                                     {publishingAssets.has(
                                                         asset.assetId
