@@ -177,6 +177,23 @@ def broadcast_comment_update(
             room_group_name, {"type": "comment_message", "data": data}
         )
 
+def broadcast_asset_update(user_id: str, asset_data):
+    """Broadcast asset updates to WebSocket subscribers"""
+    channel_layer = get_channel_layer()
+    if channel_layer:
+        room_group_name = f"assets_{user_id}"
+
+        async_to_sync(channel_layer.group_send)(
+            room_group_name,
+            {
+                "type": "asset_update",
+                "data": {
+                    "mutation_type": "CREATE",
+                    "asset": asset_data,
+                }
+            }
+        )
+
 # ─── FILE TYPE ─────────────────────────────────────────────────
 
 class FileType(graphene.ObjectType):
@@ -228,8 +245,14 @@ class AssetType(graphene.ObjectType):
     title = graphene.String(required=True)
     description = graphene.String()
     format = graphene.String()
-    poly_count = graphene.Int()
+    poly_count = graphene.String()
     resolution = graphene.String()
+    texture_type = graphene.String()
+    environment_type = graphene.String()
+    dynamic_range = graphene.String()
+    rig_type = graphene.String()
+    bone_count = graphene.String()
+    uv_status = graphene.String()
     status = graphene.String()
     uploaded_by = graphene.String()
     uploaded_at = graphene.String()
@@ -302,12 +325,18 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
         description = graphene.String()
         format = graphene.String()
         asset_type = graphene.String(required=True)
-        poly_count = graphene.Int()
+        poly_count = graphene.String()
         resolution = graphene.String()
         category = graphene.String()
         tags = graphene.List(graphene.String)
         files = graphene.List(FileUploadInput, required=True)
         preview_image = FileUploadInput(required=True)
+        texture_type = graphene.String()  # For textures: diffuse, normal, etc.
+        environment_type = graphene.String()  # For HDRI: indoor, outdoor, etc.
+        dynamic_range = graphene.String()  # For HDRI: 8-bit, 16-bit, 32-bit
+        rig_type = graphene.String()  # For rigs: biped, quadruped, etc.
+        bone_count = graphene.String()  # For rigs: simple, standard, complex
+        uv_status = graphene.String()  # For models: unwrapped, overlapping, none
 
     asset_id = graphene.String()
     upload_urls = graphene.List(graphene.String)
@@ -337,8 +366,14 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
             "title": inputs["title"],
             "description": inputs.get("description", ""),
             "format": inputs.get("format", ""),
+            "texture_type": inputs.get("texture_type", ""),
+            "environment_type": inputs.get("environment_type", ""),
+            "dynamic_range": inputs.get("dynamic_range", ""),
+            "rig_type": inputs.get("rig_type", ""),
+            "bone_count": inputs.get("bone_count", ""),
+            "uv_status": inputs.get("uv_status", ""),
             "asset_type": inputs["asset_type"],
-            "poly_count": inputs.get("poly_count", 0),
+            "poly_count": inputs.get("poly_count", ""),
             "resolution": inputs.get("resolution", "na"),
             "category": inputs.get("category", ""),
             "tags": inputs.get("tags", []),
@@ -528,6 +563,14 @@ class CompleteAssetUploadMutation(relay.ClientIDMutation):
         try:
             resp = table.get_item(Key={"asset_id": asset_id})
             updated_item = resp.get("Item")
+
+            # Broadcast the update via WebSocket
+            if updated_item:
+                broadcast_asset_update(
+                    str(user.id),
+                    updated_item
+                )
+
             return CompleteAssetUploadMutation(
                 asset=AssetType(**updated_item), success=True
             )
