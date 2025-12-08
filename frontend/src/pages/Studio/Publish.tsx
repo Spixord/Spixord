@@ -46,45 +46,13 @@ class VisibilityService {
 
 const Publish = () => {
     const navigate = useNavigate();
-    const location = useLocation();
-    const currentPath = location.pathname;
-    const leftTargetRef = useRef<HTMLDivElement>(null);
-    const leftContentRef = useRef<HTMLDivElement>(null);
 
-    // Sidebar visibility state
-    const [visibility, setVisibility] = useState({ leftSideBar: true });
-    const visibilityService = useRef(new VisibilityService()).current;
 
     const user = useAuthStore((state) => state.user);
 
-    useEffect(() => {
-        visibilityService.register('leftSideBar', visibility.leftSideBar);
-    }, []);
 
-    const toggleSidebar = () => {
-        const isVisible = visibilityService.toggle('leftSideBar');
-        setVisibility((prev) => ({ ...prev, leftSideBar: isVisible }));
 
-        const sidebar = leftTargetRef.current;
-        const content = leftContentRef.current;
-        if (!sidebar || !content) return;
 
-        const tl = gsap.timeline();
-        tl.to(sidebar, {
-            width: isVisible ? 200 : 100,
-            duration: 0.3,
-            ease: 'power2.inOut',
-        });
-        tl.to(
-            content,
-            {
-                opacity: isVisible ? 1 : 0,
-                duration: 0.2,
-                ease: 'power2.inOut',
-            },
-            '<'
-        );
-    };
 
     // ─── Form state for metadata + files ─────────────────────────────
     const [title, setTitle] = useState('');
@@ -418,119 +386,11 @@ const Publish = () => {
     };
 
     return (
-        <div className="min-h-screen w-full bg-black">
-            <div className="flex min-h-screen w-full gap-8">
-                {/* Left Sidebar */}
-                <div
-                    ref={leftTargetRef}
-                    className={`fixed top-0 left-0 flex h-screen flex-col items-center justify-between overflow-hidden border-r border-gray-600 bg-neutral-900 p-3 text-white transition-all duration-300`}
-                    style={{ width: visibility.leftSideBar ? 200 : 100 }}
-                >
-                    <div className="flex items-center gap-3 p-3">
-                        <Logo width="24px" />
-                        {visibility.leftSideBar && (
-                            <span className="overflow-hidden text-lg font-bold whitespace-nowrap transition-all duration-300">
-                                My Studio
-                            </span>
-                        )}
-                    </div>
-                    <div className="space-y-4" ref={leftContentRef}>
-                        <div
-                            className={`flex cursor-pointer items-center gap-3 rounded-lg p-2 transition-colors ${
-                                currentPath === '/studio' ? 'bg-white/10' : ''
-                            }`}
-                            onClick={() => {
-                                navigate('/studio');
-                            }}
-                        >
-                            <Google width="32px" classname="fill-white" />
-                            {visibility.leftSideBar && (
-                                <span
-                                    className={`text-lg font-bold whitespace-nowrap transition-all duration-300 ${
-                                        currentPath === '/studio'
-                                            ? 'text-blue-400'
-                                            : ''
-                                    }`}
-                                >
-                                    Dashboard
-                                </span>
-                            )}
-                        </div>
+        <>
+            {/*<div className="flex min-h-screen w-full gap-8">*/}
 
-                        <div
-                            className={`flex cursor-pointer items-center gap-3 rounded-lg p-2 transition-colors ${
-                                currentPath === '/publish' ? 'bg-white/10' : ''
-                            }`}
-                            onClick={() => {
-                                navigate('/publish');
-                            }}
-                        >
-                            <Apple width="32px" classname="fill-white" />
-                            {visibility.leftSideBar && (
-                                <span
-                                    className={`text-lg font-bold whitespace-nowrap transition-all duration-300 ${
-                                        currentPath === '/publish'
-                                            ? 'text-blue-400'
-                                            : ''
-                                    }`}
-                                >
-                                    Publish
-                                </span>
-                            )}
-                        </div>
 
-                        <div
-                            className={`flex cursor-pointer items-center gap-3 rounded-lg p-2 transition-colors ${
-                                currentPath === '/analytics'
-                                    ? 'bg-white/10'
-                                    : ''
-                            }`}
-                            onClick={() => navigate('/analytics')}
-                        >
-                            <Rig width="32px" height="32px" />
-                            {visibility.leftSideBar && (
-                                <span
-                                    className={`text-lg font-bold whitespace-nowrap transition-all duration-300 ${
-                                        currentPath === '/analytics'
-                                            ? 'text-blue-400'
-                                            : ''
-                                    }`}
-                                >
-                                    Analytics
-                                </span>
-                            )}
-                        </div>
-                        <Hdri width="32px" height="32px" />
-                    </div>
-                    <div className="py-5">
-                        {/*<button onClick={() => navigate('/account')}><Account width="40px" classname="fill-white" /></button>*/}
-                        <UserProfilePicture
-                            classname={'h-10 w-10'}
-                            first_name={user?.firstName}
-                            last_name={user?.lastName}
-                            email={user?.email}
-                            onClick={() => navigate('/account')}
-                        />
-                    </div>
-                </div>
 
-                <div
-                    className="fixed top-1/2 left-0 z-10 flex -translate-y-1/2 items-center transition-all duration-300"
-                    style={{ left: visibility.leftSideBar ? 200 : 100 }}
-                >
-                    <button
-                        onClick={toggleSidebar}
-                        className="rounded-lg border border-gray-600 bg-neutral-900 p-2 transition-colors hover:bg-gray-800"
-                    >
-                        <RightArrow width={'24px'} classname={'fill-white'} />
-                    </button>
-                </div>
-
-                {/* Right / Main Content */}
-                <div
-                    className="flex w-full flex-col gap-8 p-6 transition-all duration-300"
-                    style={{ marginLeft: visibility.leftSideBar ? 200 : 100 }}
-                >
                     {/* Top Bar */}
                     <div className="flex w-full items-center justify-between py-3 text-white">
                         <div className="text-2xl font-bold">PUBLISH ASSET</div>
@@ -1289,9 +1149,9 @@ const Publish = () => {
                             </button>
                         </div>
                     </form>
-                </div>
-            </div>
-        </div>
+                </>
+            // </div>
+        // </div>
     );
 };
 

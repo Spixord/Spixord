@@ -17,6 +17,7 @@ import AssetDetailScreen from '@pages/Studio/AssetDetailScreen';
 import Analytics from '@pages/Studio/Analytics';
 // import { ArtistRoleGuard } from '@components/ArtistRoleGuard';
 import { WaitList } from '@pages/WaitList';
+import { StudioLayout } from '@components/StudioLayout';
 
 // Lazy-loaded components for rarely accessed or large pages
 const Market = lazy(() => import('./pages/Marketplace/MarketLanding'));
@@ -48,8 +49,10 @@ const AppRoutes: React.FC = () => {
                     {/*<Route path={'publish'} element={<ArtistRoleGuard>*/}
                     {/*            <Publish />*/}
                     {/*        </ArtistRoleGuard>} />*/}
+                    <Route element={<StudioLayout />}>
                     <Route path={'studio'} element={<StudioScreen />} />
                     <Route path={'publish'} element={<Publish />} />
+                    </Route>
                     {/*<Route path="asset/:id" element={<AssetDetailScreen />} />*/}
                     <Route
                         path="studio/asset/:id"
