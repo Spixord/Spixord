@@ -1,3 +1,4 @@
+//environment.ts
 import {
     Environment,
     GraphQLResponse,

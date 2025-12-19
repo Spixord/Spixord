@@ -11,6 +11,7 @@ import RightArrow from '@assets/svg/rightarrow';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Heading } from '@components/Heading';
 import { useAuthStore } from '@stores/authStore';
+import environment from '../../environment';
 
 import {
     completeAssetUpload,
@@ -45,45 +46,13 @@ class VisibilityService {
 
 const Publish = () => {
     const navigate = useNavigate();
-    const location = useLocation();
-    const currentPath = location.pathname;
-    const leftTargetRef = useRef<HTMLDivElement>(null);
-    const leftContentRef = useRef<HTMLDivElement>(null);
 
-    // Sidebar visibility state
-    const [visibility, setVisibility] = useState({ leftSideBar: true });
-    const visibilityService = useRef(new VisibilityService()).current;
 
     const user = useAuthStore((state) => state.user);
 
-    useEffect(() => {
-        visibilityService.register('leftSideBar', visibility.leftSideBar);
-    }, []);
 
-    const toggleSidebar = () => {
-        const isVisible = visibilityService.toggle('leftSideBar');
-        setVisibility((prev) => ({ ...prev, leftSideBar: isVisible }));
 
-        const sidebar = leftTargetRef.current;
-        const content = leftContentRef.current;
-        if (!sidebar || !content) return;
 
-        const tl = gsap.timeline();
-        tl.to(sidebar, {
-            width: isVisible ? 200 : 100,
-            duration: 0.3,
-            ease: 'power2.inOut',
-        });
-        tl.to(
-            content,
-            {
-                opacity: isVisible ? 1 : 0,
-                duration: 0.2,
-                ease: 'power2.inOut',
-            },
-            '<'
-        );
-    };
 
     // ─── Form state for metadata + files ─────────────────────────────
     const [title, setTitle] = useState('');
@@ -91,6 +60,14 @@ const Publish = () => {
     const [selectedFormat, setSelectedFormat] = useState('FORMAT');
     const [polyCount, setPolyCount] = useState('POLYCOUNT');
     const [resolution, setResolution] = useState('RESOLUTION');
+    const [boneCount, setBoneCount] = useState('BONECOUNT');
+    const [dynamicRange, setDynamicRange] = useState('DYNAMICRANGE');
+    const [environmentType, setEnvironmentType] = useState('ENVIRONMENTTYPE');
+    const [rigType, setRigType] = useState('RIGTYPE');
+    const [textureType, setTextureType] = useState('TEXTURETYPE');
+    const [uvStatus, setUvStatus] = useState('UVSTATUS');
+    const [category, setCategory] = useState('CATEGORY');
+
     const [assetType, setAssetType] = useState('model');
     const [tags, setTags] = useState<string[]>([]);
     const [tagInput, setTagInput] = useState('');
@@ -122,13 +99,22 @@ const Publish = () => {
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [uploadSuccess, setUploadSuccess] = useState(false);
 
+    // Add useEffect to reset fields when asset type changes
+    useEffect(() => {
+        setSelectedFormat('FORMAT');
+        setPolyCount('POLYCOUNT');
+        setResolution('RESOLUTION');
+        setSelectedFiles([]);
+        setPrimaryFileIndex(null);
+    }, [assetType]);
+
     // Update the file input accept attribute based on asset type
     const getFileAccept = () => {
         switch (assetType) {
             case 'model':
                 return '.obj,.fbx,.gltf,.blend,.maya,.glb,.dae,.x3d,.max,.ma,.mb';
             case 'texture':
-                return '.jpg,.jpeg,.png,.gif,.webp,.tga,.bmp,.tiff';
+                return '.jpg,.jpeg,.png,.gif,.webp,.tga,.bmp,.tiff,.tif';
             case 'hdri':
                 return '.hdr,.exr';
             case 'rig':
@@ -213,6 +199,31 @@ const Publish = () => {
             setErrorMsg('Please select a preview image.');
             return;
         }
+        if (
+            assetType === 'model' &&
+            (selectedFormat === 'FORMAT' || polyCount === 'POLYCOUNT')
+        ) {
+            setErrorMsg('Please select format and poly count for 3D models.');
+            return;
+        }
+        if (
+            assetType === 'texture' &&
+            (selectedFormat === 'FORMAT' || resolution === 'RESOLUTION')
+        ) {
+            setErrorMsg('Please select format and resolution for textures.');
+            return;
+        }
+        if (
+            assetType === 'hdri' &&
+            (selectedFormat === 'FORMAT' || resolution === 'RESOLUTION')
+        ) {
+            setErrorMsg('Please select format and resolution for HDRI.');
+            return;
+        }
+        if (assetType === 'rig' && selectedFormat === 'FORMAT') {
+            setErrorMsg('Please select format for rigs.');
+            return;
+        }
         setErrorMsg(null);
         setUploading(true);
 
@@ -221,9 +232,16 @@ const Publish = () => {
             description,
             assetType,
             format: selectedFormat !== 'FORMAT' ? selectedFormat : '',
-            polyCount: Number(polyCount) || undefined,
+            polyCount: polyCount !== 'POLYCOUNT' ? polyCount : '',
             resolution: resolution !== 'RESOLUTION' ? resolution : undefined,
-            category: undefined,
+            boneCount: boneCount !== 'BONECOUNT' ? boneCount : '',
+            dynamicRange: dynamicRange !== 'DYNAMICRANGE' ? dynamicRange : '',
+            environmentType:
+                environmentType !== 'ENVIRONMENTTYPE' ? environmentType : '',
+            rigType: rigType !== 'RIGTYPE' ? rigType : '',
+            textureType: textureType !== 'TEXTURETYPE' ? textureType : '',
+            uvStatus: uvStatus !== 'UVSTATUS' ? uvStatus : '',
+            category: category !== 'CATEGORY' ? category : '',
             tags: tags,
             files: buildFileInputs(),
             previewImage: {
@@ -368,119 +386,11 @@ const Publish = () => {
     };
 
     return (
-        <div className="min-h-screen w-full bg-black">
-            <div className="flex min-h-screen w-full gap-8">
-                {/* Left Sidebar */}
-                <div
-                    ref={leftTargetRef}
-                    className={`fixed top-0 left-0 flex h-screen flex-col items-center justify-between overflow-hidden border-r border-gray-600 bg-neutral-900 p-3 text-white transition-all duration-300`}
-                    style={{ width: visibility.leftSideBar ? 200 : 100 }}
-                >
-                    <div className="flex items-center gap-3 p-3">
-                        <Logo width="24px" />
-                        {visibility.leftSideBar && (
-                            <span className="overflow-hidden text-lg font-bold whitespace-nowrap transition-all duration-300">
-                                My Studio
-                            </span>
-                        )}
-                    </div>
-                    <div className="space-y-4" ref={leftContentRef}>
-                        <div
-                            className={`flex cursor-pointer items-center gap-3 rounded-lg p-2 transition-colors ${
-                                currentPath === '/studio' ? 'bg-white/10' : ''
-                            }`}
-                            onClick={() => {
-                                navigate('/studio');
-                            }}
-                        >
-                            <Google width="32px" classname="fill-white" />
-                            {visibility.leftSideBar && (
-                                <span
-                                    className={`text-lg font-bold whitespace-nowrap transition-all duration-300 ${
-                                        currentPath === '/studio'
-                                            ? 'text-blue-400'
-                                            : ''
-                                    }`}
-                                >
-                                    Dashboard
-                                </span>
-                            )}
-                        </div>
+        <>
+            {/*<div className="flex min-h-screen w-full gap-8">*/}
 
-                        <div
-                            className={`flex cursor-pointer items-center gap-3 rounded-lg p-2 transition-colors ${
-                                currentPath === '/publish' ? 'bg-white/10' : ''
-                            }`}
-                            onClick={() => {
-                                navigate('/publish');
-                            }}
-                        >
-                            <Apple width="32px" classname="fill-white" />
-                            {visibility.leftSideBar && (
-                                <span
-                                    className={`text-lg font-bold whitespace-nowrap transition-all duration-300 ${
-                                        currentPath === '/publish'
-                                            ? 'text-blue-400'
-                                            : ''
-                                    }`}
-                                >
-                                    Publish
-                                </span>
-                            )}
-                        </div>
 
-                        <div
-                            className={`flex cursor-pointer items-center gap-3 rounded-lg p-2 transition-colors ${
-                                currentPath === '/analytics'
-                                    ? 'bg-white/10'
-                                    : ''
-                            }`}
-                            onClick={() => navigate('/analytics')}
-                        >
-                            <Rig width="32px" height="32px" />
-                            {visibility.leftSideBar && (
-                                <span
-                                    className={`text-lg font-bold whitespace-nowrap transition-all duration-300 ${
-                                        currentPath === '/analytics'
-                                            ? 'text-blue-400'
-                                            : ''
-                                    }`}
-                                >
-                                    Analytics
-                                </span>
-                            )}
-                        </div>
-                        <Hdri width="32px" height="32px" />
-                    </div>
-                    <div className="py-5">
-                        {/*<button onClick={() => navigate('/account')}><Account width="40px" classname="fill-white" /></button>*/}
-                        <UserProfilePicture
-                            classname={'h-10 w-10'}
-                            first_name={user?.firstName}
-                            last_name={user?.lastName}
-                            email={user?.email}
-                            onClick={() => navigate('/account')}
-                        />
-                    </div>
-                </div>
 
-                <div
-                    className="fixed top-1/2 left-0 z-10 flex -translate-y-1/2 items-center transition-all duration-300"
-                    style={{ left: visibility.leftSideBar ? 200 : 100 }}
-                >
-                    <button
-                        onClick={toggleSidebar}
-                        className="rounded-lg border border-gray-600 bg-neutral-900 p-2 transition-colors hover:bg-gray-800"
-                    >
-                        <RightArrow width={'24px'} classname={'fill-white'} />
-                    </button>
-                </div>
-
-                {/* Right / Main Content */}
-                <div
-                    className="flex w-full flex-col gap-8 p-6 transition-all duration-300"
-                    style={{ marginLeft: visibility.leftSideBar ? 200 : 100 }}
-                >
                     {/* Top Bar */}
                     <div className="flex w-full items-center justify-between py-3 text-white">
                         <div className="text-2xl font-bold">PUBLISH ASSET</div>
@@ -499,7 +409,7 @@ const Publish = () => {
                     >
                         <Heading
                             text={'UPLOAD ASSET'}
-                            className={
+                            classname={
                                 'mb-2 w-full text-center text-2xl font-bold text-white'
                             }
                         />
@@ -768,81 +678,436 @@ const Publish = () => {
                         </div>
 
                         {/* Dropdowns for format, polyCount, resolution */}
-                        <div className="grid grid-cols-3 gap-4">
-                            <div className="flex flex-col gap-2">
-                                <label className="font-semibold text-gray-200">
-                                    Format
-                                </label>
-                                <select
-                                    value={selectedFormat}
-                                    onChange={(e) =>
-                                        setSelectedFormat(e.target.value)
-                                    }
-                                    className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                                >
-                                    <option value="FORMAT">
-                                        Select Format
-                                    </option>
-                                    {[
-                                        'OBJ',
-                                        'FBX',
-                                        'GLTF',
-                                        'BLEND',
-                                        'MAYA',
-                                    ].map((format) => (
-                                        <option key={format} value={format}>
-                                            {format}
+                        {/* Conditional Metadata Fields Based on Asset Type */}
+                        {assetType === 'model' && (
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="flex flex-col gap-2">
+                                    <label className="font-semibold text-gray-200">
+                                        Format *
+                                    </label>
+                                    <select
+                                        value={selectedFormat}
+                                        onChange={(e) =>
+                                            setSelectedFormat(e.target.value)
+                                        }
+                                        className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                        required
+                                    >
+                                        <option value="FORMAT">
+                                            Select Format
                                         </option>
-                                    ))}
-                                </select>
-                            </div>
+                                        {[
+                                            'OBJ',
+                                            'FBX',
+                                            'GLTF',
+                                            'GLB',
+                                            'BLEND',
+                                            'MAX',
+                                            'MA',
+                                            'MB',
+                                            'DAE',
+                                            'X3D',
+                                        ].map((format) => (
+                                            <option key={format} value={format}>
+                                                {format}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
 
-                            <div className="flex flex-col gap-2">
-                                <label className="font-semibold text-gray-200">
-                                    Poly Count
-                                </label>
-                                <select
-                                    value={polyCount}
-                                    onChange={(e) =>
-                                        setPolyCount(e.target.value)
-                                    }
-                                    className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                                >
-                                    <option value="POLYCOUNT">
-                                        Select Poly Count
-                                    </option>
-                                    {['50', '100', '200', '500', '1000'].map(
-                                        (count) => (
+                                <div className="flex flex-col gap-2">
+                                    <label className="font-semibold text-gray-200">
+                                        Poly Count *
+                                    </label>
+                                    <select
+                                        value={polyCount}
+                                        onChange={(e) =>
+                                            setPolyCount(e.target.value)
+                                        }
+                                        className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                        required
+                                    >
+                                        <option value="POLYCOUNT">
+                                            Select Poly Count
+                                        </option>
+                                        {[
+                                            'Low (< 10K)',
+                                            'Medium (10K - 50K)',
+                                            'High (50K - 100K)',
+                                            'Very High (> 100K)',
+                                        ].map((count) => (
                                             <option key={count} value={count}>
                                                 {count}
                                             </option>
-                                        )
-                                    )}
-                                </select>
-                            </div>
+                                        ))}
+                                    </select>
+                                </div>
 
-                            <div className="flex flex-col gap-2">
-                                <label className="font-semibold text-gray-200">
-                                    Resolution
-                                </label>
-                                <select
-                                    value={resolution}
-                                    onChange={(e) =>
-                                        setResolution(e.target.value)
-                                    }
-                                    className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
-                                >
-                                    <option value="RESOLUTION">
-                                        Select Resolution
-                                    </option>
-                                    {['1K', '2K', '4K', '8K'].map((res) => (
-                                        <option key={res} value={res}>
-                                            {res}
+                                <div className="flex flex-col gap-2">
+                                    <label className="font-semibold text-gray-200">
+                                        UV Mapping
+                                    </label>
+                                    <select
+                                        value={uvStatus}
+                                        onChange={(e) =>
+                                            setUvStatus(e.target.value)
+                                        }
+                                        className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                    >
+                                        <option value="UVSTATUS">
+                                            Select UV Status
                                         </option>
-                                    ))}
-                                </select>
+                                        {[
+                                            'Unwrapped',
+                                            'Overlapping',
+                                            'None',
+                                        ].map((uv) => (
+                                            <option key={uv} value={uv}>
+                                                {uv}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="flex flex-col gap-2">
+                                    <label className="font-semibold text-gray-200">
+                                        Category
+                                    </label>
+                                    <select
+                                        value={category}
+                                        onChange={(e) =>
+                                            setCategory(e.target.value)
+                                        }
+                                        className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                    >
+                                        <option value="">
+                                            Select Category
+                                        </option>
+                                        {[
+                                            'Architecture',
+                                            'Interior',
+                                            'Exterior',
+                                            'Characters',
+                                            'Creatures / Animals',
+                                            'Vehicles / Cars',
+                                            'Furniture',
+                                            'Plants / Foliage',
+                                            'Food & Beverages',
+                                            'Electronics / Gadgets',
+                                            'Props & Objects',
+                                            'Weapons / Military',
+                                            'Industrial',
+                                            'Apparel / Fashion',
+                                            'Jewelry',
+                                            'Tools',
+                                            'Environment / Landscape',
+                                            'Sci-fi / Futuristic',
+                                            'Space',
+                                            'Low-Poly',
+                                            'High-Poly',
+                                            'PBR / Realistic',
+                                            'Game-ready',
+                                            'Rigged / Animated',
+                                            '3D-print / Print-ready',
+                                        ].map((cat) => (
+                                            <option key={cat} value={cat}>
+                                                {cat}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
                             </div>
-                        </div>
+                        )}
+
+                        {assetType === 'texture' && (
+                            <div className="grid grid-cols-3 gap-4">
+                                <div className="flex flex-col gap-2">
+                                    <label className="font-semibold text-gray-200">
+                                        Format *
+                                    </label>
+                                    <select
+                                        value={selectedFormat}
+                                        onChange={(e) =>
+                                            setSelectedFormat(e.target.value)
+                                        }
+                                        className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                        required
+                                    >
+                                        <option value="FORMAT">
+                                            Select Format
+                                        </option>
+                                        {[
+                                            'JPG',
+                                            'PNG',
+                                            'TIFF',
+                                            'TGA',
+                                            'EXR',
+                                            'BMP',
+                                        ].map((format) => (
+                                            <option key={format} value={format}>
+                                                {format}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                    <label className="font-semibold text-gray-200">
+                                        Resolution *
+                                    </label>
+                                    <select
+                                        value={resolution}
+                                        onChange={(e) =>
+                                            setResolution(e.target.value)
+                                        }
+                                        className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                        required
+                                    >
+                                        <option value="RESOLUTION">
+                                            Select Resolution
+                                        </option>
+                                        {[
+                                            '512x512',
+                                            '1K (1024x1024)',
+                                            '2K (2048x2048)',
+                                            '4K (4096x4096)',
+                                            '8K (8192x8192)',
+                                        ].map((res) => (
+                                            <option key={res} value={res}>
+                                                {res}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                    <label className="font-semibold text-gray-200">
+                                        Texture Type
+                                    </label>
+                                    <select
+                                        value={textureType}
+                                        onChange={(e) =>
+                                            setTextureType(e.target.value)
+                                        }
+                                        className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                    >
+                                        <option value="TEXTURETYPE">
+                                            Select Type
+                                        </option>
+                                        {[
+                                            'Diffuse/Albedo',
+                                            'Normal',
+                                            'Roughness',
+                                            'Metallic',
+                                            'AO (Ambient Occlusion)',
+                                            'Displacement',
+                                            'Emissive',
+                                            'PBR Set',
+                                        ].map((type) => (
+                                            <option key={type} value={type}>
+                                                {type}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+                        )}
+
+                        {assetType === 'hdri' && (
+                            <div className="grid grid-cols-2 gap-4">
+                                <div className="flex flex-col gap-2">
+                                    <label className="font-semibold text-gray-200">
+                                        Format *
+                                    </label>
+                                    <select
+                                        value={selectedFormat}
+                                        onChange={(e) =>
+                                            setSelectedFormat(e.target.value)
+                                        }
+                                        className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                        required
+                                    >
+                                        <option value="FORMAT">
+                                            Select Format
+                                        </option>
+                                        {['HDR', 'EXR'].map((format) => (
+                                            <option key={format} value={format}>
+                                                {format}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                    <label className="font-semibold text-gray-200">
+                                        Resolution *
+                                    </label>
+                                    <select
+                                        value={resolution}
+                                        onChange={(e) =>
+                                            setResolution(e.target.value)
+                                        }
+                                        className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                        required
+                                    >
+                                        <option value="RESOLUTION">
+                                            Select Resolution
+                                        </option>
+                                        {['2K', '4K', '8K', '12K', '16K'].map(
+                                            (res) => (
+                                                <option key={res} value={res}>
+                                                    {res}
+                                                </option>
+                                            )
+                                        )}
+                                    </select>
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                    <label className="font-semibold text-gray-200">
+                                        Dynamic Range
+                                    </label>
+                                    <select
+                                        value={dynamicRange}
+                                        onChange={(e) =>
+                                            setDynamicRange(e.target.value)
+                                        }
+                                        className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                    >
+                                        <option value="DYNAMICRANGE">
+                                            Select Range
+                                        </option>
+                                        {[
+                                            'Standard (8-bit)',
+                                            'High (16-bit)',
+                                            'Full (32-bit)',
+                                        ].map((range) => (
+                                            <option key={range} value={range}>
+                                                {range}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                    <label className="font-semibold text-gray-200">
+                                        Environment Type
+                                    </label>
+                                    <select
+                                        value={environmentType}
+                                        onChange={(e) =>
+                                            setEnvironmentType(e.target.value)
+                                        }
+                                        className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                    >
+                                        <option value="ENVIRONMENTTYPE">
+                                            Select Environment
+                                        </option>
+                                        {[
+                                            'Indoor',
+                                            'Outdoor',
+                                            'Studio',
+                                            'Natural',
+                                            'Urban',
+                                            'Abstract',
+                                        ].map((env) => (
+                                            <option key={env} value={env}>
+                                                {env}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+                        )}
+
+                        {assetType === 'rig' && (
+                            <div className="grid grid-cols-3 gap-4">
+                                <div className="flex flex-col gap-2">
+                                    <label className="font-semibold text-gray-200">
+                                        Format *
+                                    </label>
+                                    <select
+                                        value={selectedFormat}
+                                        onChange={(e) =>
+                                            setSelectedFormat(e.target.value)
+                                        }
+                                        className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                        required
+                                    >
+                                        <option value="FORMAT">
+                                            Select Format
+                                        </option>
+                                        {[
+                                            'FBX',
+                                            'RIG',
+                                            'CHR',
+                                            'BVH',
+                                            'ANIM',
+                                        ].map((format) => (
+                                            <option key={format} value={format}>
+                                                {format}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                    <label className="font-semibold text-gray-200">
+                                        Rig Type
+                                    </label>
+                                    <select
+                                        value={rigType}
+                                        onChange={(e) =>
+                                            setRigType(e.target.value)
+                                        }
+                                        className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                    >
+                                        <option value="RIGTYPE">
+                                            Select Rig Type
+                                        </option>
+                                        {[
+                                            'Biped',
+                                            'Quadruped',
+                                            'Creature',
+                                            'Facial',
+                                            'Vehicle',
+                                            'Props',
+                                            'Custom',
+                                        ].map((type) => (
+                                            <option key={type} value={type}>
+                                                {type}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="flex flex-col gap-2">
+                                    <label className="font-semibold text-gray-200">
+                                        Bone Count
+                                    </label>
+                                    <select
+                                        value={boneCount}
+                                        onChange={(e) =>
+                                            setBoneCount(e.target.value)
+                                        }
+                                        className="rounded-lg border border-gray-600 bg-gray-800 px-4 py-3 text-white transition-colors outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                                    >
+                                        <option value="BONECOUNT">
+                                            Select Bone Count
+                                        </option>
+                                        {[
+                                            'Simple (< 50)',
+                                            'Standard (50-100)',
+                                            'Complex (100-200)',
+                                            'Advanced (> 200)',
+                                        ].map((count) => (
+                                            <option key={count} value={count}>
+                                                {count}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+                        )}
 
                         {/* Error / Loading / Success Messages */}
                         <div className="min-h-8">
@@ -884,9 +1149,9 @@ const Publish = () => {
                             </button>
                         </div>
                     </form>
-                </div>
-            </div>
-        </div>
+                </>
+            // </div>
+        // </div>
     );
 };
 

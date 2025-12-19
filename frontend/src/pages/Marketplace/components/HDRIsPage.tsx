@@ -36,7 +36,7 @@ export const HDRIsPage: React.FC<HDRIsPageProps> = ({ assetType }) => {
 
     return (
         <>
-            <div className="mt-8 flex w-full items-center justify-between px-8 sm:px-14">
+            <div className="w-full px-8 mt-8 flex justify-between items-center">
                 <Heading
                     classname={'text-xl dark:text-neutral-300'}
                     text={`Results (${assets.length})`}
@@ -57,26 +57,23 @@ export const HDRIsPage: React.FC<HDRIsPageProps> = ({ assetType }) => {
                 </div>
             </div>
 
-            <div className="mt-8 w-full px-8 sm:px-14">
+            <div className="w-full px-8 mt-8">
                 {assets.length > 0 ? (
                     <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {assets.map((asset) => {
                             if (!asset) return null;
                             return (
-                                <AssetCard
-                                    key={asset.assetId}
-                                    asset={{
-                                        ...asset,
-                                        tags: asset.tags
-                                            ? asset.tags.filter(
-                                                  (tag): tag is string | null =>
-                                                      tag !== undefined
-                                              )
-                                            : asset.tags,
-                                    }}
-                                    fixUrl={fixUrl}
-                                />
-                            );
+                                                            <AssetCard
+                                                                key={asset.assetId}
+                                                                asset={{
+                                                                    ...asset,
+                                                                    tags: asset.tags
+                                                                        ? asset.tags.filter(tag => tag !== undefined)
+                                                                        : asset.tags
+                                                                }}
+                                                                fixUrl={fixUrl}
+                                                            />
+                                                        );
                         })}
                     </div>
                 ) : (

@@ -32,3 +32,5 @@ class Command(BaseCommand):
 
         count, _ = User.objects.filter(pk__in=[u.pk for u in to_delete]).delete()
         self.stdout.write(self.style.SUCCESS(f"Deleted {count} user(s)."))
+
+# docker-compose exec auth python manage.py bulk_delete_users --mapping user_ids_mapping.json

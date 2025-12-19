@@ -283,7 +283,7 @@ tasks:
   bulk-create-users:
     desc: "Create users from CSV and emit user_ids_mapping.json"
     silent: true
-    dir: backend/auth
+#    dir: backend/auth
     cmds:
       - echo "Creating users from CSV..."
       - docker-compose -f docker-compose.local.yaml exec auth python manage.py bulk_create_users -m users.csv
@@ -316,7 +316,7 @@ tasks:
     silent: true
     deps:
       - wait-5-seconds
-    dir: backend/upload
+#    dir: backend/upload
     cmds:
       - echo "Uploading assets from models.csv..."
       - docker-compose -f docker-compose.local.yaml exec upload python manage.py bulk_upload_assets -m models.csv

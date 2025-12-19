@@ -30,7 +30,7 @@ const ArtistProfileApplicationScreen = () => {
     const user = useAuthStore((state) => state.user);
 
     const [legalName, setLegalName] = useState('');
-    const [email] = useState(user.email);
+    const [email] = useState(user?.email);
     const [phone, setPhone] = useState('');
     const [portfolio, setPortfolio] = useState('');
     const [experience, setExperience] = useState('');
@@ -48,7 +48,7 @@ const ArtistProfileApplicationScreen = () => {
     const validateStep1 = (): boolean => {
         const newErrors: { [key: string]: string } = {};
         newErrors.legalName = validateLegalName(legalName);
-        newErrors.email = validateEmail(email);
+        newErrors.email = validateEmail(email ?? '');
         newErrors.phone = validatePhone(phone);
         newErrors.portfolio = validatePortfolio(portfolio);
         newErrors.experience = validateExperience(experience);
@@ -191,7 +191,7 @@ const ArtistProfileApplicationScreen = () => {
         const input = {
             contactNumber: phone,
             description,
-            email,
+            email: email ?? '',
             experienceYears: Number(experience),
             governmentIdKey: govIdUrl!,
             legalName,
