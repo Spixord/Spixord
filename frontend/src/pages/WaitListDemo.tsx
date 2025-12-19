@@ -5,7 +5,7 @@ import Logo from '@assets/svg/logo';
 const DemoHeroSection = () => {
     const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
 
-    const videos = ['Oa7BBA-5gkg', 'BNeEPNTFoP4'];
+    const videos = ['GxU_fhimoOU', 'BNeEPNTFoP4', 'f4phVKQiNv8'];
 
     const animationRef = useRef<gsap.core.Tween | null>(null);
 
