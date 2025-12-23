@@ -12,6 +12,54 @@ log() {
 # Trap errors and log them
 trap 'log "ERROR: Script failed at line $LINENO"; exit 1' ERR
 
+# ============================================================================
+# STEP 0: BOOTSTRAP / INSTALL DEPENDENCIES
+# ============================================================================
+log "=== BOOTSTRAP STARTING ==="
+
+# 1. Update and Install Basic Tools (unzip, jq, curl)
+log "Installing basic dependencies..."
+sudo apt-get update -y
+sudo apt-get install -y unzip jq ca-certificates curl software-properties-common
+
+# 2. Install AWS CLI (if not found)
+if ! command -v aws &> /dev/null; then
+    log "Installing AWS CLI..."
+    curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+    unzip -q awscliv2.zip
+    sudo ./aws/install --update
+    rm -rf aws awscliv2.zip
+else
+    log "AWS CLI already installed."
+fi
+
+# 3. Install Docker (if not found)
+if ! command -v docker &> /dev/null; then
+    log "Installing Docker..."
+    sudo install -m 0755 -d /etc/apt/keyrings
+    sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+    sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+    echo \
+      "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \
+      $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
+      sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+    sudo apt-get update -y
+    sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+else
+    log "Docker already installed."
+fi
+
+# 4. Install Certbot (SSL)
+if ! command -v certbot &> /dev/null; then
+    log "Installing Certbot..."
+    sudo apt-get install -y certbot
+fi
+
+log "=== BOOTSTRAP COMPLETE ==="
+# ============================================================================
+
 log "=== DEPLOY SCRIPT STARTING ==="
 
 # Required env vars from GitHub Actions/SSM:
@@ -218,6 +266,32 @@ if [ -f docker-compose.prod.yaml ]; then
   sleep 2
 else
   log "⚠ WARNING: docker-compose.prod.yaml not found, skipping stop"
+fi
+
+# ============================================================================
+# STEP 5.5: Generate SSL Certificates
+# ============================================================================
+log ""
+log "--- STEP 5.5: Checking SSL Certificates ---"
+
+# Only request cert if it doesn't exist to avoid hitting rate limits
+if [ ! -d "/etc/letsencrypt/live/spixord.com" ]; then
+    log "Certificate not found. Generating new SSL certificate..."
+
+    # Ensure port 80 is free (stop any lingering nginx processes)
+    sudo systemctl stop nginx || true
+
+    sudo certbot certonly --standalone \
+      -d spixord.com \
+      -d www.spixord.com \
+      -d waitlist.spixord.com \
+      -d api.spixord.com
+
+    log "✓ Certificate generated."
+else
+    log "✓ Certificate already exists. Skipping generation."
+    # Optional: Attempt renewal if close to expiry
+    # sudo certbot renew --standalone
 fi
 
 # ============================================================================
