@@ -278,7 +278,7 @@ def main():
 
     # Handle playground env file
     script_dir = Path(__file__).resolve().parent
-    playground_dir = script_dir.parent / "Playground"
+    playground_dir = script_dir.parent / "Artemis"
     env_example = playground_dir / ".env.example"
     env_file = playground_dir / ".env"
 

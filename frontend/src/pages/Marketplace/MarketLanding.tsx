@@ -98,7 +98,7 @@ const Store: React.FC = () => {
                     </div>
                 </div>
             </div>
-            <div className={'flex w-full flex-col items-center justify-center'}>
+            <div className={'flex w-full h-full flex-col items-center justify-center'}>
                 <AnimatePresence mode={'wait'}>
                     <motion.div
                         key={currentTab.text}

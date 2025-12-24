@@ -9,6 +9,7 @@ import { loadQuery, RelayEnvironmentProvider } from 'react-relay/hooks';
 import RelayEnvironment from './environment';
 import { RootQuery } from './graphql/queries/RootQuery';
 import { SnackbarProvider } from 'notistack';
+import {BrowserRouter} from "react-router-dom";
 
 const preloadedQuery = loadQuery(RelayEnvironment, RootQuery, {});
 
@@ -19,7 +20,9 @@ root.render(
         <Suspense fallback={'Loading...'}>
             <PreferencesProvider>
                 <SnackbarProvider>
-                    <App preloadedQuery={preloadedQuery} />
+                    <BrowserRouter>
+                        <App preloadedQuery={preloadedQuery} />
+                    </BrowserRouter>
                 </SnackbarProvider>
             </PreferencesProvider>
         </Suspense>

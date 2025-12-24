@@ -6,7 +6,7 @@ async function fetchGraphQL(
 ): Promise<GraphQLResponse> {
     try {
         const response = await fetch(
-            `${import.meta.env.VITE_REACT_APP_API_URL}/graphql/`,
+            `${process.env.REACT_APP_API_URL}/graphql/`,
             {
                 method: 'POST',
                 headers: {

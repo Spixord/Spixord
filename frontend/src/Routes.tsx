@@ -1,6 +1,5 @@
-import React, { lazy, Suspense } from 'react';
+import React, { lazy } from 'react';
 import {
-    BrowserRouter as Router,
     Navigate,
     Route,
     Routes,
@@ -16,10 +15,8 @@ import Publish from '@pages/Studio/Publish';
 import AssetDetailScreen from '@pages/Studio/AssetDetailScreen';
 import Analytics from '@pages/Studio/Analytics';
 import { ArtistRoleGuard } from '@components/ArtistRoleGuard';
-import { WaitList } from '@pages/WaitList';
-import {WaitListDemo} from "@pages/WaitListDemo";
+// import { WaitListDemo } from "@pages/WaitListDemo";
 
-// Lazy-loaded components for rarely accessed or large pages
 const Market = lazy(() => import('./pages/Marketplace/MarketLanding'));
 const UserAccount = lazy(() => import('./pages/UserAccount/UserAccount'));
 const ProfileApplication = lazy(
@@ -34,13 +31,13 @@ const ArtistProfileApplication = lazy(
 
 const AppRoutes: React.FC = () => {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
-            <Router>
+        // <Suspense fallback={<div>Loading...</div>}>
+        //     <Router>
                 <Routes>
                     {/* Public Routes */}
                     {/*<Route path={'/'} element={<LandingScreen />} />*/}
                     {/*<Route path={'/'} element={<WaitList />} />*/}
-                    <Route path={'/'} element={<WaitListDemo />} />
+                    {/*<Route path={'/'} element={<WaitListDemo />} />*/}
                     <Route path={'login'} element={<LoginScreen />} />
                     <Route path={'signup'} element={<SignupScreen />} />
                     <Route path={'store'} element={<Market />} />
@@ -82,8 +79,8 @@ const AppRoutes: React.FC = () => {
                         element={<Navigate to="/login" replace />}
                     />
                 </Routes>
-            </Router>
-        </Suspense>
+        //     </Router>
+        // </Suspense>
     );
 };
 

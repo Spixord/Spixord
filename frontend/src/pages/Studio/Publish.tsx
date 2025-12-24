@@ -1,7 +1,7 @@
 // Publish.tsx
 
 import React, { useEffect, useRef, useState } from 'react';
-import Logo from '@assets/svg/logo';
+import LogoWordmark from '@assets/svg/logo-wordmark';
 import Google from '@assets/svg/google';
 import Apple from '@assets/svg/apple';
 import Rig from '@assets/svg/rig';
@@ -377,7 +377,7 @@ const Publish = () => {
                     style={{ width: visibility.leftSideBar ? 200 : 100 }}
                 >
                     <div className="flex items-center gap-3 p-3">
-                        <Logo width="24px" />
+                        <LogoWordmark width="24px" />
                         {visibility.leftSideBar && (
                             <span className="overflow-hidden text-lg font-bold whitespace-nowrap transition-all duration-300">
                                 My Studio
