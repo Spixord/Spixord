@@ -5,7 +5,7 @@ RUN apk add --no-cache git
 # Dependencies installer
 FROM base AS deps
 COPY package*.json ./
-RUN npm ci
+RUN npm i
 
 # Local dev
 FROM deps AS local

@@ -403,19 +403,6 @@ services:
     networks:
       - app-network
 
-  shell:
-    build:
-      context: ../shell
-      dockerfile: Dockerfile
-    volumes:
-      - ../shell:/app
-      - /app/node_modules
-    ports:
-      - "4201:4201"
-    command: sh -c "cd /app && npm install && npm run start"
-    networks:
-      - app-network
-
   nginx:
     image: nginx:alpine
     container_name: nginx-reverse-proxy

@@ -258,13 +258,6 @@ tasks:
       - task check-docker
       - docker-compose -f docker-compose.local.yaml up -d nginx
 
-  start-shell:
-    desc: "Start React shell"
-    silent: true
-    cmds:
-      - task check-docker
-      - docker-compose -f docker-compose.local.yaml up -d shell
-
   upload-init:
     desc: "Initialize LocalStack: create S3 bucket, apply CORS, and provision DynamoDB table"
     silent: true
@@ -347,7 +340,6 @@ tasks:
       - task frontend-build
       - task playground-build
       - task start-nginx
-      - task start-shell
 
   logs:
     desc: "View logs from all services"

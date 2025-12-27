@@ -126,7 +126,7 @@ const SignupScreen: React.FC = () => {
     return (
         <div
             className={
-                'parent-container m-auto grid h-screen grid-cols-2 max-md:grid-cols-1'
+                'parent-container m-auto grid h-screen grid-cols-2 max-md:grid-cols-1 dark:bg-neutral-900'
             }
         >
             <div className={'tile h-full'}>
