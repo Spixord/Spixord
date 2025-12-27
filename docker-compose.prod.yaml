@@ -35,6 +35,8 @@ services:
 
     volumes:
       - /app/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - /dev/null:/etc/nginx/conf.d/default.conf
+      - /app/nginx/conf.d/health.conf:/etc/nginx/conf.d/health.conf:ro
       - /app/nginx/conf.d/web.prod.conf:/etc/nginx/conf.d/web.prod.conf:ro
       - /app/nginx/conf.d/api.prod.conf:/etc/nginx/conf.d/api.prod.conf:ro
       - /app/nginx/conf.d/mattermost.prod.conf:/etc/nginx/conf.d/mattermost.prod.conf:ro
