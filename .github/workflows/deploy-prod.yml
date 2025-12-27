@@ -138,6 +138,7 @@ jobs:
           
           # Copy nginx config files with directory structure
           cp nginx/nginx.conf /tmp/deploy/nginx/
+          cp nginx/conf.d/health.conf /tmp/deploy/nginx/conf.d/
           cp nginx/conf.d/web.prod.conf /tmp/deploy/nginx/conf.d/
           cp nginx/conf.d/api.prod.conf /tmp/deploy/nginx/conf.d/
           cp nginx/conf.d/mattermost.prod.conf /tmp/deploy/nginx/conf.d/

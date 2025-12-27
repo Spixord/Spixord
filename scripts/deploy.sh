@@ -137,6 +137,7 @@ log "Verifying artifact files:"
 for file in \
   /app/docker-compose.prod.yaml \
   /app/nginx/nginx.conf \
+  /app/nginx/conf.d/health.conf \
   /app/nginx/conf.d/web.prod.conf \
   /app/nginx/conf.d/api.prod.conf \
   /app/nginx/conf.d/mattermost.prod.conf \
