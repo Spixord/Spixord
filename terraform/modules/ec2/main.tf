@@ -9,6 +9,21 @@ data "aws_ami" "ubuntu" {
 
 data "aws_caller_identity" "current" {}
 
+data "aws_ebs_volume" "existing_mm_data" {
+  most_recent = true
+
+  filter {
+    name   = "tag:Name"
+    # This matches: "${var.instance_tag_name}-mm-data" from your private repo
+    values = ["spixord-prod-instance-mm-data"]
+  }
+
+  filter {
+    name   = "tag:Role"
+    values = ["mattermost-data"]
+  }
+}
+
 # ============================================================================
 # Security Groups
 # ============================================================================
@@ -246,6 +261,17 @@ resource "aws_instance" "main" {
     aws_iam_role_policy_attachment.ssm_attach,
     aws_iam_role_policy_attachment.instance_connect_attach
   ]
+}
+
+resource "aws_volume_attachment" "mm_att" {
+  # Terraform/AWS API requires this format
+  device_name  = "/dev/xvdg"
+
+  volume_id    = data.aws_ebs_volume.existing_mm_data.id
+  instance_id  = aws_instance.main.id
+
+  # This steals the volume from any old/dead instances
+  force_detach = true
 }
 
 # ============================================================================

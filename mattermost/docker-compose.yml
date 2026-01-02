@@ -1,0 +1,44 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:15
+    container_name: mattermost-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mmuser
+      POSTGRES_PASSWORD: root123
+      POSTGRES_DB: mattermost
+    volumes:
+      - /var/lib/postgresql/data:/var/lib/postgresql/data
+    networks:
+      - mmnet
+
+  app:
+    image: mattermost/mattermost-enterprise-edition:latest
+    container_name: mattermost-app
+    ports:
+      - "8065:8065"
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      MM_SQLSETTINGS_DRIVERNAME: postgres
+      MM_SQLSETTINGS_DATASOURCE: postgres://mmuser:root123@db:5432/mattermost?sslmode=disable
+      MM_SERVICESETTINGS_SITEURL: https://mattermost.internal.spixord.com
+      MM_FILESETTINGS_DRIVERNAME: amazons3
+      MM_FILESETTINGS_AMAZONS3BUCKET: mattermost-prod-files
+      MM_FILESETTINGS_AMAZONS3REGION: us-east-1
+      MM_FILESETTINGS_AMAZONS3SSL: "true"
+      MM_FILESETTINGS_AMAZONS3S3SIGNATUREVERSION: S3v4
+    volumes:
+      - /opt/mattermost/data/config:/mattermost/config
+      - /opt/mattermost/data/data:/mattermost/data
+      - /opt/mattermost/data/logs:/mattermost/logs
+      - /opt/mattermost/data/plugins:/mattermost/plugins
+    networks:
+      - mmnet
+
+networks:
+  mmnet:
+    driver: bridge

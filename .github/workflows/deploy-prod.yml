@@ -10,6 +10,7 @@ on:
       - 'terraform/**'
       - 'scripts/**'
       - 'docker-compose.prod.yaml'
+      - 'mattermost/docker-compose.yml'
       - '.github/workflows/deploy-prod.yml'
   workflow_dispatch:
 
@@ -143,6 +144,8 @@ jobs:
           cp nginx/conf.d/api.prod.conf /tmp/deploy/nginx/conf.d/
           cp nginx/conf.d/mattermost.prod.conf /tmp/deploy/nginx/conf.d/
           cp nginx/upstreams/upstreams.prod.conf /tmp/deploy/nginx/upstreams/
+          
+          cp -r mattermost /tmp/deploy/
           
           # Copy docker-compose
           cp docker-compose.prod.yaml /tmp/deploy/
@@ -525,3 +528,46 @@ jobs:
           echo ""
           echo "✗ Deploy timed out after 30 minutes"
           exit 1
+
+  cleanup-rds:
+    name: Delete RDS Instance (Cost Optimization)
+    runs-on: ubuntu-latest
+    needs: remote-deploy
+    if: always()
+
+    steps:
+      - name: Download Terraform outputs
+        uses: actions/download-artifact@v4
+        with:
+          name: infra-output-prod
+          path: ./artifact
+
+      - name: Configure AWS credentials (Assume Role via OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-cleanup-rds
+
+      - name: Delete RDS Instance
+        run: |
+          set -euo pipefail
+
+          echo "Reading RDS identifier from Terraform output..."
+          RDS_IDENTIFIER=$(jq -r '.rds_instance_id.value // empty' artifact/infra-output.json)
+
+          if [ -z "$RDS_IDENTIFIER" ] || [ "$RDS_IDENTIFIER" = "null" ]; then
+            echo "⚠ No RDS instance found in terraform output, skipping deletion"
+            exit 0
+          fi
+
+          echo "Found RDS instance: $RDS_IDENTIFIER"
+          echo "Deleting RDS instance (skip final snapshot)..."
+
+          aws rds delete-db-instance \
+            --db-instance-identifier "$RDS_IDENTIFIER" \
+            --skip-final-snapshot \
+            --region "${AWS_REGION}" \
+          || echo "⚠ RDS deletion failed or instance already deleted"
+
+          echo "✓ RDS deletion initiated for: $RDS_IDENTIFIER"

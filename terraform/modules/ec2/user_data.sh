@@ -1,3 +1,5 @@
+terraform/modules/ec2/user_data.sh
+
 #!/bin/bash
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -32,6 +34,69 @@ fi
 # create runtime dirs
 mkdir -p /run/"$${app_name}" /app /var/www/frontend /var/www/certbot /app/nginx/conf.d /app/ssl
 chmod 700 /run/"$${app_name}"
+
+# ============================================================================
+# 2. WAIT FOR & MOUNT DATA VOLUME
+# ============================================================================
+echo "$(date -u) checking for data volume..."
+
+# We don't know the Volume ID, but we know it will be the second disk.
+# On AWS Nitro instances (t3, m5, etc), Root is nvme0n1, First data disk is nvme1n1.
+DATA_DEVICE="/dev/nvme1n1"
+MOUNT_ROOT="/mnt/mmdata"
+
+# Loop for up to 20 minutes waiting for you to run the Private Terraform
+MAX_RETRIES=120 # 120 * 10s = 20 minutes
+COUNT=0
+
+while [ ! -b "$DATA_DEVICE" ]; do
+    if [ "$COUNT" -ge "$MAX_RETRIES" ]; then
+        echo "$(date -u) TIMEOUT: Data device $DATA_DEVICE did not appear after 20 minutes."
+        # Optional: Fail hard, or start empty (risky)
+        exit 1
+    fi
+
+    echo "$(date -u) Waiting for data device $DATA_DEVICE to be attached... (Attempt $COUNT/$MAX_RETRIES)"
+    echo "  -> NOTE: Run the Private Terraform now to attach the volume!"
+    sleep 10
+    COUNT=$((COUNT+1))
+done
+
+echo "$(date -u) Found data device: $DATA_DEVICE"
+
+# --- MOUNT LOGIC (Standard from here on) ---
+
+# Check/Create Filesystem (Safety check)
+if ! blkid "$DATA_DEVICE" >/dev/null; then
+    echo "Formatting new volume..."
+    mkfs.ext4 -F "$DATA_DEVICE"
+fi
+
+mkdir -p "$MOUNT_ROOT"
+
+# Mount main volume
+if ! mountpoint -q "$MOUNT_ROOT"; then
+    mount "$DATA_DEVICE" "$MOUNT_ROOT"
+fi
+
+# Ensure sub-directories exist on the disk
+mkdir -p "$MOUNT_ROOT/mattermost" "$MOUNT_ROOT/postgres" "$MOUNT_ROOT/letsencrypt"
+
+# Create container mount targets
+mkdir -p /opt/mattermost/data /var/lib/postgresql /etc/letsencrypt
+
+# Bind Mounts
+mount --bind "$MOUNT_ROOT/mattermost" /opt/mattermost/data
+mount --bind "$MOUNT_ROOT/postgres" /var/lib/postgresql
+mount --bind "$MOUNT_ROOT/letsencrypt" /etc/letsencrypt
+
+# Persist in fstab
+echo "$DATA_DEVICE $MOUNT_ROOT ext4 defaults,nofail 0 2" >> /etc/fstab
+echo "$MOUNT_ROOT/mattermost /opt/mattermost/data none bind,defaults,nofail 0 0" >> /etc/fstab
+echo "$MOUNT_ROOT/postgres /var/lib/postgresql none bind,defaults,nofail 0 0" >> /etc/fstab
+echo "$MOUNT_ROOT/letsencrypt /etc/letsencrypt none bind,defaults,nofail 0 0" >> /etc/fstab
+
+echo "$(date -u) Volume mounted successfully."
 
 # ---------- fetch secrets ----------
 echo "$(date -u) fetching secrets $${secrets_name}"
