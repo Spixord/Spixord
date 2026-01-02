@@ -348,6 +348,48 @@ log "Giving containers time to initialize..."
 sleep 5
 
 # ============================================================================
+# STEP 6.5: Start Mattermost
+# ============================================================================
+log ""
+log "--- STEP 6.5: Starting Mattermost ---"
+
+# 1. Ensure the persistent data directory exists (Should be mounted by user_data)
+mkdir -p /opt/mattermost/data
+
+# 2. Move the Mattermost compose file from the artifact to the correct location
+# Assuming you packed it into the zip as /app/mattermost/docker-compose.yml
+if [ -f "/app/mattermost/docker-compose.yml" ]; then
+    mkdir -p /opt/mattermost
+    cp /app/mattermost/docker-compose.yml /opt/mattermost/docker-compose.yml
+    log "✓ Mattermost compose file installed to /opt/mattermost/"
+else
+    log "⚠ WARNING: Mattermost compose file not found in artifacts!"
+fi
+
+# 3. Start Mattermost
+if [ -f "/opt/mattermost/docker-compose.yml" ]; then
+    log "Starting Mattermost containers..."
+    cd /opt/mattermost
+
+    # Pull images first
+    docker compose pull --quiet
+
+    # Start up
+    if docker compose up -d; then
+        log "✓ Mattermost started successfully"
+    else
+        log "✗ FAILED: Mattermost failed to start"
+        # We don't exit 1 here to ensure we still check health of main app,
+        # but you might want to strict fail depending on preference.
+    fi
+
+    # Return to app dir for health checks
+    cd /app
+else
+    log "✗ SKIPPING: No docker-compose found for Mattermost"
+fi
+
+# ============================================================================
 # STEP 7: Health checks
 # ============================================================================
 log ""
