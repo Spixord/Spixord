@@ -33,6 +33,7 @@ yarn-debug.log*
 yarn-error.log*
 /frontend/*.tsbuildinfo
 /.idea
+/.vscode
 
 ### Backend - applications microservice
 *.fsp

@@ -1,0 +1,87 @@
+name: Deploy Static Site to S3+CloudFront
+
+on:
+  push:
+    branches: [ waitlist-deploy ]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/deploy-static.yml'
+  workflow_dispatch:
+
+env:
+  AWS_REGION: us-east-1
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: github-actions-static-deploy
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend
+        working-directory: frontend
+        env:
+          VITE_REACT_APP_API_URL: ${{ secrets.VITE_REACT_APP_API_URL }}
+          VITE_HMR_HOST: ${{ secrets.VITE_HMR_HOST }}
+        run: |
+          cat > .env.production <<EOF
+          VITE_REACT_APP_API_URL=${VITE_REACT_APP_API_URL}
+          VITE_HMR_HOST=${VITE_HMR_HOST}
+          EOF
+          npm ci
+          npm run build
+
+      - name: Verify build artifacts
+        run: |
+          echo "✓ Build directory contents:"
+          ls -lh frontend/dist-waitlist/
+          
+          # Check for Git LFS pointers in video files
+          if find frontend/dist-waitlist -name '*.mp4' -size -1M | grep -q .; then
+            echo "⚠ Warning: Found small MP4 files (possible Git LFS pointers)"
+            find frontend/dist-waitlist -name '*.mp4' -exec ls -lh {} \;
+          fi
+
+      - name: Deploy to S3
+        run: |
+          aws s3 sync frontend/dist-waitlist/ s3://${{ secrets.STATIC_SITE_BUCKET }}/ \
+            --delete \
+            --cache-control "public,max-age=31536000,immutable" \
+            --exclude "index.html" \
+            --exclude "*.html"
+          
+          # Upload HTML files without cache (for SPA routing)
+          aws s3 sync frontend/dist-waitlist/ s3://${{ secrets.STATIC_SITE_BUCKET }}/ \
+            --exclude "*" \
+            --include "*.html" \
+            --cache-control "public,max-age=0,must-revalidate"
+
+      - name: Invalidate CloudFront cache
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }} \
+            --paths "/*"
+
+      - name: Deployment complete
+        run: |
+          echo "✓ Deployed to: https://${{ secrets.DOMAIN_NAME }}"
+          echo "✓ CloudFront invalidation started (may take 1-2 minutes)"
