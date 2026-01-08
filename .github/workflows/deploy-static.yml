@@ -49,6 +49,17 @@ jobs:
           EOF
           npm ci
           npm run build
+          
+          # Rename waitlist.html to index.html for standard SPA routing
+          if [ -f dist-waitlist/waitlist.html ]; then
+            echo "✓ Renaming waitlist.html to index.html"
+            mv dist-waitlist/waitlist.html dist-waitlist/index.html
+          elif [ ! -f dist-waitlist/index.html ]; then
+            echo "✗ ERROR: Neither waitlist.html nor index.html found in build output"
+            exit 1
+          else
+            echo "✓ index.html already exists, no rename needed"
+          fi
 
       - name: Verify build artifacts
         run: |

@@ -110,7 +110,7 @@ const DemoHeroSection = () => {
                             ))}
                         </div>
                         <span className="md:text-md text-sm leading-relaxed text-neutral-50/70 sm:text-base">
-                            We&#39;re 3D creators too 😊. We know the pain of
+                            We&#39;re 3D creators too 😎. We know the pain of
                             clunky tools, endless revisions, lost files, version
                             chaos, and broken exports between software. Teams
                             still send ZIPs around because there&#39;s no merge
