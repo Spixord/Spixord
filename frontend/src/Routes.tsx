@@ -1,6 +1,5 @@
-import React, { lazy, Suspense } from 'react';
+import React, { lazy } from 'react';
 import {
-    BrowserRouter as Router,
     Navigate,
     Route,
     Routes,
@@ -19,7 +18,6 @@ import Analytics from '@pages/Studio/Analytics';
 import { WaitList } from '@pages/WaitList';
 import { StudioLayout } from '@components/StudioLayout';
 
-// Lazy-loaded components for rarely accessed or large pages
 const Market = lazy(() => import('./pages/Marketplace/MarketLanding'));
 const UserAccount = lazy(() => import('./pages/UserAccount/UserAccount'));
 const ProfileApplication = lazy(
@@ -34,8 +32,8 @@ const ArtistProfileApplication = lazy(
 
 const AppRoutes: React.FC = () => {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
-            <Router>
+        // <Suspense fallback={<div>Loading...</div>}>
+        //     <Router>
                 <Routes>
                     {/* Public Routes */}
                     {/*<Route path={'/'} element={<LandingScreen />} />*/}
@@ -93,8 +91,8 @@ const AppRoutes: React.FC = () => {
                         element={<Navigate to="/login" replace />}
                     />
                 </Routes>
-            </Router>
-        </Suspense>
+        //     </Router>
+        // </Suspense>
     );
 };
 

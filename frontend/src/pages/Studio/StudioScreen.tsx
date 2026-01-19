@@ -1,6 +1,6 @@
 // src/screens/StudioScreen.tsx
 import React, { useEffect, useRef, useState } from 'react';
-import Logo from '@assets/svg/logo';
+import LogoWordmark from '@assets/svg/logo-wordmark';
 import Google from '@assets/svg/google';
 import Apple from '@assets/svg/apple';
 import Rig from '@assets/svg/rig';

@@ -1,12 +1,14 @@
 import { GraphQLResponse, Variables } from 'relay-runtime';
 
+const API_URL = import.meta.env.PUBLIC_API_URL;
+
 async function fetchGraphQL(
     text: string,
     variables: Variables
 ): Promise<GraphQLResponse> {
     try {
         const response = await fetch(
-            `${import.meta.env.VITE_REACT_APP_API_URL}/graphql/`,
+            `${API_URL}/graphql/`,
             {
                 method: 'POST',
                 headers: {

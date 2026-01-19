@@ -1,5 +1,5 @@
 import React from 'react';
-import Logo from '@assets/svg/logo';
+import LogoWordmark from '@assets/svg/logo-wordmark';
 import { Link } from 'react-router-dom';
 import Notifications from '@assets/svg/notifications';
 import { UserProfileDropdown } from '@components/UserProfileDropdown';
@@ -21,8 +21,14 @@ const HeroSection = () => {
                 {/* Header navigation - responsive grid */}
                 <div className="relative grid grid-cols-2 items-center gap-4 lg:grid-cols-3 dark:text-neutral-50">
                     {/* Logo section */}
-                    <Link to="/">
-                        <Logo width={'20px'} classname="w-32 sm:w-56" />
+                    <Link
+                        to="/"
+                        className="flex items-center gap-2 justify-self-start rounded-xl bg-neutral-50 p-2 shadow-2xl shadow-neutral-900/30 sm:gap-3 sm:p-3 dark:bg-neutral-900"
+                    >
+                        <LogoWordmark width={'20px'} classname="sm:w-6" />
+                        <span className="bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 bg-clip-text text-sm font-bold tracking-[0.2em] text-transparent sm:text-xl sm:tracking-[0.5em] lg:text-2xl">
+                            Spixord
+                        </span>
                     </Link>
 
                     {/* Navigation menu - hidden on mobile, shown on desktop */}

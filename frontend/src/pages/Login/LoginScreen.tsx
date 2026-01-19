@@ -7,7 +7,7 @@ import { LoginTab1 } from './components/LoginTab1';
 import { LoginTab2 } from './components/LoginTab2';
 import { Button } from '@components/Button';
 import { loginUser } from '@graphql/mutations/LoginMutation';
-import Logo from '@assets/svg/logo';
+import LogoIcon from '@assets/svg/logo-icon';
 import { useAuthStore } from '@stores/authStore';
 import { LoginMutation$data } from '@graphql/mutations/__generated__/LoginMutation.graphql';
 import { validateEmail } from '@features/applications/Validations';
@@ -142,7 +142,7 @@ const LoginScreen: React.FC = () => {
                     className="flex h-screen flex-col items-center justify-center"
                     onSubmit={handleSubmit}
                 >
-                    <Logo width={'48px'} classname="mr-3 mb-4 w-1/3" />
+                    <LogoIcon width={'104px'} />
                     <Heading
                         initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}

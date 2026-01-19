@@ -5,13 +5,15 @@ RUN apk add --no-cache git
 # Dependencies installer
 FROM base AS deps
 COPY package*.json ./
-RUN npm ci
+RUN npm i
 
 # Local dev
 FROM deps AS local
 COPY . .
+ENV CHOKIDAR_USEPOLLING=true
+ENV WATCHPACK_POLLING=true
 EXPOSE 5173
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+CMD ["npm", "run", "dev"]
 
 # Dev environment builder
 FROM deps AS dev-builder

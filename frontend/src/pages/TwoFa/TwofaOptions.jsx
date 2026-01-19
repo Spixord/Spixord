@@ -3,7 +3,7 @@ import React from 'react';
 import { Button } from '../../components/Button';
 import { SubHeading } from '../../components/SubHeading';
 import { Heading } from '../../components/Heading';
-import Logo from '../../assets/svg/logo';
+import LogoWordmark from '../../assets/svg/logo-wordmark';
 
 const TwofaForm = () => {
     return (
@@ -18,7 +18,7 @@ const TwofaForm = () => {
                         'flex h-full flex-col items-center justify-center'
                     }
                 >
-                    <Logo width={'24px'} classname="mb-4" />
+                    <LogoWordmark width={'24px'} classname="mb-4" />
                     <Heading
                         initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}

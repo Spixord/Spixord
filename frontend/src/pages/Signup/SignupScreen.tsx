@@ -1,4 +1,3 @@
-/// <reference types="vite-plugin-svgr/client" />
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
@@ -10,7 +9,7 @@ import { Button } from '@components/Button';
 import { Heading } from '@components/Heading';
 import { SubHeading } from '@components/SubHeading';
 import { registerUser } from '@graphql/mutations/RegisterMutation';
-import Logo from '@assets/svg/logo';
+import LogoIcon from '@assets/svg/logo-icon';
 import { useAuthStore } from '@stores/authStore';
 import type { RegisterMutation } from '@graphql/mutations/__generated__/RegisterMutation.graphql';
 import BackButton from '@components/BackButton';
@@ -128,7 +127,7 @@ const SignupScreen: React.FC = () => {
     return (
         <div
             className={
-                'parent-container m-auto grid h-screen grid-cols-2 max-md:grid-cols-1'
+                'parent-container m-auto grid h-screen grid-cols-2 max-md:grid-cols-1 dark:bg-neutral-900'
             }
         >
             <div className={'tile h-full'}>
@@ -142,7 +141,7 @@ const SignupScreen: React.FC = () => {
                         'flex h-full flex-col items-center justify-center'
                     }
                 >
-                    <Logo width={'48px'} classname="mb-4" />
+                    <LogoIcon width={'104px'} />
                     {(showSignupTab1 || showSignupTab2) && (
                         <Heading
                             initial={{ opacity: 0, y: -20 }}

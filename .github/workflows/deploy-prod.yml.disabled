@@ -95,13 +95,13 @@ jobs:
       - name: Build frontend
         working-directory: frontend
         env:
-          VITE_REACT_APP_API_URL: ${{ secrets.VITE_REACT_APP_API_URL }}
-          VITE_HMR_HOST: ${{ secrets.VITE_HMR_HOST }}
+          REACT_APP_API_URL: ${{ secrets.REACT_APP_API_URL }}
+          HMR_HOST: ${{ secrets.HMR_HOST }}
         run: |
           set -euo pipefail
           cat > .env.production <<EOF
-          VITE_REACT_APP_API_URL=${VITE_REACT_APP_API_URL}
-          VITE_HMR_HOST=${VITE_HMR_HOST}
+          REACT_APP_API_URL=${REACT_APP_API_URL}
+          HMR_HOST=${HMR_HOST}
           EOF
           npm ci
           npm run build

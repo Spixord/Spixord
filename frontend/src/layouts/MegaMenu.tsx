@@ -1,11 +1,10 @@
-/// <reference types="vite-plugin-svgr/client" />
 import React, { useEffect, useState } from 'react';
 import '@assets/css/megamenu.css';
 import { Link } from 'react-router-dom';
 import { UserProfileDropdown } from '@components/UserProfileDropdown';
 import Notifications from '@assets/svg/notifications';
 import Menu from '@assets/svg/menu';
-import Logo from '@assets/svg/logo';
+import LogoWordmark from '@assets/svg/logo-wordmark';
 import { useAuthStore } from '@stores/authStore';
 
 interface MegaMenuProps {
@@ -54,11 +53,10 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ classname = '' }) => {
                     <Link
                         to="/"
                         className={
-                            'mx-6 flex items-center text-lg font-bold uppercase no-underline max-md:mx-2 dark:text-neutral-100'
+                            'flex items-center text-lg font-bold max-md:mx-2'
                         }
                     >
-                        <Logo width={'24px'} classname="mr-4" />
-                        Spixord
+                        <LogoWordmark width={'128px'} />
                     </Link>
                     <ul className="menu-items hidden items-center no-underline md:flex md:flex-row dark:text-neutral-100">
                         <li className="list-none transition-all duration-300 ease-in-out">

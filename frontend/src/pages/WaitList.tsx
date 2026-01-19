@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
-import Logo from '@assets/svg/logo';
+import LogoWordmark from '@assets/svg/logo-wordmark';
 import { validateEmail } from '@features/authentication/Validations';
 import InputField from '@components/InputField';
 import { useSnackbar } from 'notistack';
@@ -44,7 +44,7 @@ const HeroSection = () => {
 
         // Construct WebSocket URL
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const apiUrl = import.meta.env.VITE_REACT_APP_API_URL.replace(
+        const apiUrl = import.meta.env.PUBLIC_API_URL.replace(
             /^https?:\/\//,
             ''
         );
@@ -219,7 +219,7 @@ const HeroSection = () => {
                 {/* Header */}
                 <div className="relative grid grid-cols-2 items-center gap-4 text-neutral-50 lg:grid-cols-3">
                     <div className="flex items-center gap-2 justify-self-start p-2 sm:gap-3 sm:p-3">
-                        <Logo width={'20px'} classname="sm:w-6" />
+                        <LogoWordmark width={'20px'} classname="sm:w-6" />
                         <span className="bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 bg-clip-text text-xs font-bold tracking-widest text-transparent sm:text-lg md:text-xl lg:text-2xl">
                             SPIXORD
                         </span>

@@ -16,4 +16,18 @@ export default [
     ...tseslint.configs.recommended,
     pluginReact.configs.flat.recommended,
     eslintConfigPrettier,
+    {
+        files: [
+            'tailwind.config.*',
+            'postcss.config.*',
+            'webpack.config.*',
+        ],
+        languageOptions: {
+            globals: globals.node,
+        },
+        rules: {
+            '@typescript-eslint/no-require-imports': 'off',
+            'no-undef': 'off',
+        },
+    },
 ];

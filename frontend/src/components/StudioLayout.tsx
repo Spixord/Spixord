@@ -1,7 +1,7 @@
 // src/layouts/StudioLayout.tsx
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, Outlet } from 'react-router-dom';
-import Logo from '@assets/svg/logo';
+import LogoWordmark from '@assets/svg/logo-wordmark';
 import gsap from 'gsap';
 import RightArrow from '@assets/svg/rightarrow';
 import { UserProfilePicture } from '@components/UserProfilePicture';
@@ -77,8 +77,14 @@ export const StudioLayout: React.FC = () => {
                         baseclass="absolute top-0 left-0"
                         classname="fill-neutral-900 transition-colors duration-200 hover:fill-neutral-700 dark:fill-neutral-50 dark:hover:fill-neutral-300"
                     />
-                    <Logo width={'20px'} classname="mt-12 mr-3 w-full p-3" />
-                    <div className="w-full space-y-4 pl-4 dark:text-neutral-50/50" ref={leftContentRef}>
+                    <LogoWordmark
+                        width={'20px'}
+                        classname="mt-12 mr-3 w-full p-3"
+                    />
+                    <div
+                        className="w-full space-y-4 pl-4 dark:text-neutral-50/50"
+                        ref={leftContentRef}
+                    >
                         <div
                             className={`flex cursor-pointer items-center gap-3 rounded-l-lg p-2 transition-colors ${
                                 currentPath === '/studio'
