@@ -5,6 +5,7 @@ import { RelayEnvironmentProvider } from 'react-relay/hooks';
 import RelayEnvironment from './environment';
 import { SnackbarProvider } from 'notistack';
 import './index.css';
+import { WaitListDemo } from '@pages/WaitListDemo';
 // import { WaitListDemo } from '@pages/WaitListDemo';
 
 const container = document.getElementById('root');
@@ -18,8 +19,8 @@ const App = () => (
                     <Routes>
                         {/*<Route path="/" element={<WaitList />} />*/}
                         {/*<Route path="*" element={<WaitList />} />*/}
-                        {/*<Route path="/" element={<WaitListDemo />} />*/}
-                        {/*<Route path="*" element={<WaitListDemo />} />*/}
+                        <Route path="/" element={<WaitListDemo />} />
+                        <Route path="*" element={<WaitListDemo />} />
                     </Routes>
                 </BrowserRouter>
             </SnackbarProvider>

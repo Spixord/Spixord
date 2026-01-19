@@ -44,7 +44,7 @@ const HeroSection = () => {
 
         // Construct WebSocket URL
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const apiUrl = API_URL.replace(
+        const apiUrl = import.meta.env.PUBLIC_API_URL.replace(
             /^https?:\/\//,
             ''
         );
