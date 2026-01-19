@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import LogoWordmark from '@assets/svg/logo-wordmark';
-import LogoIcon from '@assets/svg/logo-icon';
 
 const DemoHeroSection = () => {
     const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
@@ -36,7 +35,7 @@ const DemoHeroSection = () => {
             <div className="relative z-10 flex h-full w-full justify-center px-4 py-6 backdrop-blur-3xl sm:px-8 lg:px-20 lg:py-10">
                 {/* Logo */}
                 <span className="fixed top-5 left-5">
-                    <LogoIcon width={'20px'} classname="w-32 sm:w-56" />
+                    <LogoWordmark width={'20px'} classname="w-32 sm:w-56" />
                 </span>
                 <div className="fixed top-5 right-5 flex items-center space-x-4">
                     <span>
