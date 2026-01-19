@@ -13,6 +13,7 @@ import LogoIcon from '@assets/svg/logo-icon';
 import { useAuthStore } from '@stores/authStore';
 import type { RegisterMutation } from '@graphql/mutations/__generated__/RegisterMutation.graphql';
 import BackButton from '@components/BackButton';
+import space from '@assets/img/Space.png';
 
 interface UserInput {
     email: string;
@@ -319,9 +320,11 @@ const SignupScreen: React.FC = () => {
             </div>
 
             <div className="block h-full bg-neutral-300 max-md:hidden">
-                <h1 className="tile-marker h-full">
-                    Looping Simulation from Blender
-                </h1>
+                <img
+                    className="h-full w-full object-cover"
+                    src={space}
+                    alt=""
+                />
             </div>
         </div>
     );

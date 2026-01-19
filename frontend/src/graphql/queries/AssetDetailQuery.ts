@@ -8,6 +8,12 @@ export const AssetDetailQuery = graphql`
             description
             format
             polyCount
+            textureType
+            environmentType
+            dynamicRange
+            rigType
+            boneCount
+            uvStatus
             status
             isPublished
             price

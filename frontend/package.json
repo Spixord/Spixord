@@ -34,6 +34,7 @@
         "react-tooltip": "^5.21.1",
         "recharts": "^3.0.0",
         "relay-runtime": "^18.2.0",
+        "subscriptions-transport-ws": "^0.11.0",
         "three": "^0.175.0",
         "three-stdlib": "^2.35.16",
         "web-vitals": "^2.1.4",

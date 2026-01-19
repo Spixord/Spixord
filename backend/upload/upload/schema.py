@@ -11,6 +11,9 @@ import graphene
 from django.conf import settings
 from graphene import relay
 from graphql import GraphQLError
+from channels.layers import get_channel_layer
+from asgiref.sync import async_to_sync
+import base64
 
 from backend_shared import login_required_gql
 from .utils.obj_analyzer import OBJAnalyzer
@@ -105,6 +108,16 @@ def get_asset_events_table():
     )
     return dynamodb_resource.Table("asset_events")
 
+def get_comments_table():
+    dynamodb_resource = boto3.resource(
+        "dynamodb",
+        endpoint_url=settings.AWS_DYNAMODB_ENDPOINT_URL,
+        aws_access_key_id=settings.AWS_ACCESS_KEY_ID or "test",
+        aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY or "test",
+        region_name=settings.AWS_DYNAMODB_REGION,
+    )
+    return dynamodb_resource.Table("Comments")
+
 
 def _determine_file_type(filename, content_type, explicit_purpose=None):
     if explicit_purpose:
@@ -121,6 +134,65 @@ def _determine_file_type(filename, content_type, explicit_purpose=None):
         return "rig"
     return "other"
 
+def sanitize_content(text: str) -> str:
+    try:
+        import bleach
+        return bleach.clean(text, tags=[], strip=True)
+    except Exception:
+        return text.replace("<", "&lt;").replace(">", "&gt;")
+
+
+def _encode_cursor(created_at: str, comment_id: str) -> str:
+    return base64.b64encode(f"{created_at}::{comment_id}".encode()).decode()
+
+
+def _decode_cursor(cursor: str):
+    try:
+        decoded = base64.b64decode(cursor.encode()).decode()
+        created_at, comment_id = decoded.split("::", 1)
+        return created_at, comment_id
+    except Exception:
+        return None
+
+def broadcast_comment_update(
+    asset_id: str, mutation_type: str, comment_data=None, deleted_comment_id=None
+):
+    """Broadcast comment updates to WebSocket subscribers"""
+    channel_layer = get_channel_layer()
+    if channel_layer:
+        room_group_name = f"comments_{asset_id}"
+
+        data = {
+            "mutation_type": mutation_type,
+            "asset_id": asset_id,
+        }
+
+        if comment_data:
+            data["comment"] = comment_data
+
+        if deleted_comment_id:
+            data["deleted_comment_id"] = deleted_comment_id
+
+        async_to_sync(channel_layer.group_send)(
+            room_group_name, {"type": "comment_message", "data": data}
+        )
+
+def broadcast_asset_update(user_id: str, asset_data):
+    """Broadcast asset updates to WebSocket subscribers"""
+    channel_layer = get_channel_layer()
+    if channel_layer:
+        room_group_name = f"assets_{user_id}"
+
+        async_to_sync(channel_layer.group_send)(
+            room_group_name,
+            {
+                "type": "asset_update",
+                "data": {
+                    "mutation_type": "CREATE",
+                    "asset": asset_data,
+                }
+            }
+        )
 
 # ─── FILE TYPE ─────────────────────────────────────────────────
 
@@ -173,8 +245,14 @@ class AssetType(graphene.ObjectType):
     title = graphene.String(required=True)
     description = graphene.String()
     format = graphene.String()
-    poly_count = graphene.Int()
+    poly_count = graphene.String()
     resolution = graphene.String()
+    texture_type = graphene.String()
+    environment_type = graphene.String()
+    dynamic_range = graphene.String()
+    rig_type = graphene.String()
+    bone_count = graphene.String()
+    uv_status = graphene.String()
     status = graphene.String()
     uploaded_by = graphene.String()
     uploaded_at = graphene.String()
@@ -247,12 +325,18 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
         description = graphene.String()
         format = graphene.String()
         asset_type = graphene.String(required=True)
-        poly_count = graphene.Int()
+        poly_count = graphene.String()
         resolution = graphene.String()
         category = graphene.String()
         tags = graphene.List(graphene.String)
         files = graphene.List(FileUploadInput, required=True)
         preview_image = FileUploadInput(required=True)
+        texture_type = graphene.String()  # For textures: diffuse, normal, etc.
+        environment_type = graphene.String()  # For HDRI: indoor, outdoor, etc.
+        dynamic_range = graphene.String()  # For HDRI: 8-bit, 16-bit, 32-bit
+        rig_type = graphene.String()  # For rigs: biped, quadruped, etc.
+        bone_count = graphene.String()  # For rigs: simple, standard, complex
+        uv_status = graphene.String()  # For models: unwrapped, overlapping, none
 
     asset_id = graphene.String()
     upload_urls = graphene.List(graphene.String)
@@ -282,8 +366,14 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
             "title": inputs["title"],
             "description": inputs.get("description", ""),
             "format": inputs.get("format", ""),
+            "texture_type": inputs.get("texture_type", ""),
+            "environment_type": inputs.get("environment_type", ""),
+            "dynamic_range": inputs.get("dynamic_range", ""),
+            "rig_type": inputs.get("rig_type", ""),
+            "bone_count": inputs.get("bone_count", ""),
+            "uv_status": inputs.get("uv_status", ""),
             "asset_type": inputs["asset_type"],
-            "poly_count": inputs.get("poly_count", 0),
+            "poly_count": inputs.get("poly_count", ""),
             "resolution": inputs.get("resolution", "na"),
             "category": inputs.get("category", ""),
             "tags": inputs.get("tags", []),
@@ -473,6 +563,14 @@ class CompleteAssetUploadMutation(relay.ClientIDMutation):
         try:
             resp = table.get_item(Key={"asset_id": asset_id})
             updated_item = resp.get("Item")
+
+            # Broadcast the update via WebSocket
+            if updated_item:
+                broadcast_asset_update(
+                    str(user.id),
+                    updated_item
+                )
+
             return CompleteAssetUploadMutation(
                 asset=AssetType(**updated_item), success=True
             )
@@ -744,6 +842,54 @@ class AssetAnalyticsType(graphene.ObjectType):
     daily_metrics = graphene.List(AssetMetricsType)
     performance_score = graphene.Float()
 
+class CommentType(graphene.ObjectType):
+    comment_id = graphene.String(required=True)
+    asset_id = graphene.String(required=True)
+    user_id = graphene.String()
+    authorDisplayName = graphene.String()
+    content = graphene.String()
+    created_at = graphene.String()
+    edited_at = graphene.String()
+    parent_id = graphene.String()
+    status = graphene.String()
+    reports = graphene.List(graphene.String)
+
+
+class PageInfoType(graphene.ObjectType):
+    has_next_page = graphene.Boolean(required=True)
+    end_cursor = graphene.String()
+
+
+class CommentEdge(graphene.ObjectType):
+    node = graphene.Field(CommentType, required=True)
+    cursor = graphene.String(required=True)
+
+
+class CommentConnection(graphene.ObjectType):
+    edges = graphene.List(CommentEdge, required=True)
+    page_info = graphene.Field(PageInfoType, required=True)
+
+
+# Add input types
+class CreateCommentInput(graphene.InputObjectType):
+    asset_id = graphene.String(required=True)
+    content = graphene.String(required=True)
+    authorDisplayName = graphene.String(required=True)
+    parent_id = graphene.String()
+
+
+class UpdateCommentInput(graphene.InputObjectType):
+    comment_id = graphene.String(required=True)
+    content = graphene.String(required=True)
+
+
+class DeleteCommentInput(graphene.InputObjectType):
+    comment_id = graphene.String(required=True)
+
+
+class ReportCommentInput(graphene.InputObjectType):
+    comment_id = graphene.String(required=True)
+    reason = graphene.String()
 
 class AnalyzeAssetMutation(relay.ClientIDMutation):
     class Input:
@@ -929,6 +1075,260 @@ class DeleteAssetMutation(relay.ClientIDMutation):
 
         return DeleteAssetMutation(success=True)
 
+class CreateCommentMutation(relay.ClientIDMutation):
+    class Input:
+        asset_id = graphene.String(required=True)
+        content = graphene.String(required=True)
+        authorDisplayName = graphene.String(required=True)
+        parent_id = graphene.String()
+
+    comment = graphene.Field(CommentType)
+    success = graphene.Boolean()
+    error = graphene.String()
+
+    @login_required_gql
+    def mutate_and_get_payload(self, info, asset_id, content, authorDisplayName, parent_id=None):
+        user = info.context.user
+        if not user or not user.is_authenticated:
+            return CreateCommentMutation(success=False, error="Authentication required")
+
+        content = (content or "").strip()
+        authorDisplayName = authorDisplayName or "Guest"
+        if not content:
+            return CreateCommentMutation(success=False, error="Comment content cannot be empty.")
+
+        if len(content) > 5000:
+            return CreateCommentMutation(success=False, error="Comment too long.")
+
+        safe_content = sanitize_content(content)
+
+        assets_table = get_dynamodb_table()
+        try:
+            resp = assets_table.get_item(Key={"asset_id": asset_id})
+            asset_item = resp.get("Item")
+            if not asset_item:
+                return CreateCommentMutation(success=False, error="Asset not found.")
+            if not asset_item.get("is_published", False):
+                return CreateCommentMutation(success=False, error="Cannot comment on unpublished asset.")
+        except Exception as e:
+            return CreateCommentMutation(success=False, error=f"Database error: {e}")
+
+        comment_id = str(uuid.uuid4())
+        now_iso = datetime.datetime.utcnow().isoformat()
+        comment_item = {
+            "commentId": comment_id,
+            "assetId": asset_id,
+            "userId": str(user.id),
+            "authorDisplayName": authorDisplayName,
+            "content": safe_content,
+            "createdAt": now_iso,
+            "editedAt": None,
+            "parentId": parent_id or None,
+            "status": "visible",
+            "reports": [],
+        }
+
+        comments_table = get_comments_table()
+        try:
+            comments_table.put_item(Item=comment_item)
+        except Exception as e:
+            return CreateCommentMutation(success=False, error=f"Failed to create comment: {e}")
+
+        comment_node = CommentType(
+            comment_id=comment_id,
+            asset_id=asset_id,
+            user_id=str(user.id),
+            authorDisplayName=authorDisplayName,
+            content=safe_content,
+            created_at=now_iso,
+            edited_at=None,
+            parent_id=parent_id,
+            status="visible",
+            reports=[],
+        )
+
+        broadcast_comment_update(
+            asset_id=asset_id,
+            mutation_type="CREATE",
+            comment_data={
+                "comment_id": comment_id,
+                "asset_id": asset_id,
+                "user_id": str(user.id),
+                "authorDisplayName": authorDisplayName,
+                "content": safe_content,
+                "createdAt": now_iso,
+                "edited_at": None,
+                "parent_id": parent_id,
+                "status": "visible",
+                "reports": [],
+            },
+        )
+
+        return CreateCommentMutation(comment=comment_node, success=True)
+
+
+class UpdateCommentMutation(relay.ClientIDMutation):
+    class Input:
+        comment_id = graphene.String(required=True)
+        content = graphene.String(required=True)
+
+    comment = graphene.Field(CommentType)
+    success = graphene.Boolean()
+    error = graphene.String()
+
+    @login_required_gql
+    def mutate_and_get_payload(self, info, comment_id, content):
+        user = info.context.user
+        if not user or not user.is_authenticated:
+            return UpdateCommentMutation(success=False, error="Authentication required")
+
+        comments_table = get_comments_table()
+
+        try:
+            resp = comments_table.get_item(Key={"commentId": comment_id})
+            item = resp.get("Item")
+            if not item:
+                return UpdateCommentMutation(success=False, error="Comment not found.")
+            if item.get("userId") != str(user.id):
+                return UpdateCommentMutation(success=False, error="Not authorized.")
+        except botocore.exceptions.ClientError as e:
+            return UpdateCommentMutation(success=False, error=f"DynamoDB get_item error: {e}")
+
+        safe_content = sanitize_content(content)
+        edited_at = datetime.datetime.utcnow().isoformat()
+
+        try:
+            comments_table.update_item(
+                Key={"commentId": comment_id},
+                UpdateExpression="SET content = :c, editedAt = :e",
+                ExpressionAttributeValues={":c": safe_content, ":e": edited_at},
+            )
+        except botocore.exceptions.ClientError as e:
+            return UpdateCommentMutation(success=False, error=f"Update failed: {e}")
+
+        updated_node = CommentType(
+            comment_id=comment_id,
+            asset_id=item.get("assetId"),
+            user_id=item.get("userId"),
+            authorDisplayName=item.get("authorDisplayName"),
+            content=safe_content,
+            created_at=item.get("createdAt"),
+            edited_at=edited_at,
+            parent_id=item.get("parentId"),
+            status=item.get("status"),
+            reports=item.get("reports", []),
+        )
+
+        broadcast_comment_update(
+            asset_id=item.get("assetId"),
+            mutation_type="UPDATE",
+            comment_data={
+                "comment_id": comment_id,
+                "commentId": comment_id,
+                "asset_id": item.get("assetId"),
+                "user_id": item.get("userId"),
+                "userId": item.get("userId"),
+                "authorDisplayName": item.get("authorDisplayName"),
+                "content": safe_content,
+                "created_at": item.get("createdAt"),
+                "createdAt": item.get("createdAt"),
+                "edited_at": edited_at,
+                "editedAt": edited_at,
+                "parent_id": item.get("parentId"),
+                "parentId": item.get("parentId"),
+                "status": item.get("status"),
+                "reports": item.get("reports", []),
+            },
+        )
+
+        return UpdateCommentMutation(comment=updated_node, success=True)
+
+
+class DeleteCommentMutation(relay.ClientIDMutation):
+    class Input:
+        comment_id = graphene.String(required=True)
+
+    success = graphene.Boolean()
+    deleted_comment_id = graphene.String()
+    error = graphene.String()
+
+    @login_required_gql
+    def mutate_and_get_payload(self, info, comment_id):
+        user = info.context.user
+        if not user or not user.is_authenticated:
+            return DeleteCommentMutation(success=False, error="Authentication required")
+
+        comments_table = get_comments_table()
+
+        try:
+            resp = comments_table.get_item(Key={"commentId": comment_id})
+            item = resp.get("Item")
+            if not item:
+                return DeleteCommentMutation(success=False, error="Comment not found.")
+            if item.get("userId") != str(user.id):
+                return DeleteCommentMutation(success=False, error="Not authorized to delete this comment.")
+        except Exception as e:
+            return DeleteCommentMutation(success=False, error=f"Database error: {e}")
+
+        asset_id = item.get("assetId")
+
+        deleted_at = datetime.datetime.utcnow().isoformat()
+        try:
+            comments_table.update_item(
+                Key={"commentId": comment_id},
+                UpdateExpression="SET #st = :s, editedAt = :e REMOVE content",
+                ExpressionAttributeNames={"#st": "status"},
+                ExpressionAttributeValues={":s": "deleted", ":e": deleted_at},
+            )
+        except Exception as e:
+            return DeleteCommentMutation(success=False, error=f"Delete failed: {e}")
+
+        broadcast_comment_update(
+            asset_id=asset_id,
+            mutation_type="DELETE",
+            deleted_comment_id=comment_id,
+        )
+
+        return DeleteCommentMutation(success=True, deleted_comment_id=comment_id)
+
+
+class ReportCommentMutation(relay.ClientIDMutation):
+    class Input:
+        comment_id = graphene.String(required=True)
+        reason = graphene.String()
+
+    success = graphene.Boolean()
+    error = graphene.String()
+
+    @login_required_gql
+    def mutate_and_get_payload(self, info, comment_id, reason=None):
+        user = info.context.user
+        reporter_id = None
+        if user and user.is_authenticated:
+            reporter_id = str(user.id)
+
+        comments_table = get_comments_table()
+        report = {
+            "reporter_id": reporter_id,
+            "reason": reason or "",
+            "reported_at": datetime.datetime.utcnow().isoformat(),
+        }
+
+        try:
+            comments_table.update_item(
+                Key={"commentId": comment_id},
+                UpdateExpression="SET #st = :s, reports = list_append(if_not_exists(reports, :empty), :r)",
+                ExpressionAttributeNames={"#st": "status"},
+                ExpressionAttributeValues={
+                    ":s": "reported",
+                    ":r": [report],
+                    ":empty": [],
+                },
+            )
+        except botocore.exceptions.ClientError as e:
+            return ReportCommentMutation(success=False, error=f"Report failed: {e}")
+
+        return ReportCommentMutation(success=True)
 
 # ─── QUERY ────────────────────────────────────────────────────
 
@@ -946,6 +1346,12 @@ class Query(graphene.ObjectType):
         asset_id=graphene.String(required=True),
         start_date=graphene.String(),
         end_date=graphene.String(),
+    )
+    asset_comments = graphene.Field(
+        CommentConnection,
+        asset_id=graphene.String(required=True),
+        first=graphene.Int(default_value=10),
+        after=graphene.String()
     )
     assets_by_type = graphene.List(AssetType, asset_type=graphene.String(required=True))
     assets_by_license = graphene.List(AssetType, license_type=graphene.String(required=True))
@@ -1025,8 +1431,8 @@ class Query(graphene.ObjectType):
 
             if start_date and end_date:
                 query_params["KeyConditionExpression"] = query_params[
-                                                             "KeyConditionExpression"
-                                                         ] & boto3.dynamodb.conditions.Key("metric_date").between(
+                    "KeyConditionExpression"
+                ] & boto3.dynamodb.conditions.Key("metric_date").between(
                     start_date, end_date
                 )
 
@@ -1112,6 +1518,57 @@ class Query(graphene.ObjectType):
         items.sort(key=lambda x: x["uploaded_at"], reverse=True)
         return [AssetType(**i) for i in items]
 
+    def resolve_asset_comments(self, info, asset_id, first=10, after=None):
+        table = get_comments_table()
+
+        key_cond = boto3.dynamodb.conditions.Key("assetId").eq(asset_id)
+        q_params = {
+            "IndexName": "AssetIndex",
+            "KeyConditionExpression": key_cond,
+            "Limit": first,
+            "ScanIndexForward": False,
+        }
+
+        if after:
+            decoded = _decode_cursor(after)
+            if decoded:
+                last_created_at, _ = decoded
+                key_cond = key_cond & boto3.dynamodb.conditions.Key("createdAt").lt(last_created_at)
+                q_params["KeyConditionExpression"] = key_cond
+
+        try:
+            resp = table.query(**q_params)
+        except botocore.exceptions.ClientError as e:
+            raise GraphQLError(f"DynamoDB query error: {e}")
+
+        items = resp.get("Items", [])
+        edges = []
+        for item in items:
+            cursor = _encode_cursor(item.get("createdAt"), item.get("commentId"))
+            node = CommentType(
+                comment_id=item.get("commentId", ""),
+                asset_id=item.get("assetId", ""),
+                user_id=item.get("userId"),
+                authorDisplayName=item.get("authorDisplayName", "Guest"),
+                content=item.get("content", ""),
+                created_at=item.get("createdAt"),
+                edited_at=item.get("editedAt"),
+                parent_id=item.get("parentId"),
+                status=item.get("status", "visible"),
+                reports=item.get("reports", []),
+            )
+            edges.append(CommentEdge(node=node, cursor=cursor))
+
+        last_evaluated = resp.get("LastEvaluatedKey")
+        has_next = bool(last_evaluated)
+
+        end_cursor = None
+        if edges:
+            end_cursor = edges[-1].cursor
+
+        page_info = PageInfoType(has_next_page=has_next, end_cursor=end_cursor)
+        return CommentConnection(edges=edges, page_info=page_info)
+
 
 class Mutation(graphene.ObjectType):
     generate_asset_upload_urls = GenerateAssetUploadUrlsMutation.Field()
@@ -1122,6 +1579,10 @@ class Mutation(graphene.ObjectType):
     delete_asset = DeleteAssetMutation.Field()
     analyze_asset = AnalyzeAssetMutation.Field()
     record_asset_event = RecordAssetEventMutation.Field()
+    create_comment = CreateCommentMutation.Field()
+    update_comment = UpdateCommentMutation.Field()
+    delete_comment = DeleteCommentMutation.Field()
+    report_comment = ReportCommentMutation.Field()
 
 
 schema = graphene.Schema(query=Query, mutation=Mutation)

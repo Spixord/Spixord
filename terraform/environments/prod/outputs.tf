@@ -29,3 +29,7 @@ output "s3_frontend_bucket" {
   value       = module.s3_frontend.bucket_id
   description = "Frontend S3 bucket"
 }
+
+output "rds_instance_id" {
+  value = module.rds.rds_instance_id
+}

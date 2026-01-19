@@ -34,12 +34,18 @@ export type GenerateAssetInput = {
     description?: string;
     format: string;
     assetType: string;
-    polyCount?: number;
+    polyCount?: string;
     resolution?: string;
+    textureType?: string;
+    environmentType?: string;
+    dynamicRange?: string;
+    rigType?: string;
+    boneCount?: string;
+    uvStatus?: string;
     category?: string;
     tags?: Array<string>;
     files: Array<FileUploadInput>;
-    previewImage: FileUploadInput; 
+    previewImage: FileUploadInput;
 };
 
 export function generateAssetUploadUrls(
@@ -59,11 +65,11 @@ export function generateAssetUploadUrls(
     }));
 
     const preview = {
-    filename: input.previewImage.filename,
-    contentType: input.previewImage.contentType || '',
-    size: input.previewImage.size || 0,
-    isPrimary: true,                    // always primary
-    purpose: input.previewImage.purpose,
+        filename: input.previewImage.filename,
+        contentType: input.previewImage.contentType || '',
+        size: input.previewImage.size || 0,
+        isPrimary: true, // always primary
+        purpose: input.previewImage.purpose,
     };
 
     const variables = {
@@ -72,8 +78,14 @@ export function generateAssetUploadUrls(
             description: input.description || '',
             format: input.format,
             assetType: input.assetType,
-            polyCount: input.polyCount || null,
+            polyCount: input.polyCount || 'na',
             resolution: input.resolution || 'na',
+            textureType: input.textureType || '',
+            environmentType: input.environmentType || '',
+            dynamicRange: input.dynamicRange || '',
+            rigType: input.rigType || '',
+            boneCount: input.boneCount || '',
+            uvStatus: input.uvStatus || '',
             category: input.category || '',
             tags: input.tags || [],
             files,

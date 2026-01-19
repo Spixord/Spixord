@@ -46,6 +46,8 @@ INSTALLED_APPS = [
     "graphql_jwt",
     "graphene_django",
     "asset",
+    "channels",
+    "channels_redis",
 ]
 
 MIDDLEWARE = [
@@ -123,8 +125,17 @@ TEMPLATES = [
     },
 ]
 
+ASGI_APPLICATION = "upload.asgi.application"
 WSGI_APPLICATION = "upload.wsgi.application"
 
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [("redis", 6379)],  # Use your Redis config
+        },
+    },
+}
 
 # Database
 # https://docs.djangoproject.com/en/3.2/ref/settings/#databases
@@ -135,6 +146,16 @@ AWS_DYNAMODB_ENDPOINT_URL = os.getenv(
 AWS_DYNAMODB_REGION = os.getenv("AWS_DYNAMODB_REGION", "us-east-1")
 AWS_DYNAMODB_TABLE = os.getenv("AWS_DYNAMODB_TABLE", "Assets")
 
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.getenv("POSTGRES_DB", ""),
+        "USER": os.getenv("POSTGRES_USER", ""),
+        "PASSWORD": os.getenv("POSTGRES_PASSWORD", ""),
+        "HOST": os.getenv("POSTGRES_HOST", ""),
+        "PORT": os.getenv("POSTGRES_PORT", "5432"),
+    }
+}
 
 # Password validation
 # https://docs.djangoproject.com/en/3.2/ref/settings/#auth-password-validators
@@ -173,6 +194,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/3.2/howto/static-files/
 
 STATIC_URL = "/static/"
+
 
 AUTHENTICATION_BACKENDS = [
     "graphql_jwt.backends.JSONWebTokenBackend",

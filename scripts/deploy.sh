@@ -12,6 +12,54 @@ log() {
 # Trap errors and log them
 trap 'log "ERROR: Script failed at line $LINENO"; exit 1' ERR
 
+# ============================================================================
+# STEP 0: BOOTSTRAP / INSTALL DEPENDENCIES
+# ============================================================================
+log "=== BOOTSTRAP STARTING ==="
+
+# 1. Update and Install Basic Tools (unzip, jq, curl)
+log "Installing basic dependencies..."
+sudo apt-get update -y
+sudo apt-get install -y unzip jq ca-certificates curl software-properties-common
+
+# 2. Install AWS CLI (if not found)
+if ! command -v aws &> /dev/null; then
+    log "Installing AWS CLI..."
+    curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o "awscliv2.zip"
+    unzip -q awscliv2.zip
+    sudo ./aws/install --update
+    rm -rf aws awscliv2.zip
+else
+    log "AWS CLI already installed."
+fi
+
+# 3. Install Docker (if not found)
+if ! command -v docker &> /dev/null; then
+    log "Installing Docker..."
+    sudo install -m 0755 -d /etc/apt/keyrings
+    sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+    sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+    echo \
+      "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \
+      $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
+      sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+    sudo apt-get update -y
+    sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+else
+    log "Docker already installed."
+fi
+
+# 4. Install Certbot (SSL)
+if ! command -v certbot &> /dev/null; then
+    log "Installing Certbot..."
+    sudo apt-get install -y certbot
+fi
+
+log "=== BOOTSTRAP COMPLETE ==="
+# ============================================================================
+
 log "=== DEPLOY SCRIPT STARTING ==="
 
 # Required env vars from GitHub Actions/SSM:
@@ -89,6 +137,7 @@ log "Verifying artifact files:"
 for file in \
   /app/docker-compose.prod.yaml \
   /app/nginx/nginx.conf \
+  /app/nginx/conf.d/health.conf \
   /app/nginx/conf.d/web.prod.conf \
   /app/nginx/conf.d/api.prod.conf \
   /app/nginx/conf.d/mattermost.prod.conf \
@@ -160,7 +209,7 @@ else
 fi
 
 # ============================================================================
-# STEP 4: ECR Authentication
+# STEP 4: ECR Authentication (robust)
 # ============================================================================
 log ""
 log "--- STEP 4: ECR Authentication ---"
@@ -169,11 +218,36 @@ log "Authenticating with ECR registry"
 registry=$(echo "${ECR_REGISTRY}" | cut -d'/' -f1)
 log "Registry: $registry"
 
-if ! aws ecr get-login-password --region "${AWS_REGION}" | docker login --username AWS --password-stdin "$registry" 2>&1 | grep -i "login succeeded"; then
-  log "✗ FAILED: ECR login failed"
-  exit 1
-fi
-log "✓ ECR login successful"
+# Retry loop
+max_attempts=3
+attempt=1
+while [ $attempt -le $max_attempts ]; do
+  log "Attempt $attempt/$max_attempts: getting ECR login password and logging in..."
+  login_output=$(aws ecr get-login-password --region "${AWS_REGION}" 2>&1 | docker login --username AWS --password-stdin "$registry" 2>&1) || login_err=$?
+  rc=$?
+  # If docker login succeeded (exit code 0) we break.
+  if [ $rc -eq 0 ]; then
+    log "✓ ECR login successful"
+    # optional: log the first line of docker output
+    log "docker login output: $(echo "$login_output" | head -n1)"
+    break
+  fi
+
+  # On failure, log what happened
+  log "✗ ECR login failed (attempt $attempt). Output:"
+  echo "$login_output" | sed -n '1,40p' | sed 's/^/    /'
+  # last attempt -> bail out
+  if [ $attempt -eq $max_attempts ]; then
+    log "✗ FAILED: ECR login failed after $max_attempts attempts"
+    exit 1
+  fi
+  # backoff
+  sleep_time=$((attempt * 5))
+  log "Retrying in ${sleep_time}s..."
+  sleep $sleep_time
+  attempt=$((attempt + 1))
+done
+
 
 # ============================================================================
 # STEP 5: Stop existing containers
@@ -193,6 +267,32 @@ if [ -f docker-compose.prod.yaml ]; then
   sleep 2
 else
   log "⚠ WARNING: docker-compose.prod.yaml not found, skipping stop"
+fi
+
+# ============================================================================
+# STEP 5.5: Generate SSL Certificates
+# ============================================================================
+log ""
+log "--- STEP 5.5: Checking SSL Certificates ---"
+
+# Only request cert if it doesn't exist to avoid hitting rate limits
+if [ ! -d "/etc/letsencrypt/live/spixord.com" ]; then
+    log "Certificate not found. Generating new SSL certificate..."
+
+    # Ensure port 80 is free (stop any lingering nginx processes)
+    sudo systemctl stop nginx || true
+
+    sudo certbot certonly --standalone \
+      -d spixord.com \
+      -d www.spixord.com \
+      -d waitlist.spixord.com \
+      -d api.spixord.com
+
+    log "✓ Certificate generated."
+else
+    log "✓ Certificate already exists. Skipping generation."
+    # Optional: Attempt renewal if close to expiry
+    # sudo certbot renew --standalone
 fi
 
 # ============================================================================
@@ -246,6 +346,48 @@ docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
 log ""
 log "Giving containers time to initialize..."
 sleep 5
+
+# ============================================================================
+# STEP 6.5: Start Mattermost
+# ============================================================================
+log ""
+log "--- STEP 6.5: Starting Mattermost ---"
+
+# 1. Ensure the persistent data directory exists (Should be mounted by user_data)
+mkdir -p /opt/mattermost/data
+
+# 2. Move the Mattermost compose file from the artifact to the correct location
+# Assuming you packed it into the zip as /app/mattermost/docker-compose.yml
+if [ -f "/app/mattermost/docker-compose.yml" ]; then
+    mkdir -p /opt/mattermost
+    cp /app/mattermost/docker-compose.yml /opt/mattermost/docker-compose.yml
+    log "✓ Mattermost compose file installed to /opt/mattermost/"
+else
+    log "⚠ WARNING: Mattermost compose file not found in artifacts!"
+fi
+
+# 3. Start Mattermost
+if [ -f "/opt/mattermost/docker-compose.yml" ]; then
+    log "Starting Mattermost containers..."
+    cd /opt/mattermost
+
+    # Pull images first
+    docker compose pull --quiet
+
+    # Start up
+    if docker compose up -d; then
+        log "✓ Mattermost started successfully"
+    else
+        log "✗ FAILED: Mattermost failed to start"
+        # We don't exit 1 here to ensure we still check health of main app,
+        # but you might want to strict fail depending on preference.
+    fi
+
+    # Return to app dir for health checks
+    cd /app
+else
+    log "✗ SKIPPING: No docker-compose found for Mattermost"
+fi
 
 # ============================================================================
 # STEP 7: Health checks

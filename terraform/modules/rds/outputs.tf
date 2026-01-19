@@ -24,3 +24,8 @@ output "username" {
   value       = aws_db_instance.main.username
   description = "Master username"
 }
+
+output "rds_instance_id" {
+  value       = aws_db_instance.main.id
+  description = "RDS instance identifier"
+}

@@ -2,8 +2,15 @@
 
 # dependencies
 /frontend/node_modules
+/frontend/src/graphql/mutations/__generated__
+/frontend/src/graphql/queries/__generated__
+/frontend/src/graphql/fragments/__generated__
 /.pnp
 .pnp.js
+schema.graphql
+user_ids_mapping.json
+models.csv
+celerybeat-schedule
 
 # testing
 /coverage
@@ -26,9 +33,10 @@ yarn-debug.log*
 yarn-error.log*
 /frontend/*.tsbuildinfo
 /.idea
+/.vscode
 
 ### Backend - applications microservice
-
+*.fsp
 /commands.txt
 /backend/*.log
 /backend/*.pot
@@ -36,6 +44,7 @@ yarn-error.log*
 /backend/**/*.fsp
 /gateway/**/*.fgp
 /backend/auth/auth/__pycache__/
+/backend/auth/.well-known
 /backend/auth/accounts/__pycache__/
 /backend/local_settings.py
 /backend/db.sqlite3
