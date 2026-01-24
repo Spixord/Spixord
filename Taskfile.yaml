@@ -244,12 +244,12 @@ tasks:
       - task check-docker
       - docker-compose -f docker-compose.local.yaml up -d frontend
 
-  playground-build:
-    desc: "Build playground: start angular server"
+  artemis-build:
+    desc: "Build artemis: start angular server"
     silent: true
     cmds:
       - task check-docker
-      - docker-compose -f docker-compose.local.yaml up -d playground
+      - docker-compose -f docker-compose.local.yaml up -d artemis
 
   start-nginx:
     desc: "Start nginx reverse proxy"
@@ -338,7 +338,7 @@ tasks:
       - task start-celery
       - task generate-gateway-schema
       - task frontend-build
-      - task playground-build
+      - task artemis-build
       - task start-nginx
 
   logs:

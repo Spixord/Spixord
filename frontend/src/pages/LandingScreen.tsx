@@ -23,12 +23,8 @@ const HeroSection = () => {
                     {/* Logo section */}
                     <Link
                         to="/"
-                        className="flex items-center gap-2 justify-self-start rounded-xl bg-neutral-50 p-2 shadow-2xl shadow-neutral-900/30 sm:gap-3 sm:p-3 dark:bg-neutral-900"
                     >
-                        <LogoWordmark width={'20px'} classname="sm:w-6" />
-                        <span className="bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 bg-clip-text text-sm font-bold tracking-[0.2em] text-transparent sm:text-xl sm:tracking-[0.5em] lg:text-2xl">
-                            Spixord
-                        </span>
+                        <LogoWordmark width={'200px'} />
                     </Link>
 
                     {/* Navigation menu - hidden on mobile, shown on desktop */}
@@ -111,7 +107,7 @@ const HeroSection = () => {
                             target="_self"
                             className="flex cursor-pointer items-center space-x-2 rounded-xl bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 px-4 py-3 text-sm shadow-2xl shadow-neutral-900/30 sm:px-6 sm:py-4 sm:text-base lg:px-8 lg:py-5 dark:shadow-neutral-50/30"
                         >
-                            <span>Try Playground</span>
+                            <span>Try Artemis</span>
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
                                 height="20px"

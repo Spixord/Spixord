@@ -168,8 +168,8 @@ def main():
 
     # Frontend URLs
     frontend_url = "http://localhost:5173"
-    playground_url = "http://playground:4200"
-    cors_allowed_origins = "http://frontend:5173,http://localhost:5173,http://127.0.0.1:5173,http://playground:4200,http://localhost:4200,http://127.0.0.1:4200,http://localhost,http://127.0.0.1"
+    artemis_url = "http://artemis:4200"
+    cors_allowed_origins = "http://frontend:5173,http://localhost:5173,http://127.0.0.1:5173,http://artemis:4200,http://localhost:4200,http://127.0.0.1:4200,http://localhost,http://127.0.0.1"
 
     # Email configuration
     email_user = "schwarzstudios@gmail.com"
@@ -190,7 +190,7 @@ def main():
         "POSTGRES_HOST": db_host,
         "POSTGRES_PORT": db_port,
         "FRONTEND_URL": frontend_url,
-        "PLAYGROUND_URL": playground_url,
+        "ARTEMIS_URL": artemis_url,
         "CORS_ALLOWED_ORIGINS": cors_allowed_origins,
     }
     process_env_file(
@@ -276,11 +276,11 @@ def main():
     else:
         print(f"Skipping frontend: {frontend_example} not found.")
 
-    # Handle playground env file
+    # Handle artemis env file
     script_dir = Path(__file__).resolve().parent
-    playground_dir = script_dir.parent / "Artemis"
-    env_example = playground_dir / ".env.example"
-    env_file = playground_dir / ".env"
+    artemis_dir = script_dir.parent / "Artemis"
+    env_example = artemis_dir / ".env.example"
+    env_file = artemis_dir / ".env"
 
     if env_example.is_file():
         shutil.copy(env_example, env_file)

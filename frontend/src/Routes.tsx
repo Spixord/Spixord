@@ -36,8 +36,8 @@ const AppRoutes: React.FC = () => {
         //     <Router>
                 <Routes>
                     {/* Public Routes */}
-                    {/*<Route path={'/'} element={<LandingScreen />} />*/}
-                    <Route path={'/'} element={<WaitList />} />
+                    <Route path={'/'} element={<LandingScreen />} />
+                    {/*<Route path={'/'} element={<WaitList />} />*/}
                     <Route path={'login'} element={<LoginScreen />} />
                     <Route path={'signup'} element={<SignupScreen />} />
                     <Route path={'store'} element={<Market />} />
