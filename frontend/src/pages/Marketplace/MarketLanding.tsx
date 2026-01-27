@@ -77,8 +77,8 @@ const Store: React.FC = () => {
     const currentTab = tabs[activeTab];
 
     return (
-        <>
-            <div>
+        <div className="flex min-h-screen flex-col dark:bg-neutral-900">
+            <div className="sticky top-0 z-20 bg-white dark:bg-neutral-900">
                 <MegaMenu classname={'z-10'} />
                 <div className={'flex justify-between'}>
                     <HorizontalTabsBar
@@ -98,7 +98,11 @@ const Store: React.FC = () => {
                     </div>
                 </div>
             </div>
-            <div className={'flex dark:bg-neutral-900 w-full h-screen flex-col items-center justify-center'}>
+            <div
+                className={
+                    'flex w-full flex-col items-center dark:bg-neutral-900'
+                }
+            >
                 <AnimatePresence mode={'wait'}>
                     <motion.div
                         key={currentTab.text}
@@ -129,13 +133,23 @@ const Store: React.FC = () => {
                         />
                     </motion.div>
                 </AnimatePresence>
-                {currentTab.text === 'Models' && <ModelsPage assetType={currentTab.assetType} />}
-                {currentTab.text === 'Textures' && <TexturesPage assetType={currentTab.assetType} />}
-                {currentTab.text === 'HDRIs' && <HDRIsPage assetType={currentTab.assetType} />}
-                {currentTab.text === 'Rigs' && <RigsPage assetType={currentTab.assetType} />}
-                {currentTab.text === 'Addons' && <AddonsPage assetType={currentTab.assetType} />}
+                {currentTab.text === 'Models' && (
+                    <ModelsPage assetType={currentTab.assetType} />
+                )}
+                {currentTab.text === 'Textures' && (
+                    <TexturesPage assetType={currentTab.assetType} />
+                )}
+                {currentTab.text === 'HDRIs' && (
+                    <HDRIsPage assetType={currentTab.assetType} />
+                )}
+                {currentTab.text === 'Rigs' && (
+                    <RigsPage assetType={currentTab.assetType} />
+                )}
+                {currentTab.text === 'Addons' && (
+                    <AddonsPage assetType={currentTab.assetType} />
+                )}
             </div>
-        </>
+        </div>
     );
 };
 
