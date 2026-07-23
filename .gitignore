@@ -109,3 +109,4 @@ terraform.rc
 *.crt
 
 /localstack-data
+**/jwks.json

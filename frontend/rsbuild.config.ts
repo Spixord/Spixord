@@ -2,7 +2,7 @@ import { defineConfig } from '@rsbuild/core';
 import { pluginReact } from '@rsbuild/plugin-react';
 import { pluginSvgr } from '@rsbuild/plugin-svgr';
 import { pluginBabel } from '@rsbuild/plugin-babel';
-// import path from 'path';
+import * as path from 'node:path';
 
 export default defineConfig({
     plugins: [
@@ -21,36 +21,40 @@ export default defineConfig({
             },
         }),
     ],
+
     server: {
+        host: '0.0.0.0',
         port: 5173,
+        strictPort: true,
     },
-    // source: {
-    //     entry: {
-    //         index: path.resolve(__dirname, 'src/waitlist-entry.tsx'),
-    //     },
-    // },
-    // html: {
-    //     template: path.resolve(__dirname, 'waitlist.html'),
-    // },
-    // output: {
-    //     distPath: {
-    //         root: 'dist-waitlist',
-    //     },
-    //     cleanDistPath: true,
-    // },
+
+    dev: {
+        client: {
+            path: '/rsbuild-hmr',
+        },
+        assetPrefix: '/',
+    },
+
+    output: {
+        distPath: {
+            root: 'dist-waitlist',
+        },
+        cleanDistPath: true,
+    },
+
     resolve: {
         alias: {
-            '@assets': './src/assets',
-            '@components': './src/components',
-            '@contexts': './src/contexts',
-            '@features': './src/features',
-            '@graphql': './src/graphql',
-            '@layouts': './src/layouts',
-            '@pages': './src/pages',
-            '@hooks': './src/hooks',
-            '@utils': './src/utils',
-            '@stores': './src/stores',
-            '@types': './src/types',
+            '@assets': path.resolve(__dirname, './src/assets'),
+            '@components': path.resolve(__dirname, './src/components'),
+            '@contexts': path.resolve(__dirname, './src/contexts'),
+            '@features': path.resolve(__dirname, './src/features'),
+            '@graphql': path.resolve(__dirname, './src/graphql'),
+            '@layouts': path.resolve(__dirname, './src/layouts'),
+            '@pages': path.resolve(__dirname, './src/pages'),
+            '@hooks': path.resolve(__dirname, './src/hooks'),
+            '@utils': path.resolve(__dirname, './src/utils'),
+            '@stores': path.resolve(__dirname, './src/stores'),
+            '@types': path.resolve(__dirname, './src/types'),
         },
     },
 });

@@ -111,16 +111,15 @@ services:
       retries: 10
       start_period: 60s
     command: >
-      bash -c "cd /app && cd poetry-auth && poetry install --no-interaction && PYTHONPATH=/app poetry run daphne -b 0.0.0.0 -p 8000 auth.asgi:application"
+      bash -c "daphne -b 0.0.0.0 -p 8000 auth.asgi:application"
   
 
   applications:
     build:
-      context: ./backend/applications
-      dockerfile: Dockerfile
+      context: ./backend
+      dockerfile: applications/Dockerfile
     volumes:
-      - ./backend/applications:/app
-      - ./backend/shared:/app/../shared
+      - ./backend/applications:/app/applications
     env_file:
       - ./backend/.env.global.local
       - ./backend/applications/.env.local
@@ -134,7 +133,7 @@ services:
     environment:
       - DJANGO_SETTINGS_MODULE=applications.settings
     command: >
-      bash -c "cd poetry-applications && poetry install --no-interaction && poetry run python ../manage.py runserver 0.0.0.0:8000"
+      bash -c "python manage.py runserver 0.0.0.0:8000"
     networks:
       - app-network
     healthcheck:
@@ -146,11 +145,10 @@ services:
 
   admin:
     build:
-      context: ./backend/admin
-      dockerfile: Dockerfile
+      context: ./backend
+      dockerfile: admin/Dockerfile
     volumes:
-      - ./backend/admin:/app
-      - ./backend/shared:/app/../shared
+      - ./backend/admin:/app/admin
     env_file:
       - ./backend/.env.global.local
       - ./backend/admin/.env.local
@@ -168,7 +166,7 @@ services:
     environment:
       - DJANGO_SETTINGS_MODULE=admin.settings
     command: >
-      bash -c "cd poetry-admin && poetry install --no-interaction && poetry run python ../manage.py runserver 0.0.0.0:8000"
+      bash -c "python manage.py runserver 0.0.0.0:8000"
     networks:
       - app-network
     healthcheck:
@@ -180,11 +178,10 @@ services:
 
   upload:
     build:
-      context: ./backend/upload
-      dockerfile: Dockerfile
+      context: ./backend
+      dockerfile: upload/Dockerfile
     volumes:
-      - ./backend/upload:/app
-      - ./backend/shared:/app/../shared
+      - ./backend/upload:/app/upload
     env_file:
       - ./backend/.env.global.local
       - ./backend/upload/.env.local
@@ -198,7 +195,7 @@ services:
     environment:
       - DJANGO_SETTINGS_MODULE=upload.settings
     command: >
-      bash -c "cd poetry-upload && poetry install --no-interaction && PYTHONPATH=/app poetry run daphne -b 0.0.0.0 -p 8000 upload.asgi:application"
+      bash -c "daphne -b 0.0.0.0 -p 8000 upload.asgi:application"
     networks:
       - app-network
     healthcheck:
@@ -210,11 +207,10 @@ services:
 
   editor-backend:
     build:
-      context: ./backend/editor
-      dockerfile: Dockerfile
+      context: ./backend
+      dockerfile: editor/Dockerfile
     volumes:
-      - ./backend/editor:/app
-      - ./backend/shared:/app/../shared
+      - ./backend/editor:/app/editor
     env_file:
       - ./backend/.env.global.local
       - ./backend/editor/.env.local
@@ -228,7 +224,7 @@ services:
     environment:
       - DJANGO_SETTINGS_MODULE=editor.settings
     command: >
-      bash -c "cd poetry-editor && poetry install --no-interaction && poetry run python ../manage.py runserver 0.0.0.0:8000"
+      bash -c "python manage.py runserver 0.0.0.0:8000"
     networks:
       - app-network
     healthcheck:
@@ -252,8 +248,7 @@ services:
       postgres:
         condition: service_healthy
     command: >
-      bash -c "cd poetry-auth && poetry install --no-interaction &&
-              cd .. && celery -A auth worker --loglevel=info --hostname=auth_worker@%h"
+      bash -c "celery -A auth worker --loglevel=info --hostname=auth_worker@%h"
     networks:
       - app-network
 
@@ -368,7 +363,6 @@ services:
     volumes:
       - ./frontend:/app/frontend
       - ./gateway:/app/gateway
-      - /app/frontend/node_modules
     env_file:
       - ./frontend/.env.local
     ports:
@@ -376,7 +370,7 @@ services:
     depends_on:
       - auth
       - applications
-    command: sh -c "cd frontend && npm install && npm run relay && npm run dev"
+    command: sh -c "cd frontend && npm run relay && npm run dev"
     networks:
       - app-network
 
@@ -385,9 +379,8 @@ services:
       context: ../Artemis
       dockerfile: Dockerfile
     volumes:
-      - ../Artemis:/app
-      - ../Artemis/angular.json:/app/angular.json
-      - /app/node_modules
+      - ../Artemis/client:/app/client
+      - /app/client/node_modules
     env_file:
       - ../Artemis/.env
     environment:
@@ -400,7 +393,7 @@ services:
     depends_on:
       - auth
       - applications
-    command: sh -c "npm install && npm run start -- --host 0.0.0.0 --port 4200 --poll 1000 --live-reload --watch"
+    command: sh -c "cd /app/client && npm run start -- --host 0.0.0.0 --port 4200 --poll 1000 --live-reload --watch"
     networks:
       - app-network
 

@@ -3,7 +3,6 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import SignupScreen from './pages/Signup/SignupScreen';
 import ProtectedRoute from './components/ProtectedRoute';
 import LoginScreen from './pages/Login/LoginScreen';
-import { LandingScreen } from '@pages/LandingScreen';
 import { AdminRoute } from '@components/AdminRoute';
 import AdminDashboard from '@pages/AdminDashboard';
 import StudioScreen from '@pages/Studio/StudioScreen';
