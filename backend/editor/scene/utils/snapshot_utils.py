@@ -1,7 +1,7 @@
 import hashlib
 import json
 import re
-from typing import Any, Dict, List, Set, Tuple
+from typing import Any, Dict, List, Set
 
 
 def canonicalize_json(data: Any) -> bytes:
@@ -97,14 +97,56 @@ def resolve_blob_placeholders(
     return data
 
 
-def validate_snapshot_structure(data: Any) -> Tuple[bool, str]:
-    """Validate that snapshot has expected structure."""
-    if not isinstance(data, dict):
-        return False, "Snapshot must be a JSON object"
+def validate_snapshot_structure(snapshot_json):
+    if not isinstance(snapshot_json, dict):
+        return False, "snapshot_must_be_object"
 
-    required_top_level = ["object", "geometries", "materials", "textures", "images"]
-    for key in required_top_level:
-        if key not in data:
-            return False, f"Missing required top-level key: {key}"
+    required = ["schema_version", "scene_uuid", "objects", "graphs"]
+    missing = [k for k in required if k not in snapshot_json]
+    if missing:
+        return False, f"Missing required top-level key(s): {', '.join(missing)}"
 
-    return True, ""
+    if snapshot_json["schema_version"] != 1:
+        return False, "unsupported_schema_version"
+
+    if (
+        not isinstance(snapshot_json["scene_uuid"], str)
+        or not snapshot_json["scene_uuid"]
+    ):
+        return False, "invalid_scene_uuid"
+
+    if not isinstance(snapshot_json["objects"], list):
+        return False, "objects_must_be_array"
+
+    if not isinstance(snapshot_json["graphs"], list):
+        return False, "graphs_must_be_array"
+
+    for obj in snapshot_json["objects"]:
+        if not isinstance(obj, dict):
+            return False, "invalid_object_entry"
+        for k in ("objectUuid", "name", "graphs"):
+            if k not in obj:
+                return False, f"missing_object_key:{k}"
+        if not isinstance(obj["objectUuid"], str) or not obj["objectUuid"]:
+            return False, "invalid_object_uuid"
+        if not isinstance(obj["graphs"], dict):
+            return False, "invalid_object_graphs"
+
+    for graph in snapshot_json["graphs"]:
+        if not isinstance(graph, dict):
+            return False, "invalid_graph_entry"
+        for k in ("graphUuid", "objectUuid", "domain", "nodes", "connections"):
+            if k not in graph:
+                return False, f"missing_graph_key:{k}"
+        if not isinstance(graph["graphUuid"], str) or not graph["graphUuid"]:
+            return False, "invalid_graph_uuid"
+        if not isinstance(graph["objectUuid"], str) or not graph["objectUuid"]:
+            return False, "invalid_graph_object_uuid"
+        if not isinstance(graph["domain"], str) or not graph["domain"]:
+            return False, "invalid_graph_domain"
+        if not isinstance(graph["nodes"], list):
+            return False, "graph_nodes_must_be_array"
+        if not isinstance(graph["connections"], list):
+            return False, "graph_connections_must_be_array"
+
+    return True, None

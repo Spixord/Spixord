@@ -385,8 +385,6 @@ services:
       - ../Artemis/.env
     environment:
       - NODE_ENV=development
-      - CHOKIDAR_USEPOLLING=true
-      - CHOKIDAR_INTERVAL=1000
       - NG_CLI_ANALYTICS=false
     ports:
       - "4200:4200"

@@ -51,6 +51,24 @@ class SceneHeadSerializer(serializers.ModelSerializer):
         fields = ["scene_id", "name", "head_commit", "created_at", "updated_at"]
 
 
+class RenameSceneSerializer(serializers.Serializer):
+    name = serializers.CharField(
+        max_length=255, allow_blank=False, trim_whitespace=True
+    )
+
+    def validate_name(self, value):
+        value = value.strip()
+        if not value:
+            raise serializers.ValidationError("Name cannot be empty.")
+        return value
+
+
+class BulkSceneIdsSerializer(serializers.Serializer):
+    scene_ids = serializers.ListField(
+        child=serializers.UUIDField(), min_length=1, max_length=100
+    )
+
+
 class SnapshotModelSerializer(serializers.ModelSerializer):
     class Meta:
         model = Snapshot

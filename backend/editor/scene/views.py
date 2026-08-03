@@ -7,6 +7,7 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import Sum
 from django.http import Http404
+from django.utils import timezone
 from rest_framework import generics
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
@@ -25,6 +26,8 @@ from .serializers import (
     WorkingSnapshotSerializer,
     CommitWorkingSnapshotSerializer,
     CreateCommitSerializer,
+    RenameSceneSerializer,
+    BulkSceneIdsSerializer,
 )
 from .utils.snapshot_utils import (
     canonicalize_json,
@@ -763,11 +766,13 @@ class SceneListView(generics.ListAPIView):
     def get_queryset(self):
         claims = getattr(self.request, "auth_claims", {}) or {}
         owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
-        return SceneHead.objects.filter(owner_id=owner_id).order_by("-updated_at")
+        return SceneHead.objects.filter(
+            owner_id=owner_id, deleted_at__isnull=True
+        ).order_by("-updated_at")
 
 
 class SceneDetailView(generics.RetrieveAPIView):
-    """Get details of a single scene."""
+    """Get, rename, or soft-delete a single scene."""
 
     serializer_class = SceneHeadSerializer
     permission_classes = [IsAuthenticated]
@@ -777,7 +782,43 @@ class SceneDetailView(generics.RetrieveAPIView):
     def get_queryset(self):
         claims = getattr(self.request, "auth_claims", {}) or {}
         owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
-        return SceneHead.objects.filter(owner_id=owner_id)
+        return SceneHead.objects.filter(owner_id=owner_id, deleted_at__isnull=True)
+
+    def patch(self, request, scene_id):
+        serializer = RenameSceneSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        scene = self.get_object()
+        scene.name = serializer.validated_data["name"]
+        scene.save(update_fields=["name", "updated_at"])
+        return Response(SceneHeadSerializer(scene).data, status=200)
+
+    def delete(self, request, scene_id):
+        scene = self.get_object()
+        scene.deleted_at = timezone.now()
+        scene.save(update_fields=["deleted_at", "updated_at"])
+        return Response(status=204)
+
+
+class SceneBulkDeleteView(APIView):
+    """Soft-delete multiple scenes owned by the current user."""
+
+    permission_classes = [IsAuthenticated]
+
+    @transaction.atomic
+    def post(self, request):
+        serializer = BulkSceneIdsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        scene_ids = serializer.validated_data["scene_ids"]
+
+        claims = getattr(request, "auth_claims", {}) or {}
+        owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
+
+        updated = SceneHead.objects.filter(
+            scene_id__in=scene_ids, owner_id=owner_id, deleted_at__isnull=True
+        ).update(deleted_at=timezone.now(), updated_at=timezone.now())
+
+        return Response({"deleted_count": updated}, status=200)
 
 
 class SnapshotDetailView(generics.RetrieveAPIView):

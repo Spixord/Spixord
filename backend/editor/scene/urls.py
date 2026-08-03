@@ -14,6 +14,7 @@ from scene.views import (
     CommitWorkingSnapshotView,
     WorkingSnapshotDetailView,
     WorkingSnapshotView,
+    SceneBulkDeleteView,
 )
 
 urlpatterns = [
@@ -37,6 +38,7 @@ urlpatterns = [
     # Scene endpoints
     path("scenes/create/", CreateSceneView.as_view(), name="create-scene"),
     path("scenes/", SceneListView.as_view(), name="scene-list"),
+    path("scenes/bulk-delete/", SceneBulkDeleteView.as_view()),
     path(
         "snapshots/<str:snapshot_id>/",
         SnapshotDetailView.as_view(),
