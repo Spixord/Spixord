@@ -251,6 +251,16 @@ tasks:
       - task check-docker
       - docker-compose -f docker-compose.local.yaml up -d artemis
 
+  editor-init:
+    desc: "Initialize LocalStack: create S3 bucket, apply CORS, and provision DynamoDB table"
+    silent: true
+    deps: [ start-infra ]
+    cmds:
+      - echo "Creating S3 bucket for upload-dev in LocalStack..."
+      - docker-compose -f docker-compose.local.yaml exec localstack awslocal --endpoint-url=http://localhost:4566/ s3api create-bucket --bucket editor-scenes-dev --region us-east-1
+      - echo "Applying CORS configuration to S3 bucket..."
+      - aws --endpoint-url=http://127.0.0.1:4566/ s3api put-bucket-cors --bucket editor-scenes-dev --cors-configuration file://localstack/s3/editor-cors.json
+
   start-nginx:
     desc: "Start nginx reverse proxy"
     silent: true
@@ -266,7 +276,7 @@ tasks:
       - echo "Creating S3 bucket for upload-dev in LocalStack..."
       - docker-compose -f docker-compose.local.yaml exec localstack awslocal --endpoint-url=http://localhost:4566/ s3api create-bucket --bucket upload-dev --region us-east-1
       - echo "Applying CORS configuration to S3 bucket..."
-      - aws --endpoint-url=http://127.0.0.1:4566/ s3api put-bucket-cors --bucket upload-dev --cors-configuration file://localstack/s3/cors.json
+      - aws --endpoint-url=http://127.0.0.1:4566/ s3api put-bucket-cors --bucket upload-dev --cors-configuration file://localstack/s3/upload-cors.json
       - echo "Checking if DynamoDB table Assets exists..."
       - |
         if aws dynamodb describe-table --table-name Assets --endpoint-url=http://127.0.0.1:4566/ --region us-east-1 >/dev/null 2>&1; then

@@ -15,6 +15,7 @@ from scene.views import (
     WorkingSnapshotDetailView,
     WorkingSnapshotView,
     SceneBulkDeleteView,
+    BlobListView,
 )
 
 urlpatterns = [
@@ -35,6 +36,7 @@ urlpatterns = [
         BlobDownloadUrlView.as_view(),
         name="blob-download-url",
     ),
+    path("blobs/", BlobListView.as_view(), name="blob-list"),
     # Scene endpoints
     path("scenes/create/", CreateSceneView.as_view(), name="create-scene"),
     path("scenes/", SceneListView.as_view(), name="scene-list"),

@@ -22,6 +22,7 @@ class BlobOwner(models.Model):
 
     blob = models.ForeignKey(Blob, on_delete=models.CASCADE, related_name="owners")
     owner_id = models.CharField(max_length=256, db_index=True)
+    filename = models.CharField(max_length=255, blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

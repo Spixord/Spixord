@@ -29,6 +29,7 @@ class BlobCompleteBatchItemSerializer(serializers.Serializer):
     blob_id = serializers.CharField(max_length=128)
     size = serializers.IntegerField(min_value=0)
     content_type = serializers.CharField(max_length=128)
+    filename = serializers.CharField(max_length=255, required=False, allow_blank=True)
 
 
 class BlobCompleteBatchSerializer(serializers.Serializer):

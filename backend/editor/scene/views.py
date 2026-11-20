@@ -41,6 +41,15 @@ from .utils.snapshot_utils import (
 from .utils.storage import blob_key_for_id, snapshot_blob_key
 
 
+def _clean_filename(filename: str) -> str:
+    """Validated display name, or "" when the name is not acceptable."""
+    try:
+        sanitize_filename(filename)
+    except ValueError:
+        return ""
+
+    return filename
+
 class BlobCheckView(APIView):
     """Check which blobs exist. Response includes blob_id and key for presigning."""
 
@@ -50,6 +59,9 @@ class BlobCheckView(APIView):
         serializer = BlobCheckSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         items = serializer.validated_data["items"]
+
+        claims = getattr(request, "auth_claims", {}) or {}
+        owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
 
         results = []
         shas = []
@@ -68,6 +80,10 @@ class BlobCheckView(APIView):
         existing_blobs = {
             blob.id: blob for blob in Blob.objects.filter(id__in=shas, uploaded=True)
         }
+        owned_links = {
+            link.blob_id: link
+            for link in BlobOwner.objects.filter(owner_id=owner_id, blob_id__in=shas)
+        }
 
         for item in items:
             sha = item["sha"].lower()
@@ -76,6 +92,13 @@ class BlobCheckView(APIView):
 
             blob = existing_blobs.get(sha)
             if blob:
+                # Name blobs the caller already owns that were stored before names were tracked.
+                link = owned_links.get(sha)
+                if link and not link.filename:
+                    name = _clean_filename(filename)
+                    if name:
+                        link.filename = name
+                        link.save(update_fields=["filename"])
                 results.append(
                     {
                         "sha": sha,
@@ -236,6 +259,7 @@ class BlobCompleteBatchView(APIView):
             blob_id = item["blob_id"]
             claimed_size = item["size"]
             content_type = item["content_type"]
+            filename = _clean_filename(item.get("filename", ""))
 
             blob = blobs.get(blob_id)
             if not blob:
@@ -299,7 +323,9 @@ class BlobCompleteBatchView(APIView):
             blob.save(update_fields=["size", "content_type", "uploaded"])
 
             # Create ownership link
-            BlobOwner.objects.get_or_create(blob=blob, owner_id=owner_id)
+            BlobOwner.objects.get_or_create(
+                blob=blob, owner_id=owner_id, defaults={"filename": filename}
+            )
 
             results.append(
                 {
@@ -360,6 +386,48 @@ class BlobDownloadUrlView(APIView):
 
         return Response({"download_url": presigned_url}, status=200)
 
+class BlobListView(APIView):
+    """List blobs owned by the current user, newest first."""
+
+    permission_classes = [IsAuthenticated]
+
+    MAX_LIMIT = 100
+
+    def get(self, request):
+        claims = getattr(request, "auth_claims", {}) or {}
+        owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
+
+        try:
+            limit = min(
+                max(int(request.query_params.get("limit", 20)), 1), self.MAX_LIMIT
+            )
+            offset = max(int(request.query_params.get("offset", 0)), 0)
+        except ValueError:
+            return Response({"detail": "invalid_pagination"}, status=400)
+
+        owned = BlobOwner.objects.filter(
+            owner_id=owner_id, blob__uploaded=True
+        ).select_related("blob")
+
+        content_types = request.query_params.getlist("content_type")
+        if content_types:
+            owned = owned.filter(blob__content_type__in=content_types)
+
+        # Fetch one extra row to know whether another page exists.
+        page = list(owned.order_by("-created_at", "-id")[offset : offset + limit + 1])
+
+        results = [
+            {
+                "blob_id": link.blob.id,
+                "filename": link.filename,
+                "size": link.blob.size,
+                "content_type": link.blob.content_type,
+                "created_at": link.created_at.isoformat(),
+            }
+            for link in page[:limit]
+        ]
+
+        return Response({"results": results, "has_more": len(page) > limit}, status=200)
 
 class CreateSceneView(APIView):
     """Create a new scene."""
