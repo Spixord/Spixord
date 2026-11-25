@@ -1,43 +1,40 @@
-import React, { FC } from 'react';
+import React, { type ButtonHTMLAttributes } from 'react';
 
-interface VerticalTabProps extends React.HTMLAttributes<HTMLDivElement> {
+interface VerticalTabProps extends Omit<
+    ButtonHTMLAttributes<HTMLButtonElement>,
+    'children'
+> {
     text: string;
-    icon: React.ReactNode;
+    icon?: React.ReactNode;
     isActive: boolean;
     onClick: () => void;
-    classname?: string;
+    className?: string;
 }
 
-export const VerticalTab: FC<VerticalTabProps> = ({
+export const VerticalTab: React.FC<VerticalTabProps> = ({
     text,
     icon,
     isActive,
     onClick,
-    classname = '',
-    ...restProps
+    className = '',
+    type = 'button',
+    ...buttonProps
 }) => {
     return (
-        <div
-            className={
-                `flex items-center rounded-md gap-2 px-2 py-2 mx-4 hover:cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-700 ${
-                    isActive
-                        ? 'hover:bg-neutral-200 dark:hover:bg-neutral-800 bg-neutral-200 dark:bg-neutral-800'
-                        : ''
-                } transition-all ease-in-out duration-300 ` + classname
-            }
+        <button
+            type={type}
             onClick={onClick}
-            {...restProps}
+            aria-current={isActive ? 'page' : undefined}
+            className={`flex w-full items-center gap-2 rounded-r-control border-l-2 px-3 py-2 text-left font-sans text-sm transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                isActive
+                    ? 'border-primary bg-surface-muted font-semibold text-foreground'
+                    : 'border-transparent text-muted-foreground hover:bg-surface-muted hover:text-foreground'
+            } ${className} `}
+            {...buttonProps}
         >
-            {icon}
-            <div
-                className={`font-bold ${
-                    isActive
-                        ? 'text-neutral-800 dark:text-neutral-100'
-                        : 'text-neutral-500 dark:text-neutral-300'
-                }`}
-            >
-                {text}
-            </div>
-        </div>
+            {icon && <span className="flex shrink-0 items-center">{icon}</span>}
+
+            <span className="min-w-0 truncate">{text}</span>
+        </button>
     );
 };

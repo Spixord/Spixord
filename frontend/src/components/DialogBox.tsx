@@ -2,16 +2,25 @@ import React from 'react';
 import '../assets/css/dialogbox.css';
 
 interface DialogBoxProps {
-    classname?: string;
+    className?: string;
     content: React.ReactNode;
 }
 
-export const DialogBox: React.FC<DialogBoxProps> = ({ classname, content }) => {
+export const DialogBox: React.FC<DialogBoxProps> = ({
+    className = '',
+    content,
+}) => {
     return (
         <div
-            className={`absolute bg-white rounded-md p-2 speech-bubble ${classname}`}
+            className={[
+                'speech-bubble absolute z-50 rounded-md border border-border',
+                'bg-popover p-2 text-popover-foreground shadow-lg',
+                className,
+            ]
+                .filter(Boolean)
+                .join(' ')}
         >
-            <div className="relative">{content}</div>
+            <div className="relative z-10">{content}</div>
         </div>
     );
 };

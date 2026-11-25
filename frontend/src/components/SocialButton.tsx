@@ -1,26 +1,40 @@
-/// <reference types="vite-plugin-svgr/client" />
 import React from 'react';
-import GoogleIcon from '../assets/svg/google';
-import FacebookIcon from '../assets/svg/facebook';
-import AppleIcon from '../assets/svg/apple';
+import GoogleIcon from '@assets/svg/google';
+import FacebookIcon from '@assets/svg/facebook';
+import AppleIcon from '@assets/svg/apple';
 
-export const socialButtons = [
+interface SocialButtonConfig {
+    icon: React.ReactNode;
+    text: string;
+    className: string;
+}
+
+const socialButtonClassName = `
+    flex w-full max-w-sm items-center justify-center
+    rounded-control border border-border
+    bg-surface-raised px-4 py-2
+    font-sans text-sm font-medium text-foreground
+    transition-colors duration-200
+    hover:border-border-strong hover:bg-surface-muted
+    focus-visible:outline-none
+    focus-visible:ring-2 focus-visible:ring-ring
+    disabled:cursor-not-allowed disabled:opacity-60
+`;
+
+export const socialButtons: SocialButtonConfig[] = [
     {
-        icon: <GoogleIcon classname="mr-2 h-[32px] bg-none" />,
+        icon: <GoogleIcon classname="mr-3 h-7 w-7 shrink-0 bg-none" />,
         text: 'Continue with Google',
-        className:
-            'border-black border-2 rounded-xl w-[24vw] max-md:w-[60vw] max-md:text-sm p-1 dark:border-none dark:bg-neutral-800 dark:text-neutral-100',
+        className: socialButtonClassName,
     },
     {
-        icon: <AppleIcon classname="mr-2 h-[32px] bg-none" />,
+        icon: <AppleIcon classname="mr-3 h-7 w-7 shrink-0 bg-none" />,
         text: 'Continue with Apple',
-        className:
-            'border-black border-2 rounded-xl w-[24vw] max-md:w-[60vw] max-md:text-sm p-1 dark:border-none dark:bg-neutral-800 dark:text-neutral-100',
+        className: socialButtonClassName,
     },
     {
-        icon: <FacebookIcon classname="mr-2 h-[32px] bg-none" />,
+        icon: <FacebookIcon classname="mr-3 h-7 w-7 shrink-0 bg-none" />,
         text: 'Continue with Facebook',
-        className:
-            'border-black border-2 rounded-xl w-[24vw] max-md:w-[60vw] max-md:text-sm p-1 dark:border-none dark:bg-neutral-800 dark:text-neutral-100',
+        className: socialButtonClassName,
     },
 ];

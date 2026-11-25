@@ -1,148 +1,255 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 
-type Props = {
+interface PreviewModalProps {
     modelUrl: string;
     onClose: () => void;
-};
+    editorUrl?: string;
+}
 
-export default function PreviewModal({ modelUrl, onClose }: Props) {
+interface PreviewMessage {
+    type: string;
+    error?: unknown;
+}
+
+const DEFAULT_EDITOR_URL = 'http://localhost:4200';
+
+export default function PreviewModal({
+    modelUrl,
+    onClose,
+    editorUrl = DEFAULT_EDITOR_URL,
+}: PreviewModalProps) {
     const iframeRef = useRef<HTMLIFrameElement>(null);
+    const closeButtonRef = useRef<HTMLButtonElement>(null);
+    const messageTimeoutRef = useRef<number | null>(null);
+
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [reloadKey, setReloadKey] = useState(0);
 
-    // Configuration
-    const editorHost = 'http://localhost:4200'; // Your Angular editor URL
-    const src = `${editorHost}/preview?modelUrl=${encodeURIComponent(modelUrl)}`;
+    const editorOrigin = useMemo(() => new URL(editorUrl).origin, [editorUrl]);
 
-    useEffect(() => {
-        const handleMessage = (event: MessageEvent) => {
-            // Security: Check origin
-            if (event.origin !== editorHost) return;
+    const src = useMemo(() => {
+        const url = new URL('/preview', editorUrl);
+        url.searchParams.set('modelUrl', modelUrl);
+        return url.toString();
+    }, [editorUrl, modelUrl]);
 
-            switch (event.data.type) {
+    const modelName = useMemo(() => {
+        try {
+            const url = new URL(modelUrl);
+            const filename = url.pathname.split('/').pop() || '3D Model';
+            return decodeURIComponent(filename);
+        } catch {
+            return '3D Model';
+        }
+    }, [modelUrl]);
+
+    const handleMessage = useCallback(
+        (event: MessageEvent<unknown>) => {
+            if (event.origin !== editorOrigin) return;
+
+            if (event.source !== iframeRef.current?.contentWindow) return;
+
+            if (
+                typeof event.data !== 'object' ||
+                event.data === null ||
+                !('type' in event.data)
+            ) {
+                return;
+            }
+
+            const message = event.data as PreviewMessage;
+
+            switch (message.type) {
                 case 'MODEL_LOADED':
                     setIsLoading(false);
                     setError(null);
                     break;
+
                 case 'MODEL_ERROR':
                     setIsLoading(false);
-                    setError(event.data.error || 'Failed to load model');
+                    setError(
+                        typeof message.error === 'string'
+                            ? message.error
+                            : 'Failed to load model.'
+                    );
                     break;
             }
-        };
+        },
+        [editorOrigin]
+    );
 
+    useEffect(() => {
         window.addEventListener('message', handleMessage);
-
-        // Send model URL to iframe after it loads
-        const handleIframeLoad = () => {
-            if (iframeRef.current?.contentWindow) {
-                // Wait a bit for the Angular app to initialize
-                setTimeout(() => {
-                    iframeRef.current?.contentWindow?.postMessage(
-                        {
-                            type: 'LOAD_MODEL',
-                            modelUrl: modelUrl,
-                        },
-                        editorHost
-                    );
-                }, 1000);
-            }
-        };
-
-        const iframe = iframeRef.current;
-        if (iframe) {
-            iframe.addEventListener('load', handleIframeLoad);
-        }
 
         return () => {
             window.removeEventListener('message', handleMessage);
-            if (iframe) {
-                iframe.removeEventListener('load', handleIframeLoad);
+
+            if (messageTimeoutRef.current !== null) {
+                window.clearTimeout(messageTimeoutRef.current);
             }
         };
-    }, [modelUrl, editorHost]);
+    }, [handleMessage]);
+
+    useEffect(() => {
+        setIsLoading(true);
+        setError(null);
+    }, [modelUrl]);
+
+    useEffect(() => {
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+
+        closeButtonRef.current?.focus();
+
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                onClose();
+            }
+        };
+
+        document.addEventListener('keydown', handleKeyDown);
+
+        return () => {
+            document.removeEventListener('keydown', handleKeyDown);
+            document.body.style.overflow = previousOverflow;
+        };
+    }, [onClose]);
+
+    const handleIframeLoad = () => {
+        setIsLoading(true);
+        setError(null);
+
+        if (messageTimeoutRef.current !== null) {
+            window.clearTimeout(messageTimeoutRef.current);
+        }
+
+        // Retains the existing initialization delay for the Angular editor.
+        messageTimeoutRef.current = window.setTimeout(() => {
+            iframeRef.current?.contentWindow?.postMessage(
+                {
+                    type: 'LOAD_MODEL',
+                    modelUrl,
+                },
+                editorOrigin
+            );
+        }, 1000);
+    };
+
+    const handleRetry = () => {
+        setError(null);
+        setIsLoading(true);
+
+        if (messageTimeoutRef.current !== null) {
+            window.clearTimeout(messageTimeoutRef.current);
+            messageTimeoutRef.current = null;
+        }
+
+        setReloadKey((previous) => previous + 1);
+    };
 
     const handleClose = () => {
+        if (messageTimeoutRef.current !== null) {
+            window.clearTimeout(messageTimeoutRef.current);
+            messageTimeoutRef.current = null;
+        }
+
         setIsLoading(true);
         setError(null);
         onClose();
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-            <div className="relative h-[80vh] w-[80vw] overflow-hidden rounded-lg bg-white">
-                {/* Close Button */}
+        <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
+            role="presentation"
+        >
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-label="3D Model Preview"
+                className="relative h-[85vh] w-[90vw] max-w-7xl overflow-hidden rounded-card border border-border bg-surface-raised shadow-xl"
+            >
+                <div className="absolute top-3 left-3 z-30 max-w-[65%] rounded-lg border border-white/10 bg-neutral-950/75 px-3 py-2 text-neutral-50 backdrop-blur-md">
+                    <p className="text-sm font-medium">3D Model Preview</p>
+
+                    <p className="truncate text-xs text-neutral-300">
+                        {modelName}
+                    </p>
+                </div>
+
                 <button
+                    ref={closeButtonRef}
+                    type="button"
                     onClick={handleClose}
-                    className="absolute top-2 right-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/20 text-2xl text-white backdrop-blur-sm hover:bg-black/40"
+                    aria-label="Close preview"
+                    className="absolute top-3 right-3 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-neutral-950/75 text-xl text-neutral-100 backdrop-blur-md transition-colors hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                     &times;
                 </button>
 
-                {/* Loading Overlay */}
-                {isLoading && (
-                    <div className="absolute inset-0 z-20 flex items-center justify-center bg-gray-900">
-                        <div className="text-center text-white">
-                            <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2 border-white"></div>
-                            <p>Loading 3D Model Preview...</p>
-                            <p className="mt-2 text-sm text-gray-400">
+                <iframe
+                    key={reloadKey}
+                    ref={iframeRef}
+                    src={src}
+                    onLoad={handleIframeLoad}
+                    className="h-full w-full border-0 bg-neutral-950"
+                    title="3D Model Preview"
+                    allow="fullscreen"
+                />
+
+                {isLoading && !error && (
+                    <div className="absolute inset-0 z-20 flex items-center justify-center bg-neutral-950 text-neutral-100">
+                        <div className="text-center">
+                            <div
+                                className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-4 border-neutral-700 border-t-primary"
+                                aria-hidden="true"
+                            />
+
+                            <p className="font-medium">
+                                Loading 3D Model Preview...
+                            </p>
+
+                            <p className="mt-2 text-sm text-neutral-400">
                                 Initializing editor...
                             </p>
                         </div>
                     </div>
                 )}
 
-                {/* Error Overlay */}
                 {error && (
-                    <div className="absolute inset-0 z-20 flex items-center justify-center bg-gray-900">
-                        <div className="max-w-md p-6 text-center text-white">
-                            <div className="mb-4 text-6xl text-red-400">⚠</div>
-                            <h2 className="mb-2 text-xl font-bold">
+                    <div
+                        className="absolute inset-0 z-20 flex items-center justify-center bg-surface-raised px-6 py-10 text-center"
+                        role="alert"
+                    >
+                        <div className="max-w-md">
+                            <div className="mb-4 text-5xl text-danger">!</div>
+
+                            <h2 className="mb-2 text-xl font-semibold text-foreground">
                                 Preview Failed
                             </h2>
-                            <p className="mb-4 text-gray-300">{error}</p>
+
+                            <p className="mb-6 text-sm break-words text-muted-foreground">
+                                {error}
+                            </p>
+
                             <button
-                                onClick={() => {
-                                    setError(null);
-                                    setIsLoading(true);
-                                    // Reload iframe
-                                    if (iframeRef.current) {
-                                        iframeRef.current.src = src;
-                                    }
-                                }}
-                                className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+                                type="button"
+                                onClick={handleRetry}
+                                className="rounded-control bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
                             >
                                 Retry
                             </button>
                         </div>
                     </div>
                 )}
-
-                {/* Model Info Header */}
-                <div className="absolute top-2 left-2 z-10 max-w-[60%]">
-                    <div className="rounded bg-black/20 px-3 py-1 backdrop-blur-sm">
-                        <p className="text-sm font-medium text-white">
-                            3D Model Preview
-                        </p>
-                        <p className="truncate text-xs text-gray-300">
-                            {
-                                decodeURIComponent(modelUrl)
-                                    .split('/')
-                                    .pop()
-                                    ?.split('?')[0]
-                            }
-                        </p>
-                    </div>
-                </div>
-
-                {/* Iframe */}
-                <iframe
-                    ref={iframeRef}
-                    src={src}
-                    className="h-full w-full border-none"
-                    title="3D Model Preview"
-                    allow="web-share"
-                />
             </div>
         </div>
     );

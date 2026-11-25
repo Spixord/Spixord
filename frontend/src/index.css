@@ -1,25 +1,341 @@
-@import 'tailwindcss';
 
-/*
-  The default border color has changed to `currentColor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
+@import "tailwindcss";
 
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
-@layer base {
-    *,
-    ::after,
-    ::before,
-    ::backdrop,
-    ::file-selector-button {
-        border-color: var(--color-gray-200, currentColor);
+
+/* Inter Variable */
+@font-face {
+  font-family: "Inter Variable";
+  src: url("./assets/fonts/inter/InterVariable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Montserrat Variable */
+@font-face {
+  font-family: "Montserrat";
+  src: url("./assets/fonts/montserrat/Montserrat-variable.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Manual dark mode using the .dark class */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@custom-variant max-md {
+    @media (max-width: 1024px) {
+        @slot;
     }
 }
 
+/* Tailwind theme mapping */
+@theme inline {
+    /* Brand palette */
+    --color-brand-indigo: var(--brand-indigo);
+    --color-brand-periwinkle: var(--brand-periwinkle);
+    --color-brand-orange: var(--brand-orange);
+    --color-brand-lavender-veil: var(--brand-lavender-veil);
+    --color-brand-lavender-mist: var(--brand-lavender-mist);
+
+    /* Semantic application colours */
+    --color-background: var(--ui-background);
+    --color-foreground: var(--ui-foreground);
+
+    --color-surface: var(--ui-surface);
+    --color-surface-raised: var(--ui-surface-raised);
+    --color-surface-muted: var(--ui-surface-muted);
+
+    --color-card: var(--ui-card);
+    --color-card-foreground: var(--ui-card-foreground);
+
+    --color-popover: var(--ui-popover);
+    --color-popover-foreground: var(--ui-popover-foreground);
+
+    --color-primary: var(--ui-primary);
+    --color-primary-hover: var(--ui-primary-hover);
+    --color-primary-foreground: var(--ui-primary-foreground);
+
+    --color-secondary: var(--ui-secondary);
+    --color-secondary-hover: var(--ui-secondary-hover);
+    --color-secondary-foreground: var(--ui-secondary-foreground);
+
+    --color-accent: var(--ui-accent);
+    --color-accent-hover: var(--ui-accent-hover);
+    --color-accent-foreground: var(--ui-accent-foreground);
+
+    --color-muted: var(--ui-muted);
+    --color-muted-foreground: var(--ui-muted-foreground);
+
+    --color-border: var(--ui-border);
+    --color-border-strong: var(--ui-border-strong);
+    --color-input: var(--ui-input);
+    --color-ring: var(--ui-ring);
+
+    /* Functional colours */
+    --color-success: var(--ui-success);
+    --color-warning: var(--ui-warning);
+    --color-danger: var(--ui-danger);
+
+    /* Typography */
+    --font-sans: var(--font-body);
+    --font-display: var(--font-heading);
+
+    /* Border radius */
+    --radius-control: 0.625rem;
+    --radius-card: 1rem;
+    --radius-panel: 1.25rem;
+
+    /* Shadows */
+    --shadow-card: var(--ui-shadow-card);
+}
+
+/* Brand primitives */
+
+:root {
+    color-scheme: light;
+
+    /* Brand primitives */
+    --brand-indigo: #5A189A;
+    --brand-periwinkle: #8D86C9;
+    --brand-orange: #FF8500;
+    --brand-lavender-veil: #DFD4E9;
+    --brand-lavender-mist: #FCF7FF;
+
+    /* Typography */
+    --font-body: "Inter Variable", "Inter", sans-serif;
+    --font-heading: "Montserrat", sans-serif;
+
+    /* Light theme: Neutral foundation */
+
+    --ui-background: var(--color-neutral-50);
+    --ui-foreground: var(--color-neutral-900);
+
+    /* Surfaces */
+    --ui-surface: var(--color-white);
+    --ui-surface-raised: var(--color-white);
+    --ui-surface-muted: var(--color-neutral-100);
+
+    --ui-card: var(--color-white);
+    --ui-card-foreground: var(--color-neutral-900);
+
+    --ui-popover: var(--color-white);
+    --ui-popover-foreground: var(--color-neutral-900);
+
+    /* Primary: Spixord Indigo */
+    --ui-primary: var(--brand-indigo);
+    --ui-primary-hover: #48127D;
+    --ui-primary-foreground: var(--color-white);
+
+    /* Secondary: Spixord Periwinkle */
+    --ui-secondary: var(--brand-periwinkle);
+    --ui-secondary-hover: #7C74B6;
+    --ui-secondary-foreground: var(--color-neutral-900);
+
+    /* Accent: Princeton Orange */
+    --ui-accent: var(--brand-orange);
+    --ui-accent-hover: #E87500;
+    --ui-accent-foreground: var(--color-neutral-950);
+
+    /* Muted */
+    --ui-muted: var(--color-neutral-100);
+    --ui-muted-foreground: var(--color-neutral-600);
+
+    /* Borders and focus */
+    --ui-border: var(--color-neutral-200);
+    --ui-border-strong: var(--color-neutral-300);
+    --ui-input: var(--color-neutral-300);
+    --ui-ring: var(--brand-periwinkle);
+
+    /* Functional */
+    --ui-success: var(--color-green-700);
+    --ui-warning: var(--color-amber-700);
+    --ui-danger: var(--color-red-700);
+
+    /* Elevation */
+    --ui-shadow-card:
+        0 1px 2px rgb(0 0 0 / 4%),
+        0 8px 24px -12px rgb(0 0 0 / 12%);
+}
+
+/* Dark Theme */
+
+.dark {
+    color-scheme: dark;
+
+    /* Dark theme: Neutral foundation */
+    --ui-background: var(--color-neutral-950);
+    --ui-foreground: var(--color-neutral-100);
+
+    /* Surfaces */
+    --ui-surface: var(--color-neutral-900);
+    --ui-surface-raised: var(--color-neutral-800);
+    --ui-surface-muted: var(--color-neutral-800);
+
+    --ui-card: var(--color-neutral-900);
+    --ui-card-foreground: var(--color-neutral-100);
+
+    --ui-popover: var(--color-neutral-800);
+    --ui-popover-foreground: var(--color-neutral-100);
+
+    /* Primary: Lighter Indigo for dark backgrounds */
+    --ui-primary: #B98AE3;
+    --ui-primary-hover: #CAA7EB;
+    --ui-primary-foreground: var(--color-neutral-950);
+
+    /* Secondary */
+    --ui-secondary: #A69CE0;
+    --ui-secondary-hover: #B9B0EE;
+    --ui-secondary-foreground: var(--color-neutral-950);
+
+    /* Accent */
+    --ui-accent: #FFA13A;
+    --ui-accent-hover: #FFB45F;
+    --ui-accent-foreground: var(--color-neutral-950);
+
+    /* Muted */
+    --ui-muted: var(--color-neutral-800);
+    --ui-muted-foreground: var(--color-neutral-400);
+
+    /* Borders and focus */
+    --ui-border: var(--color-neutral-800);
+    --ui-border-strong: var(--color-neutral-700);
+    --ui-input: var(--color-neutral-700);
+    --ui-ring: #B6A2F0;
+
+    /* Functional */
+    --ui-success: var(--color-green-400);
+    --ui-warning: var(--color-amber-400);
+    --ui-danger: var(--color-red-400);
+
+    /* Elevation */
+    --ui-shadow-card:
+        0 1px 2px rgb(0 0 0 / 20%),
+        0 8px 24px -12px rgb(0 0 0 / 45%);
+}
+
+/* Global base styles */
+@layer base {
+    *,
+    *::before,
+    *::after {
+        border-color: var(--ui-border);
+    }
+
+    html {
+        min-width: 320px;
+        scroll-behavior: smooth;
+        background: var(--ui-background);
+    }
+
+    body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+
+        background-color: var(--ui-background);
+        color: var(--ui-foreground);
+
+        font-family: var(--font-body), sans-serif;
+        font-size: 14px;
+        line-height: 1.5;
+
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+    }
+
+    #root {
+        min-height: 100vh;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+        font: inherit;
+    }
+
+    button:not(:disabled) {
+        cursor: pointer;
+    }
+
+    a {
+        color: inherit;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--ui-ring);
+        outline-offset: 2px;
+    }
+
+    ::selection {
+        background: var(--brand-lavender-veil);
+        color: var(--brand-indigo);
+    }
+}
+
+/* Standard Component Classes */
+@layer components {
+    /* Buttons */
+
+    .spx-btn {
+        @apply inline-flex h-10 items-center justify-center gap-2
+        rounded-control px-4 text-sm font-semibold
+        transition-colors duration-150
+        disabled:pointer-events-none disabled:opacity-50;
+    }
+
+    .spx-btn-primary {
+        @apply bg-primary text-primary-foreground
+        hover:bg-primary-hover;
+    }
+
+    .spx-btn-secondary {
+        @apply bg-secondary text-secondary-foreground
+        hover:bg-secondary-hover;
+    }
+
+    .spx-btn-accent {
+        @apply bg-accent text-accent-foreground
+        hover:bg-accent-hover;
+    }
+
+    .spx-btn-ghost {
+        @apply bg-transparent text-foreground
+        hover:bg-muted;
+    }
+
+    /* Cards */
+
+    .spx-card {
+        @apply rounded-card border border-border
+        bg-card text-card-foreground shadow-card;
+    }
+
+    /* Inputs */
+
+    .spx-input {
+        @apply h-11 w-full rounded-control border
+        border-input bg-surface px-3 text-sm
+        text-foreground placeholder:text-muted-foreground;
+    }
+
+    .spx-input:focus-visible {
+        outline: 2px solid var(--ui-ring);
+        outline-offset: 2px;
+    }
+}
+
+/* Scrollbars */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ui-border-strong) transparent;
+}
+
 ::-webkit-scrollbar {
-    width: 8px; /* width of the entire scrollbar */
+    width: 10px;
+    height: 10px;
 }
 
 ::-webkit-scrollbar-track {
@@ -27,14 +343,20 @@
 }
 
 ::-webkit-scrollbar-thumb {
-    background-color: #9ca3af; /* color of the scroll thumb */
-    border-radius: 20px; /* roundness of the scroll thumb */
+    background-color: var(--ui-border-strong);
+    border: 2px solid transparent;
+    background-clip: content-box;
+    border-radius: 999px;
 }
 
-.dark ::-webkit-scrollbar-thumb {
-    background-color: #464646; /* color of the scroll thumb */
-}
-
-.dark input[type="date"]::-webkit-calendar-picker-indicator {
-  filter: invert(1);
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }

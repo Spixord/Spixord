@@ -1,32 +1,48 @@
-import React, { useState } from 'react';
-import Search from '../assets/svg/search';
+import React from 'react';
+import Search from '@assets/svg/search';
 
-export default function SearchBar() {
-    const [isClicked, setIsClicked] = useState<boolean>(false);
+interface SearchBarProps {
+    value?: string;
+    onChange?: React.ChangeEventHandler<HTMLInputElement>;
+    onSearch?: (query: string) => void;
+    placeholder?: string;
+    className?: string;
+}
+
+export default function SearchBar({
+    value,
+    onChange,
+    onSearch,
+    placeholder = 'Search',
+    className = '',
+}: SearchBarProps) {
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+        if (event.key === 'Enter') {
+            onSearch?.(event.currentTarget.value);
+        }
+    };
 
     return (
-        <div className="max-w-md mx-auto px-4">
-            <div
-                className={
-                    `relative flex items-center w-full p-2 rounded-lg bg-white dark:bg-neutral-900 overflow-hidden border-2` +
-                    ` ${isClicked ? 'border-blue-500' : 'border-neutral-200 dark:border-neutral-700'} transition-all ease-in-out duration-200 `
-                }
-            >
-                <div className="grid place-items-center h-full text-gray-300">
-                    <Search classname={'w-6 h-6 stroke-neutral-500'} />
-                </div>
+        <div className={`mx-auto w-full max-w-md px-4 ${className}`}>
+            <div className="flex w-full items-center gap-2 overflow-hidden rounded-control border border-input bg-surface-raised p-2 transition-colors duration-200 focus-within:ring-2 focus-within:ring-ring">
+                <span
+                    className="grid shrink-0 place-items-center text-muted-foreground"
+                    aria-hidden="true"
+                >
+                    <Search classname="h-6 w-6 stroke-current" />
+                </span>
+
                 <input
-                    className="peer w-full outline-hidden text-sm dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 ml-2 pr-2"
-                    type="text"
+                    type="search"
                     id="search"
-                    placeholder="Search"
-                    autoComplete={'false'}
-                    onFocus={() => {
-                        setIsClicked(true);
-                    }}
-                    onBlur={() => {
-                        setIsClicked(false);
-                    }}
+                    name="search"
+                    aria-label="Search"
+                    placeholder={placeholder}
+                    autoComplete="off"
+                    value={value}
+                    onChange={onChange}
+                    onKeyDown={handleKeyDown}
+                    className="w-full min-w-0 bg-transparent font-sans text-sm text-foreground outline-none placeholder:text-muted-foreground"
                 />
             </div>
         </div>

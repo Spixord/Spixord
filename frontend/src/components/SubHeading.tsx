@@ -1,22 +1,42 @@
 import React from 'react';
-import { motion, MotionProps } from 'framer-motion';
+import { motion, type MotionProps } from 'framer-motion';
 
-interface SubHeadingProps extends MotionProps {
+type SubHeadingSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+type SubHeadingVariant = 'default' | 'muted';
+
+interface SubHeadingProps extends Omit<MotionProps, 'className'> {
     text: React.ReactNode;
-    classname?: string;
+    size?: SubHeadingSize;
+    variant?: SubHeadingVariant;
+    className?: string;
+    containerClassName?: string;
 }
+
+const sizeClasses: Record<SubHeadingSize, string> = {
+    sm: 'text-sm leading-5',
+    md: 'text-base leading-6',
+    lg: 'text-lg leading-7',
+    xl: 'text-xl leading-7',
+    '2xl': 'text-2xl leading-8',
+};
+
+const variantClasses: Record<SubHeadingVariant, string> = {
+    default: 'text-foreground',
+    muted: 'text-muted-foreground',
+};
 
 export const SubHeading: React.FC<SubHeadingProps> = ({
     text,
-    classname,
+    size = 'md',
+    variant = 'default',
+    className = '',
+    containerClassName = '',
     ...motionProps
 }) => {
     return (
-        <motion.div {...motionProps}>
+        <motion.div {...motionProps} className={containerClassName}>
             <p
-                className={
-                    'max-md:text-sm mb-[32px] max-md:mb-[32px] ' + classname
-                }
+                className={`font-sans font-medium ${sizeClasses[size]} ${variantClasses[variant]} ${className} `}
             >
                 {text}
             </p>

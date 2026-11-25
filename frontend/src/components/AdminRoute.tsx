@@ -8,14 +8,13 @@ interface AdminRouteProps {
 }
 
 export const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
-    const { isAuthenticated, user } = useAuthStore();
+    const { isAuthenticated, authResolved, user } = useAuthStore();
 
-    if (isAuthenticated === undefined || user === undefined) {
+    if (!authResolved) {
         return <div>Loading...</div>;
     }
 
     if (!isAuthenticated || !hasRole(user, 'ADMIN')) {
-        console.log('Redirecting to /login');
         return <Navigate to="/login" replace />;
     }
 

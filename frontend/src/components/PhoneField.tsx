@@ -1,18 +1,24 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { PhoneInput } from 'react-international-phone';
 import 'react-international-phone/style.css';
 import '@assets/css/phonefield.css';
 
 interface PhoneFieldProps {
+    id: string;
     label: string;
     value?: string;
     onChange?: (value: string) => void;
     error?: string;
     onFocus?: () => void;
     onBlur?: () => void;
-    readonly?: boolean;
-    classname?: string;
+    readOnly?: boolean;
+    disabled?: boolean;
+    required?: boolean;
+    name?: string;
+    placeholder?: string;
+    autoComplete?: string;
+    className?: string;
     phoneContainerClassName?: string;
     phoneInputClassName?: string;
     countrySelectorClassName?: string;
@@ -20,56 +26,85 @@ interface PhoneFieldProps {
 }
 
 const PhoneField: React.FC<PhoneFieldProps> = ({
+    id,
     label,
     value = '',
     onChange,
     error,
     onFocus,
     onBlur,
-    readonly,
-    classname,
-    phoneContainerClassName,
-    phoneInputClassName,
-    countrySelectorClassName,
-    dropdownClassName,
+    readOnly = false,
+    disabled = false,
+    required = false,
+    name,
+    placeholder = 'Enter phone number',
+    autoComplete = 'tel',
+    className = '',
+    phoneContainerClassName = '',
+    phoneInputClassName = '',
+    countrySelectorClassName = '',
+    dropdownClassName = '',
 }) => {
+    const errorId = `${id}-error`;
+
     return (
-        <div className={`flex flex-col ${classname}`}>
+        <div className={`flex flex-col ${className}`}>
             <label
-                htmlFor={label}
-                className="mt-3 mb-2 font-bold dark:font-normal dark:text-neutral-500"
+                htmlFor={id}
+                className="mt-3 mb-2 font-sans text-sm font-medium text-foreground"
             >
                 {label}
+                {required && <span className="ml-1 text-danger">*</span>}
             </label>
+
             <PhoneInput
-                className={`phone-input-container ${phoneContainerClassName}`}
-                inputClassName={`phone-input-field ${phoneInputClassName}`}
+                className={`custom-phone-container ${error ? 'custom-phone-container--error' : ''} ${phoneContainerClassName} `}
+                inputClassName={`
+                    custom-phone-input
+                    ${phoneInputClassName}
+                `}
                 countrySelectorStyleProps={{
-                    buttonClassName: `${countrySelectorClassName}`,
+                    buttonClassName: `
+                        custom-country-selector
+                        ${countrySelectorClassName}
+                    `,
                     dropdownStyleProps: {
-                        className: `${dropdownClassName}`,
+                        className: `
+                            custom-dropdown
+                            ${dropdownClassName}
+                        `,
                         listItemClassName: 'custom-dropdown-listitem',
                         listItemCountryNameClassName:
                             'custom-dropdown-countryname',
                     },
                 }}
+                inputProps={{
+                    id,
+                    name,
+                    placeholder,
+                    autoComplete,
+                    required,
+                    'aria-invalid': Boolean(error),
+                    'aria-describedby': error ? errorId : undefined,
+                }}
                 value={value}
                 onChange={onChange}
                 onFocus={onFocus}
                 onBlur={onBlur}
-                disabled={readonly}
+                disabled={disabled || readOnly}
             />
+
             {error && (
-                <motion.div
-                    className="pl-3 text-[0.8em] text-red-500"
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={
-                        error ? { opacity: 1, y: 0 } : { opacity: 0, y: 1000 }
-                    }
-                    transition={{ duration: 0.3 }}
+                <motion.p
+                    id={errorId}
+                    role="alert"
+                    initial={{ opacity: 0, y: -5 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2 }}
+                    className="pt-1 pl-3 text-xs text-danger"
                 >
                     {error}
-                </motion.div>
+                </motion.p>
             )}
         </div>
     );

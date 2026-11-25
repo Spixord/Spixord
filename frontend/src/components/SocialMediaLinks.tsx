@@ -104,7 +104,7 @@ const SocialMediaLinks: React.FC<SocialMediaLinksProps> = ({
                             label="URL"
                             value={link}
                             onChange={(event) => handleChange(index, event)}
-                            classname="w-full"
+                            className="w-full"
                             error={errors[index]}
                         />
                     </div>

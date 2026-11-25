@@ -12,51 +12,51 @@ interface Tab {
 }
 
 interface VerticalTabsBarProps {
-    classname: string;
+    className?: string;
     tabs: Tab[];
     activeTab: [number, number];
     setActiveTab: (tab: [number, number]) => void;
 }
 
 export const VerticalTabsBar: React.FC<VerticalTabsBarProps> = ({
-    classname,
+    className = '',
     tabs,
     activeTab,
     setActiveTab,
 }) => {
     return (
-        <div className={'flex flex-col ' + classname}>
+        <nav
+            aria-label="Settings navigation"
+            className={`flex flex-col gap-4 ${className}`}
+        >
             {tabs.map((tab, tabIndex) => (
-                <div
-                    key={tabIndex}
-                    className="mb-8 rounded-lg bg-white py-2 shadow-md dark:bg-neutral-900"
+                <section
+                    key={`${tab.text}-${tabIndex}`}
+                    className="rounded-card border border-border bg-card py-2 shadow-card"
                 >
-                    <div
-                        className={
-                            'mb-3 border-b border-neutral-300 font-bold text-neutral-900 dark:border-neutral-700'
-                        }
-                    >
-                        <p className={'px-4 pb-2 dark:text-neutral-100'}>
-                            {tab.text}
-                        </p>
+                    <h3 className="mb-2 border-b border-border px-4 pb-2 font-sans text-sm font-semibold text-foreground">
+                        {tab.text}
+                    </h3>
+
+                    <div className="flex flex-col gap-1 px-2">
+                        {tab.subtabs.map((subtab, subtabIndex) => (
+                            <VerticalTab
+                                key={`${subtab.text}-${subtabIndex}`}
+                                className="text-sm"
+                                icon={subtab.icon}
+                                text={subtab.text}
+                                isActive={
+                                    tabIndex === activeTab[0] &&
+                                    subtabIndex === activeTab[1]
+                                }
+                                onClick={() =>
+                                    setActiveTab([tabIndex, subtabIndex])
+                                }
+                            />
+                        ))}
                     </div>
-                    {tab.subtabs.map((subtab, subtabIndex) => (
-                        <VerticalTab
-                            key={subtabIndex}
-                            classname={'text-sm'}
-                            icon={subtab.icon}
-                            text={subtab.text}
-                            isActive={
-                                tabIndex === activeTab[0] &&
-                                subtabIndex === activeTab[1]
-                            }
-                            onClick={() =>
-                                setActiveTab([tabIndex, subtabIndex])
-                            }
-                        />
-                    ))}
-                </div>
+                </section>
             ))}
-        </div>
+        </nav>
     );
 };

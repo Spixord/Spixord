@@ -11,7 +11,7 @@ import AssetDetailScreen from '@pages/Studio/AssetDetailScreen';
 import Analytics from '@pages/Studio/Analytics';
 // import { ArtistRoleGuard } from '@components/ArtistRoleGuard';
 import { StudioLayout } from '@components/StudioLayout';
-import { WaitListDemo } from '@pages/WaitListDemo';
+import { LandingScreen } from '@pages/LandingScreen';
 
 const Market = lazy(() => import('./pages/Marketplace/MarketLanding'));
 const UserAccount = lazy(() => import('./pages/UserAccount/UserAccount'));
@@ -29,8 +29,8 @@ const AppRoutes: React.FC = () => {
         //     <Router>
         <Routes>
             {/* Public Routes */}
-            {/*<Route path={'/'} element={<LandingScreen />} />*/}
-            <Route path={'/'} element={<WaitListDemo />} />
+            <Route path={'/'} element={<LandingScreen />} />
+            {/*<Route path={'/'} element={<WaitListDemo />} />*/}
             <Route path={'login'} element={<LoginScreen />} />
             <Route path={'signup'} element={<SignupScreen />} />
             <Route path={'store'} element={<Market />} />
@@ -44,7 +44,6 @@ const AppRoutes: React.FC = () => {
                 <Route path={'studio'} element={<StudioScreen />} />
                 <Route path={'publish'} element={<Publish />} />
             </Route>
-            {/*<Route path="asset/:id" element={<AssetDetailScreen />} />*/}
             <Route path="studio/asset/:id" element={<AssetDetailScreen />} />
             <Route path="store/asset/:id" element={<AssetDetailScreen />} />
             <Route path={'analytics'} element={<Analytics />} />

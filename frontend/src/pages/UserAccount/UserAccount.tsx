@@ -3,7 +3,7 @@ import { MegaMenu } from '@layouts/MegaMenu';
 import Account from '@assets/svg/account';
 import { VerticalTabsBar } from '@components/VerticalTabsBar';
 import { AccountDetails } from './components/AccountDetails';
-import {ArtistProfile} from './components/ArtistProfile';
+import { ArtistProfile } from './components/ArtistProfile';
 import OpenInNew from '@assets/svg/openinnew';
 import { useAuthStore } from '@stores/authStore';
 
@@ -85,7 +85,7 @@ const UserAccount: React.FC = () => {
                         tabs={tabs}
                         activeTab={activeSubTab}
                         setActiveTab={setActiveSubTab}
-                        classname="w-full"
+                        className="w-full"
                     />
                 </div>
                 <div className="mr-16 mb-12 w-full rounded-lg bg-white shadow-md dark:bg-neutral-900">

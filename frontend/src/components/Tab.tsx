@@ -1,11 +1,11 @@
 import React from 'react';
 
-interface TabProps extends React.HTMLAttributes<HTMLDivElement> {
+interface TabProps {
     text: string;
     icon?: React.ReactNode;
     isActive: boolean;
     onClick: () => void;
-    classname?: string;
+    className?: string;
 }
 
 export const Tab: React.FC<TabProps> = ({
@@ -13,22 +13,22 @@ export const Tab: React.FC<TabProps> = ({
     icon,
     isActive,
     onClick,
-    classname = '',
-    ...restProps
+    className = '',
 }) => {
     return (
-        <div
-            className={`flex items-center gap-2 p-4 mr-2 hover:cursor-pointer hover
-            hover:shadow-[inset_0_-2px_0_0_#3b82f6] dark:text-neutral-300 ${
-                isActive
-                    ? 'bg-neutral-100 dark:bg-neutral-700 shadow-[inset_0_-2px_0_0_#3b82f6]'
-                    : ''
-            } transition-all ease-in-out duration-300 ${classname}`}
+        <button
+            type="button"
+            role="tab"
+            aria-selected={isActive}
             onClick={onClick}
-            {...restProps}
+            className={`relative mr-2 flex shrink-0 items-center gap-2 border-b-2 px-4 py-4 font-sans text-sm font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:outline-none ${
+                isActive
+                    ? 'border-primary bg-surface-muted text-foreground'
+                    : 'border-transparent text-muted-foreground hover:border-border-strong hover:text-foreground'
+            } ${className} `}
         >
-            {icon}
-            {text}
-        </div>
+            {icon && <span className="shrink-0">{icon}</span>}
+            <span>{text}</span>
+        </button>
     );
 };
