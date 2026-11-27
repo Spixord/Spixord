@@ -1,8 +1,7 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { useParams, useLocation, Link } from 'react-router-dom';
-import { useLazyLoadQuery, useMutation, useFragment } from 'react-relay';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useFragment, useLazyLoadQuery, useMutation } from 'react-relay';
 import { AssetDetailQuery } from '@graphql/queries/AssetDetailQuery';
-import { useNavigate } from 'react-router-dom';
 import type { AssetDetailQuery as AssetDetailQueryType } from '@graphql/queries/__generated__/AssetDetailQuery.graphql';
 import { Heading } from '@components/Heading';
 import { useDeleteAsset } from '@graphql/mutations/DeleteAssetMutation';
@@ -465,7 +464,7 @@ const AssetDetailScreen: React.FC = () => {
                         if (key !== '__id') {
                             // Handle field name mapping between WebSocket and GraphQL
                             let recordKey = key;
-                            let value = comment[key];
+                            const value = comment[key];
 
                             // Map WebSocket field names to GraphQL field names
                             switch (key) {
@@ -1286,7 +1285,7 @@ const AssetDetailScreen: React.FC = () => {
                             <div>
                                 <Heading
                                     text={asset.title}
-                                    classname="mb-4 bg-gradient-to-r from-white to-gray-300 bg-clip-text text-4xl font-bold text-transparent lg:text-5xl"
+                                    className="mb-4 bg-clip-text"
                                 />
                                 <p className="text-lg leading-relaxed text-gray-300">
                                     {asset.description ||

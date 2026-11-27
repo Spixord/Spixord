@@ -4,6 +4,8 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import models
 
+from backend_shared.events.models import OutboxEventBase
+
 User = get_user_model()
 
 
@@ -31,7 +33,7 @@ class ArtistRoleApplication(models.Model):
     legal_name = models.CharField(max_length=255)
     email = models.EmailField(unique=True)
     contact_number = models.CharField(max_length=15, blank=True, null=True)
-    government_id = models.URLField()
+    government_id = models.CharField(max_length=512, blank=True)
     portfolio_link = models.URLField(help_text="Link to portfolio or work samples")
     social_media_links = models.JSONField(
         default=list,
@@ -49,9 +51,11 @@ class ArtistRoleApplication(models.Model):
     description = models.TextField(help_text="Describe your experience and skills")
 
     # Status and Timestamps
-    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="pending")
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="pending", db_index=True)
     applied_at = models.DateTimeField(auto_now_add=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.UUIDField(null=True, blank=True)
+    review_note = models.TextField(blank=True, default="")
 
     class Meta:
         ordering = ["-applied_at"]
@@ -62,3 +66,6 @@ class ArtistRoleApplication(models.Model):
     def clean(self):
         """Extra validation at the model level."""
         validate_social_media_links(self.social_media_links)
+
+class OutboxEvent(OutboxEventBase):
+    pass

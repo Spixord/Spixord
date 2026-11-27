@@ -1,6 +1,6 @@
 // src/layouts/StudioLayout.tsx
 import React, { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigate, Outlet } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import LogoWordmark from '@assets/svg/logo-wordmark';
 import gsap from 'gsap';
 import RightArrow from '@assets/svg/rightarrow';
@@ -195,7 +195,7 @@ export const StudioLayout: React.FC = () => {
                     </div>
                     <div className="py-5">
                         <UserProfilePicture
-                            classname={'h-10 w-10'}
+                            className={'h-10 w-10'}
                             first_name={user?.firstName}
                             last_name={user?.lastName}
                             email={user?.email}

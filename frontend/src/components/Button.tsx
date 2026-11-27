@@ -1,49 +1,63 @@
-import React, { MouseEventHandler } from 'react';
-import '../assets/css/button.css';
+import React, { type ButtonHTMLAttributes } from 'react';
+import '@assets/css/button.css';
 import LeftArrow from '@assets/svg/leftarrow';
 import RightArrow from '@assets/svg/rightarrow';
 
-interface ButtonProps {
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     classname?: string;
     text: string;
-    onClick: MouseEventHandler<HTMLButtonElement>;
     isForwardStep?: boolean;
     isPreviousStep?: boolean;
-    type?: 'button' | 'submit' | 'reset';
-    [key: string]: unknown;
+    fullWidth?: boolean;
 }
 
 export const Button: React.FC<ButtonProps> = ({
-    classname,
+    classname = '',
+    className = '',
     text,
-    onClick,
-    isForwardStep,
-    isPreviousStep,
+    isForwardStep = false,
+    isPreviousStep = false,
+    fullWidth = false,
     type = 'button',
+    disabled = false,
     ...restProps
 }) => {
     return (
         <button
-            className={`btn btn-hover h-12 cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-xl bg-neutral-950 px-4 text-white dark:bg-neutral-100 dark:font-bold dark:text-neutral-950 ${classname}`}
-            onClick={onClick}
             type={type}
+            disabled={disabled}
+            className={[
+                'spx-btn',
+                'spx-btn-primary',
+                'spx-btn-shine',
+                fullWidth && 'w-full',
+                'px-4',
+                classname,
+                className,
+            ]
+                .filter(Boolean)
+                .join(' ')}
             {...restProps}
         >
-            <div className={'flex items-center justify-center'}>
+            <span className="relative z-10 flex items-center justify-center gap-2">
                 {isPreviousStep && (
                     <LeftArrow
-                        width="24px"
-                        classname="fill-neutral-100 dark:fill-neutral-950"
+                        width="20px"
+                        className="shrink-0 fill-current"
+                        aria-hidden="true"
                     />
                 )}
-                <span className="text-sm">{text}</span>
+
+                <span className="text-sm font-semibold">{text}</span>
+
                 {isForwardStep && (
                     <RightArrow
-                        width="24px"
-                        classname="fill-neutral-100 dark:fill-neutral-950"
+                        width="20px"
+                        className="shrink-0 fill-current"
+                        aria-hidden="true"
                     />
                 )}
-            </div>
+            </span>
         </button>
     );
 };

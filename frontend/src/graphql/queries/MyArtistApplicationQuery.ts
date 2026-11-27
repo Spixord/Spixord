@@ -1,22 +1,20 @@
-// frontend/queries/MyArtistApplicationQuery.ts
 import { graphql } from 'react-relay';
 
 export const MyArtistApplicationQuery = graphql`
-  query MyArtistApplicationQuery {
-    myArtistApplication {
-      id
-      status
-      legalName
-      email
-      contactNumber
-      portfolioLink
-      socialMediaLinks
-      experienceYears
-      specialization
-      description
-      appliedAt
-      reviewedAt
-      governmentIdUrl
+    query MyArtistApplicationQuery {
+        myArtistApplication {
+            id
+            status
+            legalName
+            email
+            contactNumber
+            portfolioLink
+            socialMediaLinks
+            experienceYears
+            specialization
+            description
+            appliedAt
+            reviewedAt
+        }
     }
-  }
 `;

@@ -19,6 +19,7 @@ from jwt import (
     decode as jwt_decode,
     ExpiredSignatureError,
     InvalidTokenError,
+    PyJWKClientError,
 )
 
 from .user_cache import set_cached_user_status, get_cached_user_status
@@ -117,60 +118,30 @@ def extract_token_from_request_like(obj) -> typing.Optional[str]:
 def verify_token(token: str) -> dict:
     if not token:
         raise AuthError("no token provided")
-
-    jwks_url = getattr(settings, "AUTH_JWKS_URL", "") or None
-    alg = getattr(settings, "JWT_ALGORITHM", "RS256") or "RS256"
     aud = getattr(settings, "JWT_AUDIENCE", None)
     iss = getattr(settings, "JWT_ISSUER", None)
-    leeway = int(getattr(settings, "JWT_LEEWAY_SECONDS", 30) or 30)
 
-    last_err = None
+    if not (aud and iss) and not settings.DEBUG:
+        raise AuthError("server misconfigured")  # fail closed
+    client = _get_jwk_client()
 
-    if jwks_url and alg.upper().startswith("RS"):
-        try:
-            jwk_client = _get_jwk_client()
-            if jwk_client is None:
-                raise AuthError("jwks client not configured")
-            signing_key = jwk_client.get_signing_key_from_jwt(token)
-            public_key = signing_key.key
-            payload = jwt_decode(
-                token,
-                public_key,
-                algorithms=[alg],
-                audience=aud if aud else None,
-                issuer=iss if iss else None,
-                leeway=leeway,
-                options={"verify_aud": bool(aud)},
-            )
-            return payload
-        except ExpiredSignatureError:
-            raise AuthError("token has expired")
-        except InvalidTokenError as e:
-            last_err = f"invalid_token_jwks: {str(e)}"
-        except Exception as e:
-            last_err = f"jwks_error: {str(e)}"
-    else:
-        last_err = "jwks_not_configured_or_algorithm_not_rs"
-
-    legacy_secret = getattr(settings, "LEGACY_HS256_SECRET", "") or None
-    if legacy_secret:
-        try:
-            payload = jwt_decode(
-                token,
-                legacy_secret,
-                algorithms=["HS256"],
-                audience=aud if aud else None,
-                issuer=iss if iss else None,
-                leeway=leeway,
-                options={"verify_aud": bool(aud)},
-            )
-            return payload
-        except ExpiredSignatureError:
-            raise AuthError("token has expired (legacy)")
-        except InvalidTokenError as e:
-            last_err = f"invalid_token_legacy: {str(e)}"
-
-    raise AuthError(f"token verification failed: {last_err}")
+    if client is None:
+        raise AuthError("server misconfigured")
+    try:
+        key = client.get_signing_key_from_jwt(token).key
+        return jwt_decode(
+            token,
+            key,
+            algorithms=["RS256"],
+            audience=aud or None,
+            issuer=iss or None,
+            leeway=int(getattr(settings, "JWT_LEEWAY_SECONDS", 30) or 30),
+            options={"require": ["exp", "iat"], "verify_aud": bool(aud)},
+        )
+    except ExpiredSignatureError:
+        raise AuthError("token has expired")
+    except (InvalidTokenError, PyJWKClientError):
+        raise AuthError("invalid token")
 
 
 def _gql_raise(msg: str):

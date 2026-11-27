@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import InputField from '../../../components/InputField';
+import InputField from '@components/InputField';
 
 interface LoginTab2Props {
     password: string;
@@ -28,7 +28,7 @@ export const LoginTab2: React.FC<LoginTab2Props> = ({
 
     return (
         <div>
-            <div className="relative w-[24vw] max-md:w-[60vw] items-center justify-center">
+            <div className="relative w-[24vw] items-center justify-center max-md:w-[60vw]">
                 <InputField
                     label={'Password'}
                     type={'password'}

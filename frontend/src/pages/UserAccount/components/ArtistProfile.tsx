@@ -6,13 +6,14 @@ import { Button } from '@components/Button';
 import { MyArtistApplicationQuery } from '@graphql/queries/MyArtistApplicationQuery';
 import type { MyArtistApplicationQuery as MyArtistApplicationQueryType } from '@graphql/queries/__generated__/MyArtistApplicationQuery.graphql';
 import { useSnackbar } from 'notistack';
+import { User } from '@types/user';
 
 interface Props {
-    user: any;
+    user: User;
     applyRoute?: string;
 }
 
-const userHasArtistRole = (user: any): boolean => {
+const userHasArtistRole = (user: User): boolean => {
     if (!user?.roles || !Array.isArray(user.roles)) return false;
     return user.roles.some(
         (role: any) => role?.name?.toString().toLowerCase() === 'artist'
@@ -82,42 +83,36 @@ const ArtistProfileInner: React.FC<Props> = ({
                     <div>
                         <Heading
                             text="Basic Information"
-                            classname="mb-4 text-lg"
+                            className="mb-4"
+                            level={2}
+                            variant="section"
                         />
                         <hr className="mt-2 mb-6 dark:border-neutral-700" />
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <div>
-                                <Text classname="font-bold dark:text-neutral-100">
-                                    Legal Name
-                                </Text>
-                                <Text classname="text-sm text-neutral-400">
+                                <Text weight="bold">Legal Name</Text>
+                                <Text size="sm" color="muted">
                                     {application.legalName || '—'}
                                 </Text>
                             </div>
 
                             <div>
-                                <Text classname="font-bold dark:text-neutral-100">
-                                    Email
-                                </Text>
-                                <Text classname="text-sm text-neutral-400">
+                                <Text weight="bold">Email</Text>
+                                <Text size="sm" color="muted">
                                     {application.email || '—'}
                                 </Text>
                             </div>
 
                             <div>
-                                <Text classname="font-bold dark:text-neutral-100">
-                                    Contact Number
-                                </Text>
-                                <Text classname="text-sm text-neutral-400">
+                                <Text weight="bold">Contact Number</Text>
+                                <Text size="sm" color="muted">
                                     {application.contactNumber || '—'}
                                 </Text>
                             </div>
 
                             <div>
-                                <Text classname="font-bold dark:text-neutral-100">
-                                    Experience (Years)
-                                </Text>
-                                <Text classname="text-sm text-neutral-400">
+                                <Text weight="bold">Experience (Years)</Text>
+                                <Text size="sm" color="muted">
                                     {application.experienceYears ?? '—'}
                                 </Text>
                             </div>
@@ -127,24 +122,22 @@ const ArtistProfileInner: React.FC<Props> = ({
                     <div>
                         <Heading
                             text="Professional Information"
-                            classname="mb-4 text-lg"
+                            className="mb-4"
+                            level={2}
+                            variant="section"
                         />
                         <hr className="mt-2 mb-6 dark:border-neutral-700" />
                         <div className="space-y-4">
                             <div>
-                                <Text classname="font-bold dark:text-neutral-100">
-                                    Specialization
-                                </Text>
-                                <Text classname="text-sm text-neutral-400">
+                                <Text weight="bold">Specialization</Text>
+                                <Text size="sm" color="muted">
                                     {application.specialization || '—'}
                                 </Text>
                             </div>
 
                             <div>
-                                <Text classname="font-bold dark:text-neutral-100">
-                                    Portfolio Link
-                                </Text>
-                                <Text classname="text-sm text-neutral-400">
+                                <Text weight="bold">Portfolio Link</Text>
+                                <Text size="sm" color="muted">
                                     {application.portfolioLink ? (
                                         <a
                                             href={application.portfolioLink}
@@ -161,10 +154,8 @@ const ArtistProfileInner: React.FC<Props> = ({
                             </div>
 
                             <div>
-                                <Text classname="font-bold dark:text-neutral-100">
-                                    Social Media Links
-                                </Text>
-                                <Text classname="text-sm text-neutral-400">
+                                <Text weight="bold">Social Media Links</Text>
+                                <Text size="sm" color="muted">
                                     {socialLinks.length
                                         ? socialLinks.join(', ')
                                         : '—'}
@@ -172,10 +163,8 @@ const ArtistProfileInner: React.FC<Props> = ({
                             </div>
 
                             <div>
-                                <Text classname="font-bold dark:text-neutral-100">
-                                    Description
-                                </Text>
-                                <Text classname="text-sm text-neutral-400">
+                                <Text weight="bold">Description</Text>
+                                <Text size="sm" color="muted">
                                     {application.description || '—'}
                                 </Text>
                             </div>
@@ -183,34 +172,25 @@ const ArtistProfileInner: React.FC<Props> = ({
                     </div>
 
                     <div>
-                        <Heading
-                            text="Application Timeline"
-                            classname="mb-4 text-lg"
-                        />
+                        <Heading text="Application Timeline" className="mb-4" />
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <div>
-                                <Text classname="font-bold dark:text-neutral-100">
-                                    Applied At
-                                </Text>
-                                <Text classname="text-sm text-neutral-400">
+                                <Text weight="bold">Applied At</Text>
+                                <Text size="sm" color="muted">
                                     {formatDate(application.appliedAt)}
                                 </Text>
                             </div>
 
                             <div>
-                                <Text classname="font-bold dark:text-neutral-100">
-                                    Reviewed At
-                                </Text>
-                                <Text classname="text-sm text-neutral-400">
+                                <Text weight="bold">Reviewed At</Text>
+                                <Text size="sm" color="muted">
                                     {formatDate(application.reviewedAt)}
                                 </Text>
                             </div>
 
                             <div>
-                                <Text classname="font-bold dark:text-neutral-100">
-                                    Status
-                                </Text>
-                                <Text classname="text-sm font-semibold text-green-600">
+                                <Text weight="bold">Status</Text>
+                                <Text size="sm" color="muted">
                                     {application?.status
                                         ? application.status
                                               .toString()
@@ -220,30 +200,6 @@ const ArtistProfileInner: React.FC<Props> = ({
                             </div>
                         </div>
                     </div>
-
-                    {application.governmentIdUrl && (
-                        <div>
-                            <Heading
-                                text="Verification Documents"
-                                classname="mb-4 text-lg"
-                            />
-                            <div>
-                                <Text classname="font-bold dark:text-neutral-100">
-                                    Government ID
-                                </Text>
-                                <Text classname="text-sm text-neutral-400">
-                                    <a
-                                        href={application.governmentIdUrl}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        className="text-blue-500 hover:underline"
-                                    >
-                                        View Document
-                                    </a>
-                                </Text>
-                            </div>
-                        </div>
-                    )}
                 </div>
             </div>
         );
@@ -265,12 +221,10 @@ const ArtistProfileInner: React.FC<Props> = ({
                 <hr className="mt-2 mb-6 dark:border-neutral-700" />
 
                 <div className="space-y-4">
-                    <Text classname="dark:text-neutral-100">
-                        You have submitted an artist application.
-                    </Text>
+                    <Text>You have submitted an artist application.</Text>
 
                     <div>
-                        <Text classname="font-bold dark:text-neutral-100">
+                        <Text weight="bold">
                             Current Status:{' '}
                             <span className={`font-bold ${statusColor}`}>
                                 {application?.status
@@ -283,7 +237,7 @@ const ArtistProfileInner: React.FC<Props> = ({
                     </div>
 
                     {normalizedStatus === 'pending' && (
-                        <Text classname="text-sm text-neutral-400">
+                        <Text size="sm" color="muted">
                             Your application is under review. You will be
                             notified once it has been processed.
                         </Text>
@@ -291,7 +245,7 @@ const ArtistProfileInner: React.FC<Props> = ({
 
                     {normalizedStatus === 'rejected' && (
                         <div className="space-y-4">
-                            <Text classname="text-sm text-red-600">
+                            <Text weight="bold" color="danger">
                                 Unfortunately, your application was not
                                 approved. You can submit a new application.
                             </Text>
@@ -306,7 +260,7 @@ const ArtistProfileInner: React.FC<Props> = ({
                     )}
 
                     {normalizedStatus === 'approved' && !hasArtistRole && (
-                        <Text classname="text-sm text-neutral-400">
+                        <Text size="sm" color="muted">
                             Your application has been approved, but your artist
                             role is being set up. Please refresh the page or
                             contact support if this persists.
@@ -314,11 +268,11 @@ const ArtistProfileInner: React.FC<Props> = ({
                     )}
 
                     <div className="flex gap-4">
-                        <Text classname="text-sm text-neutral-500">
+                        <Text size="sm" color="muted">
                             Applied on: {formatDate(application.appliedAt)}
                         </Text>
                         {application.reviewedAt && (
-                            <Text classname="text-sm text-neutral-500">
+                            <Text size="sm" color="muted">
                                 Reviewed on:{' '}
                                 {formatDate(application.reviewedAt)}
                             </Text>
@@ -335,10 +289,8 @@ const ArtistProfileInner: React.FC<Props> = ({
             <hr className="mt-2 mb-6 dark:border-neutral-700" />
 
             <div className="space-y-4">
-                <Text classname="dark:text-neutral-100">
-                    You haven't created an artist profile yet.
-                </Text>
-                <Text classname="text-sm text-neutral-400">
+                <Text>You haven&#39;t created an artist profile yet.</Text>
+                <Text size="sm" color="muted">
                     Apply to become an artist on Spixord and start selling your
                     3D models.
                 </Text>
@@ -357,9 +309,7 @@ export const ArtistProfile: React.FC<Props> = (props) => {
         <Suspense
             fallback={
                 <div className="flex items-center justify-center p-8">
-                    <Text classname="text-neutral-500">
-                        Loading artist information...
-                    </Text>
+                    <Text color="muted">Loading artist information...</Text>
                 </div>
             }
         >

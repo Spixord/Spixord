@@ -78,7 +78,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
     return (
         <div className="relative z-10 font-sans" ref={dropdownRef}>
             <UserProfilePicture
-                classname={'h-10 w-10'}
+                className={'h-10 w-10'}
                 first_name={first_name}
                 last_name={last_name}
                 email={email}

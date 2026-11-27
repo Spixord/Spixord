@@ -41,8 +41,9 @@ export const ModelsPage: React.FC<ModelsPageProps> = ({ assetType }) => {
                 className={'mt-8 flex w-full items-center justify-between px-8'}
             >
                 <Heading
-                    classname={'text-xl dark:text-neutral-300'}
                     text={`Results (${assets.length})`}
+                    level={2}
+                    variant={'section'}
                 />
                 <div
                     className={

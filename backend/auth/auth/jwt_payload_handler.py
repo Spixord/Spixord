@@ -17,6 +17,7 @@ def payload_handler(user, context=None):
             "roles": [role.name.lower() for role in user.roles.all()],
             "email": user.email,
             "iss": getattr(settings, "JWT_ISSUER", "http://auth.local"),
+            "sub": str(user.id),
         }
     )
 

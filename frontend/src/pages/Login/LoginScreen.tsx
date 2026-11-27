@@ -131,7 +131,7 @@ const LoginScreen: React.FC = () => {
     };
 
     return (
-        <div className="m-auto grid h-full grid-cols-2 max-md:grid-cols-1 dark:bg-neutral-900">
+        <div className="m-auto grid h-full grid-cols-2 dark:bg-neutral-900 max-md:grid-cols-1">
             <div className="tile h-full">
                 <BackButton
                     onClick={() => navigate(-1)}
@@ -148,10 +148,13 @@ const LoginScreen: React.FC = () => {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.5, duration: 0.5 }}
                         text="Welcome Back"
-                        classname="text-center text-2xl max-md:text-xl dark:text-neutral-200"
+                        className="text-center"
+                        level={2}
+                        variant="section"
                     />
                     <SubHeading
-                        classname="text-center text-neutral-400 dark:text-neutral-500"
+                        className="mb-8 text-center"
+                        variant="muted"
                         initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: 0.8, duration: 0.5 }}

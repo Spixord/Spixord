@@ -5,6 +5,8 @@ from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
+from backend_shared.events.models import OutboxEventBase, ProcessedEventBase
+
 
 class UserManager(BaseUserManager):
     def create_user(
@@ -209,6 +211,13 @@ def ensure_default_role(sender, instance, created, **kwargs):
             defaults={"permissions": []},
         )
         instance.roles.add(default_role)
+
+class OutboxEvent(OutboxEventBase):
+    pass
+
+
+class ProcessedEvent(ProcessedEventBase):
+    pass
 
 class Waitlist(models.Model):
     id = models.UUIDField(

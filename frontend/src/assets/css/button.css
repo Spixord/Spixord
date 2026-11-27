@@ -1,34 +1,55 @@
-:root {
-    --shine-degree: 120deg;
-    --shine-color: rgba(255, 255, 255, 0.2);
-    --shine-effect: linear-gradient(
-            var(--shine-degree),
-            transparent,
-            var(--shine-color),
-            transparent
-    );
-    --shine-transition: all 0.65s ease-in-out;
-}
 
-.btn {
+.spx-btn-shine {
     position: relative;
+    isolation: isolate;
     overflow: hidden;
+
+    --shine-degree: 120deg;
+    --shine-color: rgb(255 255 255 / 22%);
+    --shine-transition: 650ms ease-in-out;
 }
 
-.btn::before {
+.spx-btn-shine::before {
     content: '';
     position: absolute;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    background: var(--shine-effect);
+    z-index: 0;
+    inset: 0;
+
+    background: linear-gradient(
+        var(--shine-degree),
+        transparent 25%,
+        var(--shine-color) 50%,
+        transparent 75%
+    );
+
+    transform: translateX(-100%);
+    transition: transform var(--shine-transition);
+    pointer-events: none;
 }
 
-.btn-hover::before {
-    left: -100%;
-    transition: var(--shine-transition);
+.spx-btn-shine:hover::before {
+    transform: translateX(100%);
 }
 
-.btn-hover:hover::before {
-    left: 100%;
+.spx-btn-shine:active {
+    transform: scale(0.985);
+}
+
+.spx-btn-shine:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.spx-btn-shine:disabled::before {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .spx-btn-shine::before {
+        transition: none;
+    }
+
+    .spx-btn-shine:active {
+        transform: none;
+    }
 }

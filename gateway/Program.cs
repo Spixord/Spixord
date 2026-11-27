@@ -54,34 +54,38 @@ public class AuthorizationHandler : DelegatingHandler
     {
         var context = _httpContextAccessor.HttpContext;
 
-        // Forward Authorization header if available
         if (context?.Request.Headers.TryGetValue("Authorization", out var authHeader) == true)
         {
-            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", authHeader.ToString());
+            request.Headers.TryAddWithoutValidation("Authorization", authHeader.ToString());
         }
 
-        // Forward CSRF token header if available
         if (context?.Request.Headers.TryGetValue("X-CSRFToken", out var csrfHeader) == true)
         {
-            request.Headers.Add("X-CSRFToken", csrfHeader.ToString());
+            request.Headers.TryAddWithoutValidation("X-CSRFToken", csrfHeader.ToString());
         }
 
-        // Forward cookies from the incoming request to the outgoing request to the backend
         if (context?.Request.Headers.TryGetValue("Cookie", out var cookies) == true)
         {
-            request.Headers.Add("Cookie", cookies.ToString());
+            request.Headers.TryAddWithoutValidation("Cookie", cookies.ToString());
         }
 
-        // Call the backend service
+        // Must be BEFORE SendAsync
+        if (context?.Request.Headers.TryGetValue("Origin", out var origin) == true)
+        {
+            request.Headers.TryAddWithoutValidation("Origin", origin.ToString());
+        }
+
+        if (context?.Request.Headers.TryGetValue("Referer", out var referer) == true)
+        {
+            request.Headers.TryAddWithoutValidation("Referer", referer.ToString());
+        }
+
         var response = await base.SendAsync(request, cancellationToken);
 
-        // Forward Set-Cookie headers from backend to the frontend
-        if (response.Headers.Contains("Set-Cookie"))
+        if (context != null && response.Headers.TryGetValues("Set-Cookie", out var setCookies))
         {
-            var cookiesToForward = response.Headers.GetValues("Set-Cookie");
-            foreach (var cookie in cookiesToForward)
+            foreach (var cookie in setCookies)
             {
-                // Ensure Set-Cookie headers are forwarded as is to the frontend
                 context.Response.Headers.Append("Set-Cookie", cookie);
             }
         }

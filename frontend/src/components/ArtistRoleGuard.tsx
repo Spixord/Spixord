@@ -61,7 +61,8 @@ export const ArtistRoleGuard: React.FC<ArtistRoleGuardProps> = ({
                         <div className="space-y-2 text-center">
                             <Heading
                                 text="Artist Access Required"
-                                classname="text-2xl"
+                                level={2}
+                                variant="section"
                             />
                             <Text classname="text-neutral-600 dark:text-neutral-300">
                                 You need to be an approved artist to access the

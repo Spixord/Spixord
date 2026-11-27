@@ -327,14 +327,14 @@ const HeroSection = () => {
                 <div className={'p-4'}>
                     <Heading
                         text={'Verify your email'}
-                        classname={'text-center text-2xl dark:text-neutral-100'}
+                        className={'text-center'}
                     />
                     <Text
                         classname={'mt-2 text-center text-sm text-neutral-500'}
                     >
                         Enter the code sent to {email}
                     </Text>
-                    <CodeField classname={'font-bold'} onOtpChange={setCode} />
+                    <CodeField onOtpChange={setCode} />
                     <div className={'flex justify-end'}>
                         <Button
                             text="Verify"

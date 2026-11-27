@@ -127,7 +127,7 @@ const SignupScreen: React.FC = () => {
     return (
         <div
             className={
-                'parent-container m-auto grid h-screen grid-cols-2 max-md:grid-cols-1 dark:bg-neutral-900'
+                'parent-container m-auto grid h-screen grid-cols-2 dark:bg-neutral-900 max-md:grid-cols-1'
             }
         >
             <div className={'tile h-full'}>
@@ -148,9 +148,9 @@ const SignupScreen: React.FC = () => {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.5, duration: 0.5 }}
                             text={'Create an Account'}
-                            classname={
-                                'text-center text-2xl max-md:text-xl dark:text-neutral-200'
-                            }
+                            className={'text-center'}
+                            level={1}
+                            variant={'section'}
                         />
                     )}
                     {(showSignupTab1 || showSignupTab2) && (
@@ -177,9 +177,9 @@ const SignupScreen: React.FC = () => {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.5, duration: 0.5 }}
                             text={'Personal Information'}
-                            classname={
-                                'text-center text-2xl max-md:text-xl dark:text-neutral-200'
-                            }
+                            className={'text-center'}
+                            level={1}
+                            variant={'section'}
                         />
                     )}
                     {showSignupTab3 && (
@@ -201,9 +201,9 @@ const SignupScreen: React.FC = () => {
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.5, duration: 0.5 }}
                             text={'Work Information'}
-                            classname={
-                                'text-center text-2xl max-md:text-xl dark:text-neutral-200'
-                            }
+                            className={'text-center'}
+                            level={1}
+                            variant={'section'}
                         />
                     )}
                     {showSignupTab4 && (

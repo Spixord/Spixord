@@ -268,7 +268,7 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                                 </div>
                             </>
                         }
-                        classname={'top-10 -right-16 w-96 text-sm'}
+                        className={'top-10 w-96 text-sm'}
                     />
                 )}
 

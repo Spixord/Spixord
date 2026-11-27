@@ -1,4 +1,3 @@
-import json
 import logging
 import random
 import traceback
@@ -18,10 +17,8 @@ from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from graphene import relay
 from graphene_django import DjangoObjectType
-from graphene_django.filter import DjangoFilterConnectionField
 from graphql_jwt.decorators import login_required, staff_member_required
 from graphql_jwt.refresh_token.shortcuts import get_refresh_token
-from kombu import Connection
 
 # from google.auth.transport import requests as google_requests
 # from google.oauth2 import id_token
@@ -47,7 +44,26 @@ class UserNode(DjangoObjectType):
     class Meta:
         model = User
         interfaces = (relay.Node,)
-        filter_fields = ["email", "first_name", "last_name"]
+        fields = (
+            "id",
+            "email",
+            "first_name",
+            "last_name",
+            "date_of_birth",
+            "gender",
+            "address",
+            "preferred_lang",
+            "company",
+            "job_title",
+            "industry",
+            "experience",
+            "is_verified",
+            "is_admin",
+            "is_active",
+            "created_at",
+            "updated_at",
+            "userpreferences",
+        )
 
     def resolve_role(self, info):
         roles_qs = self.roles.all()
@@ -64,13 +80,6 @@ class UserPreferencesNode(DjangoObjectType):
     class Meta:
         model = UserPreferences
         interfaces = (relay.Node,)
-
-
-class WaitlistNode(DjangoObjectType):
-    class Meta:
-        model = Waitlist
-        interfaces = (relay.Node,)
-        filter_fields = ["email", "is_verified"]
 
 
 class JoinWaitlist(relay.ClientIDMutation):
@@ -212,50 +221,6 @@ class VerifyWaitlistEmail(relay.ClientIDMutation):
             logger = logging.getLogger(__name__)
             logger.error(f"Error in VerifyWaitlistEmail: {e}")
             return cls(success=False, errors=["An unexpected error occurred."])
-
-
-class RequestRoleUpgrade(relay.ClientIDMutation):
-    class Input:
-        role_type = graphene.String(required=True)
-        application_data = graphene.JSONString(required=True)
-
-    success = graphene.Boolean()
-    errors = graphene.List(graphene.String)
-
-    @login_required
-    def mutate_and_get_payload(self, info, role_type, application_data):
-        user = info.context.user
-
-        if role_type not in ["ARTIST", "ORGANIZATION"]:
-            return RequestRoleUpgrade(success=False, errors=["Invalid role type"])
-
-        if user.has_role(role_type):
-            return RequestRoleUpgrade(
-                success=False, errors=["You already have this role"]
-            )
-
-        # Publish the request to RabbitMQ for the applications service to process
-        event_data = {
-            "event_type": "application.submitted",
-            "data": {
-                "user_id": str(user.id),
-                "role_type": role_type,
-                "application_data": application_data,
-            },
-        }
-
-        with Connection(settings.CELERY_BROKER_URL) as conn:
-            producer = conn.Producer()
-            producer.publish(
-                json.dumps(event_data),
-                exchange="application_events",
-                routing_key="applications.role_request",
-                serializer="json",
-                declare=[],  # Ensure exchange exists
-                delivery_mode=2,  # Make message persistent
-            )
-
-        return RequestRoleUpgrade(success=True, errors=None)
 
 
 class UpdateUserRoles(relay.ClientIDMutation):
@@ -515,7 +480,6 @@ class UpdateUserDetails(relay.ClientIDMutation):
 
     @login_required
     def mutate_and_get_payload(self, info, **kwargs):
-        print("Received input kwargs:", kwargs, flush=True)
         user = info.context.user
         try:
             for key, value in kwargs.items():
@@ -829,12 +793,8 @@ class RevokeToken(relay.ClientIDMutation):
 
 
 class Query(graphene.ObjectType):
-    user = relay.Node.Field(UserNode)
-    all_users = DjangoFilterConnectionField(UserNode)
     me = graphene.Field(UserNode)
     is_authenticated = graphene.Boolean()
-    waitlist = relay.Node.Field(WaitlistNode)
-    all_waitlist = DjangoFilterConnectionField(WaitlistNode)
     waitlist_count = graphene.Int()
 
     @login_required
@@ -857,7 +817,6 @@ class Mutation(graphene.ObjectType):
     delete_token_cookie = graphql_jwt.relay.DeleteJSONWebTokenCookie.Field()
     revoke_token = RevokeToken.Field()
     delete_refresh_token_cookie = graphql_jwt.relay.DeleteRefreshTokenCookie.Field()
-    request_role_upgrade = RequestRoleUpgrade.Field()
     update_user_roles = UpdateUserRoles.Field()
 
     request_password_reset = RequestPasswordReset.Field()

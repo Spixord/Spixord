@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React from 'react';
+import { Link } from 'react-router-dom';
 import { Heading } from './Heading';
-import PreviewModal from '@components/PreviewModal';
 
 interface AssetCardProps {
     asset: {
@@ -24,136 +23,142 @@ interface AssetCardProps {
 }
 
 export const AssetCard: React.FC<AssetCardProps> = ({ asset, fixUrl }) => {
-    const navigate = useNavigate();
-    const [showPreview, setShowPreview] = useState(false);
-    const [currentModelUrl, setCurrentModelUrl] = useState<string | null>(null);
-
     const previewUrl = asset.previewImage?.downloadUrl
         ? fixUrl(asset.previewImage.downloadUrl)
         : null;
 
-    const handleCardClick = () => {
-        navigate(`/store/asset/${asset.assetId}`);
-    };
+    const tags = (asset.tags ?? []).filter((tag): tag is string =>
+        Boolean(tag?.trim())
+    );
 
-    const handlePreview = (e: React.MouseEvent) => {
-        e.stopPropagation();
-        const modelUrlRaw = asset.mainModelFile?.downloadUrl;
-        if (modelUrlRaw) {
-            const url = fixUrl(modelUrlRaw);
-            setCurrentModelUrl(url);
-            setShowPreview(true);
-        }
-    };
+    const metadata = [
+        asset.polyCount != null
+            ? `${asset.polyCount.toLocaleString()} polys`
+            : null,
+        asset.resolution,
+        asset.category,
+    ].filter(Boolean);
 
     return (
-        <>
-            <div
-                className="group cursor-pointer overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm transition-all duration-200 hover:border-neutral-300 hover:shadow-lg dark:border-neutral-700 dark:bg-neutral-800 dark:hover:border-neutral-600"
-                onClick={handleCardClick}
-            >
-                {/* Preview Image */}
-                <div className="relative aspect-square overflow-hidden bg-neutral-100 dark:bg-neutral-700">
-                    {previewUrl ? (
-                        <img
-                            src={previewUrl}
-                            alt={asset.title}
-                            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-150"
-                        />
-                    ) : (
-                        <div className="flex h-full w-full items-center justify-center">
-                            <div className="text-4xl opacity-30">📦</div>
-                        </div>
-                    )}
-
-                    {/* Preview Button Overlay
-                    {asset.mainModelFile?.downloadUrl && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                            <button
-                                onClick={handlePreview}
-                                className="rounded-full bg-white/20 backdrop-blur-sm px-4 py-2 text-sm text-white hover:bg-white/30 transition-colors"
-                            >
-                                Preview 3D
-                            </button>
-                        </div>
-                    )} */}
-
-                    {/* Price Badge */}
-                    {asset.price !== null && asset.price !== undefined && (
-                        <div className="absolute top-3 right-3">
-                            <span className="rounded-full bg-green-600 px-3 py-1 text-xs font-semibold text-white">
-                                {asset.price === 0 ? 'Free' : `$${asset.price}`}
-                            </span>
-                        </div>
-                    )}
-                </div>
-
-                {/* Content */}
-                <div className="p-4">
-                    <Heading
-                        text={asset.title}
-                        classname="mb-2 line-clamp-1 text-lg font-semibold text-neutral-900 dark:text-neutral-100"
+        <Link
+            to={`/store/asset/${asset.assetId}`}
+            className={[
+                'group block overflow-hidden rounded-card border',
+                'border-border bg-card text-card-foreground',
+                'shadow-card transition-all duration-200',
+                'hover:-translate-y-0.5 hover:border-border-strong',
+                'hover:shadow-lg',
+                'focus-visible:outline-none',
+                'focus-visible:ring-2 focus-visible:ring-ring',
+                'focus-visible:ring-offset-2',
+                'focus-visible:ring-offset-background',
+            ].join(' ')}
+        >
+            {/* Preview image */}
+            <div className="relative aspect-square overflow-hidden bg-surface-muted">
+                {previewUrl ? (
+                    <img
+                        src={previewUrl}
+                        alt={`${asset.title} preview`}
+                        loading="lazy"
+                        className={[
+                            'h-full w-full object-cover',
+                            'transition-transform duration-300',
+                            'group-hover:scale-105',
+                        ].join(' ')}
                     />
+                ) : (
+                    <div className="flex h-full w-full items-center justify-center">
+                        <span
+                            className="text-4xl text-muted-foreground opacity-40"
+                            aria-hidden="true"
+                        >
+                            📦
+                        </span>
+                        <span className="sr-only">
+                            No preview image available
+                        </span>
+                    </div>
+                )}
 
-                    {asset.description && (
-                        <p className="mb-3 line-clamp-2 text-sm text-neutral-600 dark:text-neutral-400">
-                            {asset.description}
-                        </p>
-                    )}
+                {/* Price badge */}
+                {asset.price != null && (
+                    <div className="absolute top-3 right-3">
+                        <span
+                            className={[
+                                'inline-flex items-center rounded-full',
+                                'border border-white/20 px-3 py-1',
+                                'text-xs font-semibold shadow-sm',
+                                asset.price === 0
+                                    ? 'bg-success text-white'
+                                    : 'bg-surface text-foreground',
+                            ].join(' ')}
+                        >
+                            {asset.price === 0
+                                ? 'Free'
+                                : `$${asset.price.toLocaleString()}`}
+                        </span>
+                    </div>
+                )}
+            </div>
 
-                    {/* Metadata */}
-                    <div className="flex flex-wrap gap-2 text-xs text-neutral-500 dark:text-neutral-500">
-                        {asset.polyCount && (
-                            <span className="rounded bg-neutral-100 px-2 py-1 dark:bg-neutral-700">
-                                {asset.polyCount.toLocaleString()} polys
+            {/* Content */}
+            <div className="p-4">
+                <Heading
+                    text={asset.title}
+                    level={3}
+                    variant="card"
+                    className="mb-2 line-clamp-1"
+                />
+
+                {asset.description && (
+                    <p className="mb-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                        {asset.description}
+                    </p>
+                )}
+
+                {/* Metadata */}
+                {metadata.length > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                        {metadata.map((item) => (
+                            <span
+                                key={item}
+                                className={[
+                                    'rounded-md border border-border',
+                                    'bg-surface-muted px-2 py-1',
+                                    'text-xs text-muted-foreground',
+                                ].join(' ')}
+                            >
+                                {item}
                             </span>
-                        )}
-                        {asset.resolution && (
-                            <span className="rounded bg-neutral-100 px-2 py-1 dark:bg-neutral-700">
-                                {asset.resolution}
+                        ))}
+                    </div>
+                )}
+
+                {/* Tags */}
+                {tags.length > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                        {tags.slice(0, 3).map((tag) => (
+                            <span
+                                key={tag}
+                                className={[
+                                    'rounded-full border border-border',
+                                    'bg-brand-lavender-veil/60 px-2.5 py-1',
+                                    'text-xs font-medium text-brand-indigo',
+                                ].join(' ')}
+                            >
+                                {tag}
                             </span>
-                        )}
-                        {asset.category && (
-                            <span className="rounded bg-neutral-100 px-2 py-1 dark:bg-neutral-700">
-                                {asset.category}
+                        ))}
+
+                        {tags.length > 3 && (
+                            <span className="px-1 text-xs text-muted-foreground">
+                                +{tags.length - 3}
                             </span>
                         )}
                     </div>
-
-                    {/* Tags */}
-                    {asset.tags && asset.tags.length > 0 && (
-                        <div className="mt-3 flex flex-wrap gap-1">
-                            {asset.tags.slice(0, 3).map(
-                                (tag, index) =>
-                                    tag && (
-                                        <span
-                                            key={index}
-                                            className="rounded-full bg-blue-100 px-2 py-1 text-xs text-blue-800 dark:bg-blue-900 dark:text-blue-200"
-                                        >
-                                            {tag}
-                                        </span>
-                                    )
-                            )}
-                            {asset.tags.length > 3 && (
-                                <span className="rounded-full bg-neutral-100 px-2 py-1 text-xs text-neutral-600 dark:bg-neutral-700 dark:text-neutral-400">
-                                    +{asset.tags.length - 3}
-                                </span>
-                            )}
-                        </div>
-                    )}
-                </div>
+                )}
             </div>
-
-            {/* Preview Modal
-            {showPreview && currentModelUrl && (
-                <PreviewModal
-                    modelUrl={currentModelUrl}
-                    onClose={() => {
-                        setShowPreview(false);
-                        setCurrentModelUrl(null);
-                    }}
-                />
-            )} */}
-        </>
+        </Link>
     );
 };

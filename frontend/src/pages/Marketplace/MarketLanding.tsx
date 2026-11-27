@@ -82,7 +82,7 @@ const Store: React.FC = () => {
                 <MegaMenu classname={'z-10'} />
                 <div className={'flex justify-between'}>
                     <HorizontalTabsBar
-                        classname={
+                        className={
                             'w-3/4 border-b border-b-neutral-200 bg-neutral-50 dark:border-b-neutral-600 dark:bg-neutral-800'
                         }
                         tabs={tabs}
@@ -113,9 +113,9 @@ const Store: React.FC = () => {
                     >
                         <Heading
                             text={currentTab.text}
-                            classname={
-                                'mt-16 text-6xl max-md:text-3xl dark:text-neutral-300'
-                            }
+                            className={'mt-16'}
+                            level={1}
+                            variant={'page'}
                         />
                     </motion.div>
                     <motion.div
@@ -127,9 +127,8 @@ const Store: React.FC = () => {
                     >
                         <SubHeading
                             text={currentTab.tagline}
-                            classname={
-                                'mx-8 mt-4 text-center text-lg text-neutral-400 dark:text-neutral-500'
-                            }
+                            className={'mx-8 mt-4 text-center'}
+                            variant="muted"
                         />
                     </motion.div>
                 </AnimatePresence>

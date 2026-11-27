@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { validateEmail } from '../../../features/authentication/Validations';
-import { Button } from '../../../components/Button';
-import InputField from '../../../components/InputField';
-import { socialButtons } from '../../../components/SocialButton';
+import { validateEmail } from '@features/authentication/Validations';
+import { Button } from '@components/Button';
+import InputField from '@components/InputField';
+import { socialButtons } from '@components/SocialButton';
 import { useNavigate } from 'react-router-dom';
 
 interface LoginTab1Props {
@@ -37,7 +37,7 @@ export const LoginTab1: React.FC<LoginTab1Props> = ({
 
     return (
         <div>
-            <div className="align-center relative mb-[32px] grid h-14 w-[24vw] grid-cols-2 gap-2 rounded-md bg-neutral-200 p-1 max-md:w-[60vw] dark:bg-neutral-800">
+            <div className="align-center relative mb-[32px] grid h-14 w-[24vw] grid-cols-2 gap-2 rounded-md bg-neutral-200 p-1 dark:bg-neutral-800 max-md:w-[60vw]">
                 <button className="shadow-inner-2xl rounded-lg bg-white font-bold outline-hidden dark:bg-neutral-700 dark:text-neutral-200">
                     Sign in
                 </button>

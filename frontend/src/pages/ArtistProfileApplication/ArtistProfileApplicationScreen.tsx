@@ -312,7 +312,9 @@ const ArtistProfileApplicationScreen = () => {
                         <div className="mt-8 flex w-full flex-col rounded-lg bg-white px-10 py-4 pb-10 shadow-md dark:bg-neutral-900">
                             <Heading
                                 text="Legal Information"
-                                classname="mt-4 mb-4 text-2xl dark:text-neutral-300"
+                                className="my-4"
+                                level={2}
+                                variant={'section'}
                             />
                             <hr className="border-neutral-300 dark:border-neutral-600" />
 
@@ -322,7 +324,7 @@ const ArtistProfileApplicationScreen = () => {
                                 label="Legal Name"
                                 value={legalName}
                                 placeholder="John Doe"
-                                classname="mt-4"
+                                className="mt-4"
                                 onChange={(e) =>
                                     handleLegalNameChange(e.target.value)
                                 }
@@ -333,7 +335,7 @@ const ArtistProfileApplicationScreen = () => {
                                 id="email"
                                 label="Email Address"
                                 value={email}
-                                readonly={true}
+                                readOnly={true}
                                 error={errors.email}
                             />
                             <PhoneField
@@ -351,7 +353,9 @@ const ArtistProfileApplicationScreen = () => {
                         <div className="mt-8 flex w-full flex-col rounded-lg bg-white px-10 py-4 pb-10 shadow-md dark:bg-neutral-900">
                             <Heading
                                 text="Social Information"
-                                classname="my-4 text-2xl dark:text-neutral-300"
+                                className="my-4"
+                                level={2}
+                                variant={'section'}
                             />
                             <hr className="border-neutral-300 dark:border-neutral-600" />
                             <SocialMediaLinks
@@ -365,7 +369,9 @@ const ArtistProfileApplicationScreen = () => {
                         <div className="mt-8 flex w-full flex-col rounded-lg bg-white px-10 py-4 pb-10 shadow-md dark:bg-neutral-900">
                             <Heading
                                 text="Professional Information"
-                                classname="my-4 text-2xl dark:text-neutral-300"
+                                className="my-4"
+                                level={2}
+                                variant={'section'}
                             />
                             <hr className="border-neutral-300 dark:border-neutral-600" />
 
@@ -375,7 +381,7 @@ const ArtistProfileApplicationScreen = () => {
                                 label="Portfolio Link"
                                 placeholder="https://example.com"
                                 value={portfolio}
-                                classname="mt-4"
+                                className="mt-4"
                                 onChange={(e) =>
                                     handlePortfolioChange(e.target.value)
                                 }
@@ -430,7 +436,8 @@ const ArtistProfileApplicationScreen = () => {
                         <div className="mt-8 flex w-full flex-col rounded-lg bg-white px-10 pt-8 pb-10 shadow-md dark:bg-neutral-900">
                             <Heading
                                 text="Documents"
-                                classname="text-2xl dark:text-neutral-300"
+                                level={2}
+                                variant={'section'}
                             />
                             <hr className="border-neutral-300 dark:border-neutral-600" />
 
@@ -506,7 +513,8 @@ const ArtistProfileApplicationScreen = () => {
                         <div className="mt-8 flex w-full flex-col rounded-lg bg-white px-10 pt-8 pb-10 shadow-md dark:bg-neutral-900">
                             <Heading
                                 text="Confirmation"
-                                classname="text-2xl dark:text-neutral-300"
+                                level={2}
+                                variant={'section'}
                             />
                             <hr className="border-neutral-300 dark:border-neutral-600" />
 
@@ -578,7 +586,9 @@ const ArtistProfileApplicationScreen = () => {
                     >
                         <Heading
                             text="Artist Profile Application"
-                            classname="text-center text-4xl text-neutral-100 max-md:text-xl"
+                            className="text-center"
+                            level={1}
+                            variant={'page'}
                         />
                     </div>
 

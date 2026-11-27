@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import InputField from '@components/InputField';
 import { Button } from '@components/Button';
 import SelectField from '@components/SelectField';
@@ -24,7 +24,7 @@ import Badge from '@components/Badge';
 import Warn from '@assets/svg/warn';
 import { updateUserDetails } from '@graphql/mutations/UpdateUserDetailsMutation';
 import { UpdateUserDetailsMutation$data } from '@graphql/mutations/__generated__/UpdateUserDetailsMutation.graphql';
-import {Role} from '../../../types/user'
+import { Role } from '../../../types/user';
 
 interface User {
     firstName: string;
@@ -256,7 +256,6 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
         );
     };
 
-
     return (
         <div
             className={
@@ -267,22 +266,18 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                 <div className="min-h-full">
                     <UserProfilePicture
                         onClick={() => {}}
-                        classname={'h-20 w-20 flex-none text-2xl'}
+                        className={'h-20 w-20 flex-none text-2xl'}
                         first_name={formData.firstName}
                         last_name={formData.lastName}
                         email={email}
                     />
                 </div>
                 <div className={'flex-auto pl-4'}>
-                    <Text
-                        classname={'text-2xl font-bold dark:text-neutral-100'}
-                    >
+                    <Text weight="bold" size="2xl">
                         {formData.firstName} {formData.lastName}
                     </Text>
                     <div className={'flex items-center gap-2'}>
-                        <Text classname={'text-sm text-neutral-500'}>
-                            {email}
-                        </Text>
+                        <Text size="sm">{email}</Text>
                         {!isVerified && (
                             <Badge
                                 isBordered={true}
@@ -306,10 +301,8 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
 
             <div className={'flex w-full items-center justify-between gap-4'}>
                 <div className={'w-40 flex-auto'}>
-                    <Text classname={'font-bold dark:text-neutral-100'}>
-                        Full name
-                    </Text>
-                    <Text classname={'text-sm text-neutral-400'}>
+                    <Text weight="bold">Full name</Text>
+                    <Text size="sm" color="muted">
                         This will be displayed on your profile
                     </Text>
                 </div>
@@ -317,23 +310,21 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                     <InputField
                         type={'text'}
                         label={'First Name'}
-                        readonly={isEditName}
+                        readOnly={isEditName}
                         id={'firstname'}
                         value={formData.firstName}
                         onChange={handleInputChange('firstName')}
-                        classname={`w-1/2`}
-                        input_classname={`${isEditName && 'bg-neutral-100'}`}
+                        className={`w-1/2`}
                     />
 
                     <InputField
                         type={'text'}
                         label={'Last Name'}
-                        readonly={isEditName}
+                        readOnly={isEditName}
                         id={'lastname'}
                         value={formData.lastName}
                         onChange={handleInputChange('lastName')}
-                        classname={'w-1/2'}
-                        input_classname={`${isEditName && 'bg-neutral-100 dark:bg-neutral-800'}`}
+                        className={'w-1/2'}
                     />
                 </div>
                 {isEditName && (
@@ -341,41 +332,30 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         className={'mt-8 ml-4 flex-none'}
                         onClick={() => setIsEditName(false)}
                     >
-                        <Text
-                            classname={
-                                'cursor-pointer transition duration-200 hover:text-blue-500 dark:text-neutral-100 dark:hover:text-blue-500'
-                            }
-                        >
-                            Edit
-                        </Text>
+                        <Text>Edit</Text>
                     </div>
                 )}
             </div>
             <div className={'flex w-full items-center justify-between gap-4'}>
                 <div className={'flex-auto'}>
-                    <Text classname={'font-bold dark:text-neutral-100'}>
-                        Email
-                    </Text>
-                    <Text classname={'text-sm text-neutral-400'}>
+                    <Text weight="bold">Email</Text>
+                    <Text size="sm" color="muted">
                         Add atleast one email address
                     </Text>
                 </div>
                 <div className={'flex flex-auto'}>
                     <InputField
-                        type={'text'}
+                        type={'email'}
                         label={'Email'}
-                        readonly={true}
+                        readOnly={true}
                         id={'email'}
                         value={email}
-                        classname={'w-full'}
+                        className={'w-full'}
                     />
                 </div>
                 <div className={'mt-8 ml-4 flex-none'}>
                     {!isVerified ? (
                         <Text
-                            classname={
-                                'cursor-pointer hover:text-blue-600 dark:text-neutral-100'
-                            }
                             onClick={() => {
                                 setModalOpen(true);
                                 handleSendVerificationEmail();
@@ -384,7 +364,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                             Verify
                         </Text>
                     ) : (
-                        <Text classname={'flex text-green-600'}>
+                        <Text className={'flex'} color="success">
                             <Check
                                 classname={'fill-green-600'}
                                 width={'24px'}
@@ -396,6 +376,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         isOpen={isModalOpen}
                         onClose={() => setModalOpen(false)}
                         size="md"
+                        ariaLabel="Verify your email"
                         backgroundClass={
                             'bg-linear-to-b from-neutral-200 to-neutral-50 dark:from-neutral-900 dark:to-neutral-800'
                         }
@@ -403,36 +384,36 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         <div className={'p-4'}>
                             <Heading
                                 text={'Verify your email'}
-                                classname={
-                                    'text-center text-2xl dark:text-neutral-100'
-                                }
+                                className={'text-center'}
                             />
                             <Text
-                                classname={
+                                className={
                                     'mt-2 text-center text-sm text-neutral-500'
                                 }
+                                align="center"
+                                size="sm"
+                                color="muted"
                             >
                                 Enter the code sent to {email}
                             </Text>
                             <CodeField
-                                classname={'font-bold'}
+                                className={'my-8'}
                                 onOtpChange={setCode}
+                                autoFocus
                             />
                             <div className={'flex justify-end'}>
                                 <Button
                                     text="Verify"
                                     onClick={handleVerifyEmail}
-                                    classname={'w-full bg-blue-500 text-white'}
+                                    fullWidth
                                 />
                             </div>
                             <Text
-                                classname={
-                                    'mt-2 flex justify-center gap-1 text-sm'
-                                }
+                                className={'mt-2 flex justify-center gap-1'}
+                                size="sm"
+                                color="muted"
                             >
-                                <p className={'text-neutral-500'}>
-                                    Didn&#39;t receive the code?
-                                </p>
+                                <p>Didn&#39;t receive the code?</p>
                                 <button
                                     className={'font-bold text-blue-500'}
                                     onClick={handleSendVerificationEmail}
@@ -452,17 +433,15 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                 className={'mb-4 flex w-full items-center justify-center gap-4'}
             >
                 <div className={'w-40 flex-auto'}>
-                    <Text classname={'font-bold dark:text-neutral-100'}>
-                        Gender
-                    </Text>
-                    <Text classname={'text-sm text-neutral-400'}>
+                    <Text weight="bold">Gender</Text>
+                    <Text size="sm" color="muted">
                         Specify your gender
                     </Text>
                 </div>
                 <div className={'w-30 flex-auto'}>
                     <SelectField
                         label={'Gender'}
-                        readonly={isEditGender}
+                        readOnly={isEditGender}
                         id={'gender'}
                         onChange={handleInputChange('gender')}
                         options={[
@@ -473,7 +452,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                             'Prefer not to respond',
                         ]}
                         defaultOption={formData.gender}
-                        classname={`w-full`}
+                        className={`w-full`}
                     />
                 </div>
                 {isEditGender && (
@@ -481,13 +460,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         className={'mt-8 ml-4 flex-none'}
                         onClick={() => setIsEditGender(false)}
                     >
-                        <Text
-                            classname={
-                                'cursor-pointer transition duration-200 hover:text-blue-500 dark:text-neutral-100 dark:hover:text-blue-500'
-                            }
-                        >
-                            Edit
-                        </Text>
+                        <Text>Edit</Text>
                     </div>
                 )}
             </div>
@@ -497,23 +470,20 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
 
             <div className={'flex w-full items-center justify-center gap-4'}>
                 <div className={'w-40 flex-auto'}>
-                    <Text classname={'font-bold dark:text-neutral-100'}>
-                        Date of Birth
-                    </Text>
-                    <Text classname={'text-sm text-neutral-400'}>
+                    <Text weight="bold">Date of Birth</Text>
+                    <Text size="sm" color="muted">
                         Enter your date of birth
                     </Text>
                 </div>
                 <div className={'w-30 flex-auto'}>
                     <InputField
                         label={'Date of Birth'}
-                        readonly={isEditDob}
+                        readOnly={isEditDob}
                         id={'date_of_birth'}
                         type={'date'}
                         value={formData.dateOfBirth}
                         onChange={handleInputChange('dateOfBirth')}
-                        classname={`w-full`}
-                        input_classname={`${isEditDob && 'bg-neutral-100'}`}
+                        className={`w-full`}
                     />
                 </div>
                 {isEditDob && (
@@ -521,35 +491,26 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         className={'mt-8 ml-4 flex-none'}
                         onClick={() => setIsEditDob(false)}
                     >
-                        <Text
-                            classname={
-                                'cursor-pointer transition duration-200 hover:text-blue-500 dark:text-neutral-100 dark:hover:text-blue-500'
-                            }
-                        >
-                            Edit
-                        </Text>
+                        <Text>Edit</Text>
                     </div>
                 )}
             </div>
 
             <div className={'flex w-full items-center justify-center gap-4'}>
                 <div className={'w-40 flex-auto'}>
-                    <Text classname={'font-bold dark:text-neutral-100'}>
-                        Address
-                    </Text>
-                    <Text classname={'text-sm text-neutral-400'}>
+                    <Text weight="bold">Address</Text>
+                    <Text size="sm" color="muted">
                         Enter your personal address
                     </Text>
                 </div>
                 <div className={'w-30 flex-auto'}>
                     <InputField
                         label={'Address'}
-                        readonly={isEditAddress}
-                        type={'address'}
+                        readOnly={isEditAddress}
+                        type={'text'}
                         id={'address'}
                         value={formData.address}
                         onChange={handleInputChange('address')}
-                        input_classname={`${isEditAddress && 'bg-neutral-100'}`}
                     />
                 </div>
                 {isEditAddress && (
@@ -557,23 +518,15 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         className={'mt-8 ml-4 flex-none'}
                         onClick={() => setIsAddress(false)}
                     >
-                        <Text
-                            classname={
-                                'cursor-pointer transition duration-200 hover:text-blue-500 dark:text-neutral-100 dark:hover:text-blue-500'
-                            }
-                        >
-                            Edit
-                        </Text>
+                        <Text>Edit</Text>
                     </div>
                 )}
             </div>
 
             <div className={'flex w-full items-center justify-center gap-4'}>
                 <div className={'w-40 flex-auto'}>
-                    <Text classname={'font-bold dark:text-neutral-100'}>
-                        Preferred Language
-                    </Text>
-                    <Text classname={'text-sm text-neutral-400'}>
+                    <Text weight="bold">Preferred Language</Text>
+                    <Text size="sm" color="muted">
                         All content will appear in this language
                     </Text>
                 </div>
@@ -581,7 +534,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                     <SelectField
                         label="Preferred Language"
                         id={'preferredLanguage'}
-                        readonly={isEditLang}
+                        readOnly={isEditLang}
                         onChange={handleInputChange('preferredLang')}
                         defaultOption={formData.preferredLang}
                         options={[
@@ -735,13 +688,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         className={'mt-8 ml-4 flex-none'}
                         onClick={() => setIsEditLang(false)}
                     >
-                        <Text
-                            classname={
-                                'cursor-pointer transition duration-200 hover:text-blue-500 dark:text-neutral-100 dark:hover:text-blue-500'
-                            }
-                        >
-                            Edit
-                        </Text>
+                        <Text>Edit</Text>
                     </div>
                 )}
             </div>
@@ -751,33 +698,29 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
 
             <div className={'flex w-full items-center justify-center gap-4'}>
                 <div className={'w-40 flex-auto'}>
-                    <Text classname={'font-bold dark:text-neutral-100'}>
-                        Job Details
-                    </Text>
-                    <Text classname={'text-sm text-neutral-400'}>
+                    <Text weight="bold">Job Details</Text>
+                    <Text size="sm" color="muted">
                         Enter your job title and organization
                     </Text>
                 </div>
                 <div className={'flex w-30 flex-auto gap-4'}>
                     <InputField
                         label={'Job Title'}
-                        readonly={isEditJob}
+                        readOnly={isEditJob}
                         id={'job_title'}
                         value={formData.jobTitle}
                         type={'text'}
                         onChange={handleInputChange('jobTitle')}
-                        classname={'w-1/2'}
-                        input_classname={`${isEditJob && 'bg-neutral-100'}`}
+                        className={'w-1/2'}
                     />
                     <InputField
                         label={'Organization'}
-                        readonly={isEditJob}
+                        readOnly={isEditJob}
                         id={'organization'}
                         type={'text'}
                         value={formData.company}
                         onChange={handleInputChange('company')}
-                        classname={'w-1/2'}
-                        input_classname={`${isEditJob && 'bg-neutral-100'}`}
+                        className={'w-1/2'}
                     />
                 </div>
                 {isEditJob && (
@@ -785,36 +728,27 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         className={'mt-8 ml-4 flex-none'}
                         onClick={() => setIsEditJob(false)}
                     >
-                        <Text
-                            classname={
-                                'cursor-pointer transition duration-200 hover:text-blue-500 dark:text-neutral-100 dark:hover:text-blue-500'
-                            }
-                        >
-                            Edit
-                        </Text>
+                        <Text>Edit</Text>
                     </div>
                 )}
             </div>
 
             <div className={'flex w-full items-center justify-center gap-4'}>
                 <div className={'w-40 flex-auto'}>
-                    <Text classname={'font-bold dark:text-neutral-100'}>
-                        Industry
-                    </Text>
-                    <Text classname={'text-sm text-neutral-400'}>
+                    <Text weight="bold">Industry</Text>
+                    <Text size="sm" color="muted">
                         Enter your industry
                     </Text>
                 </div>
                 <div className={'flex w-30 flex-auto gap-4'}>
                     <InputField
                         label={'Industry'}
-                        readonly={isEditIndustry}
+                        readOnly={isEditIndustry}
                         id={'industry'}
                         type={'text'}
                         value={formData.industry}
                         onChange={handleInputChange('industry')}
-                        classname={'w-full'}
-                        input_classname={`${isEditIndustry && 'bg-neutral-100'}`}
+                        className={'w-full'}
                     />
                 </div>
                 {isEditIndustry && (
@@ -822,36 +756,27 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         className={'mt-8 ml-4 flex-none'}
                         onClick={() => setIsEditIndustry(false)}
                     >
-                        <Text
-                            classname={
-                                'cursor-pointer transition duration-200 hover:text-blue-500 dark:text-neutral-100 dark:hover:text-blue-500'
-                            }
-                        >
-                            Edit
-                        </Text>
+                        <Text>Edit</Text>
                     </div>
                 )}
             </div>
 
             <div className={'flex w-full items-center justify-center gap-4'}>
                 <div className={'w-40 flex-auto'}>
-                    <Text classname={'font-bold dark:text-neutral-100'}>
-                        Experience
-                    </Text>
-                    <Text classname={'text-sm text-neutral-400'}>
+                    <Text weight="bold">Experience</Text>
+                    <Text size="sm" color="muted">
                         Enter your experience
                     </Text>
                 </div>
                 <div className={'mb-4 flex w-30 flex-auto gap-4'}>
                     <InputField
                         label={'Experience'}
-                        readonly={isEditExperience}
+                        readOnly={isEditExperience}
                         id={'experience'}
                         type={'text'}
                         value={formData.experience}
                         onChange={handleInputChange('experience')}
-                        classname={'w-full'}
-                        input_classname={`${isEditExperience && 'bg-neutral-100'}`}
+                        className={'w-full'}
                     />
                 </div>
                 {isEditExperience && (
@@ -859,22 +784,14 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         className={'mt-8 ml-4 flex-none'}
                         onClick={() => setIsEditExperience(false)}
                     >
-                        <Text
-                            classname={
-                                'cursor-pointer transition duration-200 hover:text-blue-500 dark:text-neutral-100 dark:hover:text-blue-500'
-                            }
-                        >
-                            Edit
-                        </Text>
+                        <Text>Edit</Text>
                     </div>
                 )}
             </div>
             <div className={'flex w-full items-center justify-center gap-4'}>
                 <div className={'w-40 flex-auto'}>
-                    <Text classname={'font-bold dark:text-neutral-100'}>
-                        Role
-                    </Text>
-                    <Text classname={'text-sm text-neutral-400'}>
+                    <Text weight="bold">Role</Text>
+                    <Text size="sm" color="muted">
                         Enter your role
                     </Text>
                 </div>
@@ -883,10 +800,13 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                         label={'Role'}
                         id={'role'}
                         type={'text'}
-                        value={formData.roles?.map(role => role.name).join(', ') || 'No roles'}
-                        classname={'w-full'}
-                        input_classname={'bg-neutral-100'}
-                        readonly={true}
+                        value={
+                            formData.roles
+                                ?.map((role) => role.name)
+                                .join(', ') || 'No roles'
+                        }
+                        className={'w-full'}
+                        readOnly={true}
                     />
                 </div>
             </div>

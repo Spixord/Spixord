@@ -29,12 +29,12 @@ INSTALLED_APPS = [
     "graphene_django",
     "django_filters",
     "graphql_jwt.refresh_token.apps.RefreshTokenConfig",
-    "celery",
     "anymail",
 ]
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
+    "backend_shared.api_guard.ApiGuardMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -139,6 +139,8 @@ CORS_ALLOW_HEADERS = [
     "x-requested-with",
 ]
 
+API_GUARD_ALLOWED_ORIGINS = CORS_ALLOWED_ORIGINS
+
 # Static
 STATIC_URL = "static/"
 STATICFILES_DIRS = [os.path.join(BASE_DIR, "build", "static")]
@@ -236,10 +238,9 @@ GRAPHQL_JWT = {
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 AUTH_USER_MODEL = "accounts.User"
 
-# Celery default
-CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "amqp://guest:guest@rabbitmq:5672//")
-CELERY_ACCEPT_CONTENT = ["json"]
-CELERY_TASK_SERIALIZER = "json"
+EVENT_BROKER_URL = os.getenv("EVENT_BROKER_URL", "amqp://guest:guest@rabbitmq:5672//")
+SERVICE_NAME = "auth"
+INTERNAL_CALLER_SECRETS = {"admin": os.getenv("AUTH_FROM_ADMIN_SECRET", "")}
 
 # Logging
 LOGGING = {

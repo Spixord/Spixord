@@ -1,6 +1,8 @@
 version: "3"
 
 vars:
+  COMPOSE: "docker compose -f docker-compose.local.yaml"
+
   DOTNET_VERSION: '8.0'
   NODE_VERSION: '22.13.1'
   USERS_MANIFEST: "backend/auth/users.csv"
@@ -109,114 +111,126 @@ tasks:
     desc: "Configure and load all environment variables"
     silent: true
     cmds:
-      - echo "Installing cryptography for current user if missing..."
-      - |
-        if ! python -m pip show cryptography > /dev/null 2>&1; then
-          echo "cryptography not found, installing..."
-          python -m pip install --user cryptography
-        else
-          echo "cryptography already installed."
-        fi
-      - python configure_envs.py
+      - echo "Configuring environment variables..."
+      - uv run --no-project --with cryptography python configure_envs.py
 
   docker-build:
     desc: "Build all Docker images"
     silent: true
+    deps: [ check-docker ]
     cmds:
-      - task check-docker
       - echo "Building Docker images..."
-      - docker-compose -f docker-compose.local.yaml build || { echo "Docker build failed"; exit 1; }
+      - '{{.COMPOSE}} build'
 
   start-infra:
-    desc: "Start infrastructure services (Postgres, Localstack, RabbitMQ)"
+    desc: "Start infrastructure services"
     silent: true
+    deps: [ check-docker ]
     cmds:
-      - task check-docker
-      - echo "Starting infra services..."
-      - docker-compose -f docker-compose.local.yaml up -d postgres localstack rabbitmq terraform || { echo "Starting infra services failed"; exit 1; }
+      - echo "Starting infrastructure services..."
+      - '{{.COMPOSE}} up -d postgres localstack rabbitmq redis terraform'
 
   create-database:
-    desc: "Create the database in PostgreSQL after the container has started"
+    desc: "Create the local PostgreSQL database if it does not exist"
     silent: true
     cmds:
-      - task: check-docker
-      - echo "Waiting for PostgreSQL to be ready..."
+      - echo "Waiting for PostgreSQL..."
       - |
+        ready=0
+
         for i in {1..30}; do
-          if docker-compose -f docker-compose.local.yaml exec postgres pg_isready -U postgres -d postgres; then
+          if {{.COMPOSE}} exec -T postgres pg_isready -U postgres -d postgres >/dev/null 2>&1; then
+            ready=1
             echo "PostgreSQL is ready!"
             break
           fi
-          echo "Waiting for PostgreSQL to become available... (${i}/30)"
+
+          echo "Waiting for PostgreSQL... (${i}/30)"
           sleep 2
         done
-      - echo "Checking if database exists..."
+
+        if [ "$ready" -ne 1 ]; then
+          echo "PostgreSQL did not become ready."
+          exit 1
+        fi
+
       - |
-        docker-compose -f docker-compose.local.yaml exec postgres psql -U postgres -c "SELECT 1" -d local-rds-spixord >/dev/null 2>&1
-        if [ $? -eq 0 ]; then
-          echo "Database 'local-rds-spixord' already exists. Skipping creation."
+        if {{.COMPOSE}} exec -T postgres psql -U postgres -d local-rds-spixord -c "SELECT 1" >/dev/null 2>&1; then
+          echo "Database local-rds-spixord already exists."
         else
-          echo "Creating database..."
-          docker-compose -f docker-compose.local.yaml exec postgres psql -U postgres -d postgres -c "CREATE DATABASE \"local-rds-spixord\";"
-          echo "Database created successfully!"
+          echo "Creating database local-rds-spixord..."
+          {{.COMPOSE}} exec -T postgres psql -U postgres -d postgres -c 'CREATE DATABASE "local-rds-spixord";'
+          echo "Database created successfully."
         fi
 
   start-backend:
-    desc: "Start Django servers for backend services"
+    desc: "Start all Django backend services"
     silent: true
+    deps: [ check-docker ]
     cmds:
-      - task check-docker
-      - echo "Starting auth server..."
-      - docker-compose -f docker-compose.local.yaml up -d auth || { echo "Auth server failed to start"; exit 1; }
-      - echo "Starting applications server..."
-      - docker-compose -f docker-compose.local.yaml up -d applications || { echo "Applications server failed to start"; exit 1; }
-      - echo "Starting admin server..."
-      - docker-compose -f docker-compose.local.yaml up -d admin || { echo "Admin server failed to start"; exit 1; }
-      - echo "Starting upload server..."
-      - docker-compose -f docker-compose.local.yaml up -d upload || { echo "Upload server failed to start"; exit 1; }
-      - echo "Starting editor server..."
-      - docker-compose -f docker-compose.local.yaml up -d editor-backend || { echo "Editor server failed to start"; exit 1; }
+      - echo "Starting backend services..."
+      - '{{.COMPOSE}} up -d auth applications admin upload editor-backend'
 
-  backend-migrate:
-    desc: "Run Django makemigrations and migrate for backend services"
+  backend-makemigrations:
+    desc: "Generate Django migrations for all backend services"
     silent: true
     deps: [ start-backend ]
     cmds:
-      - task check-docker
-      - echo "Waiting for auth container to be ready..."
-      - docker-compose -f docker-compose.local.yaml exec auth bash -c "while ! nc -z localhost 8000; do sleep 1; done"
-      - echo "Running migrations for auth..."
-      - docker-compose -f docker-compose.local.yaml exec -T auth bash -c "cd poetry-auth && poetry run python ../manage.py makemigrations" || { echo "Auth makemigrations failed"; exit 1; }
-      - docker-compose -f docker-compose.local.yaml exec -T auth bash -c "cd poetry-auth && poetry run python ../manage.py migrate" || { echo "Auth migrations failed"; exit 1; }
-      - echo "Waiting for applications container to be ready..."
-      - docker-compose -f docker-compose.local.yaml exec applications bash -c "while ! nc -z localhost 8000; do sleep 1; done"
-      - echo "Running migrations for applications..."
-      - docker-compose -f docker-compose.local.yaml exec -T applications bash -c "cd poetry-applications && poetry run python ../manage.py makemigrations" || { echo "Applications makemigrations failed"; exit 1; }
-      - docker-compose -f docker-compose.local.yaml exec -T applications bash -c "cd poetry-applications && poetry run python ../manage.py migrate" || { echo "Applications migrations failed"; exit 1; }
-      - echo "Waiting for admin container to be ready..."
-      - docker-compose -f docker-compose.local.yaml exec admin bash -c "while ! nc -z localhost 8000; do sleep 1; done"
-      - echo "Running migrations for admin..."
-      - docker-compose -f docker-compose.local.yaml exec -T admin bash -c "cd poetry-admin && poetry run python ../manage.py makemigrations" || { echo "Admin makemigrations failed"; exit 1; }
-      - docker-compose -f docker-compose.local.yaml exec -T admin bash -c "cd poetry-admin && poetry run python ../manage.py migrate" || { echo "Admin migrations failed"; exit 1; }
-      - echo "Waiting for editor container to be ready..."
-      - docker-compose -f docker-compose.local.yaml exec editor-backend bash -c "while ! nc -z localhost 8000; do sleep 1; done"
-      - echo "Running migrations for editor..."
-      - docker-compose -f docker-compose.local.yaml exec -T editor-backend bash -c "cd poetry-editor && poetry run python ../manage.py makemigrations" || { echo "Editor makemigrations failed"; exit 1; }
-      - docker-compose -f docker-compose.local.yaml exec -T editor-backend bash -c "cd poetry-editor && poetry run python ../manage.py migrate" || { echo "Editor migrations failed"; exit 1; }
+      - echo "Generating Auth migrations..."
+      - '{{.COMPOSE}} exec -T auth python manage.py makemigrations'
 
-  start-celery:
-    desc: "Start Celery workers for auth and applications"
+      - echo "Generating Applications migrations..."
+      - '{{.COMPOSE}} exec -T applications python manage.py makemigrations'
+
+      - echo "Generating Admin migrations..."
+      - '{{.COMPOSE}} exec -T admin python manage.py makemigrations'
+
+      - echo "Generating Upload migrations..."
+      - '{{.COMPOSE}} exec -T upload python manage.py makemigrations'
+
+      - echo "Generating Editor migrations..."
+      - '{{.COMPOSE}} exec -T editor-backend python manage.py makemigrations'
+
+  backend-migrate:
+    desc: "Apply existing Django migrations for all backend services"
+    silent: true
+    deps: [ start-backend ]
+    cmds:
+      - echo "Applying Auth migrations..."
+      - '{{.COMPOSE}} exec -T auth python manage.py migrate --noinput'
+
+      - echo "Applying Applications migrations..."
+      - '{{.COMPOSE}} exec -T applications python manage.py migrate --noinput'
+
+      - echo "Applying Admin migrations..."
+      - '{{.COMPOSE}} exec -T admin python manage.py migrate --noinput'
+
+      - echo "Applying Upload migrations..."
+      - '{{.COMPOSE}} exec -T upload python manage.py migrate --noinput'
+
+      - echo "Applying Editor migrations..."
+      - '{{.COMPOSE}} exec -T editor-backend python manage.py migrate --noinput'
+
+      - echo "All migrations applied successfully."
+
+  start-workers:
+    desc: "Start event consumers, outbox relays and Celery workers"
+    silent: true
+    deps: [ check-docker ]
+    cmds:
+      - '{{.COMPOSE}} up -d applications-celery auth-consumer admin-consumer auth-relay applications-relay'
+
+  backfill-projections:
+    desc: "Replay current users/applications into the admin read model"
     silent: true
     cmds:
-      - task check-docker
-      - echo "Starting Celery worker for auth..."
-      - docker-compose -f docker-compose.local.yaml up -d auth-celery || { echo "Auth Celery worker failed"; exit 1; }
-      - echo "Starting Celery worker for applications..."
-      - docker-compose -f docker-compose.local.yaml up -d applications-celery || { echo "Applications Celery worker failed"; exit 1; }
-      - echo "Starting Celery worker for admin..."
-      - docker-compose -f docker-compose.local.yaml up -d admin-celery-worker || { echo "Admin Celery worker failed"; exit 1; }
-      - echo "Starting Celery beat for admin..."
-      - docker-compose -f docker-compose.local.yaml up -d admin-celery-beat || { echo "Admin Celery beat failed"; exit 1; }
+      - '{{.COMPOSE}} exec -T auth python manage.py emit_snapshots'
+      - '{{.COMPOSE}} exec -T applications python manage.py emit_snapshots'
+
+  create-platform-admin:
+    desc: "Create a verified platform admin"
+    cmds:
+      - '{{.COMPOSE}} exec auth python manage.py create_platform_admin {{.CLI_ARGS}}'
 
   run-gateway:
     desc: "Run Fusion Gateway"
@@ -224,49 +238,34 @@ tasks:
     deps: [ backend-migrate ]
     cmds:
       - echo "Starting Fusion Gateway..."
-      - docker-compose -f docker-compose.local.yaml up -d fusion-gateway || { echo "Fusion gateway server failed to start"; exit 1; }
+      - '{{.COMPOSE}} up -d fusion-gateway'
 
   generate-gateway-schema:
     desc: "Generate GraphQL schema for Hot Chocolate gateway"
     silent: true
     deps: [ run-gateway ]
     cmds:
-      - echo "Fetching GraphQL schema from gateway..."
-      - echo "Waiting for gateway container to be ready..."
-      - docker-compose -f docker-compose.local.yaml exec fusion-gateway bash -c "while ! nc -z localhost 5098; do sleep 1; done"
-      - docker-compose -f docker-compose.local.yaml exec fusion-gateway bash -c "get-graphql-schema http://0.0.0.0:5098/graphql/ > gateway/schema.graphql" || { echo "Gateway schema generation failed"; exit 1; }
-
+      - echo "Waiting for gateway..."
+      - '{{.COMPOSE}} exec fusion-gateway bash -c "while ! nc -z localhost 5098; do sleep 1; done"'
+      - '{{.COMPOSE}} exec fusion-gateway bash -c "get-graphql-schema http://0.0.0.0:5098/graphql/ > gateway/schema.graphql"'
 
   frontend-build:
-    desc: "Build frontend: run relay and start Vite server"
+    desc: "Build and start frontend"
     silent: true
     cmds:
-      - task check-docker
-      - docker-compose -f docker-compose.local.yaml up -d frontend
+      - '{{.COMPOSE}} up -d frontend'
 
   artemis-build:
-    desc: "Build artemis: start angular server"
+    desc: "Build and start Artemis"
     silent: true
     cmds:
-      - task check-docker
-      - docker-compose -f docker-compose.local.yaml up -d artemis
-
-  editor-init:
-    desc: "Initialize LocalStack: create S3 bucket, apply CORS, and provision DynamoDB table"
-    silent: true
-    deps: [ start-infra ]
-    cmds:
-      - echo "Creating S3 bucket for upload-dev in LocalStack..."
-      - docker-compose -f docker-compose.local.yaml exec localstack awslocal --endpoint-url=http://localhost:4566/ s3api create-bucket --bucket editor-scenes-dev --region us-east-1
-      - echo "Applying CORS configuration to S3 bucket..."
-      - aws --endpoint-url=http://127.0.0.1:4566/ s3api put-bucket-cors --bucket editor-scenes-dev --cors-configuration file://localstack/s3/editor-cors.json
+      - '{{.COMPOSE}} up -d artemis'
 
   start-nginx:
     desc: "Start nginx reverse proxy"
     silent: true
     cmds:
-      - task check-docker
-      - docker-compose -f docker-compose.local.yaml up -d nginx
+      - '{{.COMPOSE}} up -d nginx'
 
   upload-init:
     desc: "Initialize LocalStack: create S3 bucket, apply CORS, and provision DynamoDB table"
@@ -274,21 +273,38 @@ tasks:
     deps: [ start-infra ]
     cmds:
       - echo "Creating S3 bucket for upload-dev in LocalStack..."
-      - docker-compose -f docker-compose.local.yaml exec localstack awslocal --endpoint-url=http://localhost:4566/ s3api create-bucket --bucket upload-dev --region us-east-1
+      - |
+        if {{.COMPOSE}} exec -T localstack awslocal s3api head-bucket --bucket upload-dev >/dev/null 2>&1; then
+          echo "Bucket upload-dev already exists."
+        else
+          echo "Creating bucket upload-dev..."
+          {{.COMPOSE}} exec -T localstack awslocal s3api create-bucket --bucket upload-dev --region us-east-1
+        fi
       - echo "Applying CORS configuration to S3 bucket..."
       - aws --endpoint-url=http://127.0.0.1:4566/ s3api put-bucket-cors --bucket upload-dev --cors-configuration file://localstack/s3/upload-cors.json
       - echo "Checking if DynamoDB table Assets exists..."
       - |
-        if aws dynamodb describe-table --table-name Assets --endpoint-url=http://127.0.0.1:4566/ --region us-east-1 >/dev/null 2>&1; then
-          echo "Table Assets exists, deleting it..."
-          aws dynamodb delete-table --table-name Assets --endpoint-url=http://127.0.0.1:4566/ --region us-east-1
-          echo "Waiting for table deletion to complete..."
-          aws dynamodb wait table-not-exists --table-name Assets --endpoint-url=http://127.0.0.1:4566/ --region us-east-1
+        if aws dynamodb describe-table \
+          --table-name Assets \
+          --endpoint-url=http://127.0.0.1:4566/ \
+          --region us-east-1 >/dev/null 2>&1; then
+
+          echo "Table Assets already exists. Preserving it."
+
         else
-          echo "Table Assets does not exist, skipping deletion..."
+          echo "Creating table Assets..."
+          python backend/create_dynamo_table.py
         fi
-      - echo "Provisioning DynamoDB table Assets for upload-dev in LocalStack..."
-      - python backend/create_dynamo_table.py
+
+  editor-init:
+    desc: "Initialize LocalStack: create S3 bucket, apply CORS, and provision DynamoDB table"
+    silent: true
+    deps: [ start-infra ]
+    cmds:
+      - echo "Creating S3 bucket for upload-dev in LocalStack..."
+      - '{{.COMPOSE}} exec localstack awslocal --endpoint-url=http://localhost:4566/ s3api create-bucket --bucket editor-scenes-dev --region us-east-1'
+      - echo "Applying CORS configuration to S3 bucket..."
+      - aws --endpoint-url=http://127.0.0.1:4566/ s3api put-bucket-cors --bucket editor-scenes-dev --cors-configuration file://localstack/s3/editor-cors.json
 
   bulk-create-users:
     desc: "Create users from CSV and emit user_ids_mapping.json"
@@ -296,7 +312,7 @@ tasks:
 #    dir: backend/auth
     cmds:
       - echo "Creating users from CSV..."
-      - docker-compose -f docker-compose.local.yaml exec auth python manage.py bulk_create_users -m users.csv
+      - '{{.COMPOSE}} exec auth python manage.py bulk_create_users -m users.csv'
 
   generate-models-manifest:
     desc: "Generate models.csv by merging mapping JSON with your model template"
@@ -329,7 +345,7 @@ tasks:
 #    dir: backend/upload
     cmds:
       - echo "Uploading assets from models.csv..."
-      - docker-compose -f docker-compose.local.yaml exec upload python manage.py bulk_upload_assets -m models.csv
+      - '{{.COMPOSE}} exec upload python manage.py bulk_upload_assets -m models.csv'
 
   bulk-all:
     desc: "Create users, build models manifest, upload assets"
@@ -338,31 +354,33 @@ tasks:
       - bulk-upload-assets
 
   start-all:
-    desc: "Run the full startup sequence for the entire system"
+    desc: "Build and start the complete Spixord development environment"
     silent: true
     cmds:
-      - task configure-envs
-      - task start-infra
-      - task start-backend
-      - task backend-migrate
-      - task start-celery
-      - task generate-gateway-schema
-      - task frontend-build
-      - task artemis-build
-      - task start-nginx
+      - task: configure-envs
+      - task: docker-build
+      - task: start-infra
+      - task: create-database
+      - task: backend-migrate
+      - task: start-workers
+      - task: backfill-projections
+      - task: generate-gateway-schema
+      - task: frontend-build
+      - task: artemis-build
+      - task: start-nginx
 
   logs:
     desc: "View logs from all services"
     silent: true
     cmds:
-      - docker-compose -f docker-compose.local.yaml logs -f {{.CLI_ARGS}}
+      - '{{.COMPOSE}} logs -f {{.CLI_ARGS}}'
 
   stop:
     desc: "Stop all running services"
     silent: true
     cmds:
       - echo "Stopping Docker services..."
-      - docker-compose -f docker-compose.local.yaml down
+      - '{{.COMPOSE}} down'
       - echo "Stopping Hot Chocolate gateway..."
       - |
         if [[ "$OS" == "Windows_NT" ]]; then
@@ -379,7 +397,7 @@ tasks:
     silent: true
     cmds:
       - echo "Stopping services and cleaning up volumes..."
-      - docker-compose -f docker-compose.local.yaml down -v
+      - '{{.COMPOSE}} down -v'
 
   shell:
     desc: "Open a shell in a container"
@@ -387,7 +405,8 @@ tasks:
     cmds:
       - |
         if [ -z "{{.CLI_ARGS}}" ]; then
-          echo "Please specify a service name: task shell auth|applications|frontend|gateway"
+          echo "Specify a service name."
           exit 1
         fi
-        docker-compose -f docker-compose.local.yaml exec {{.CLI_ARGS}} /bin/bash || docker-compose exec {{.CLI_ARGS}} /bin/sh
+
+        {{.COMPOSE}} exec {{.CLI_ARGS}} /bin/bash || {{.COMPOSE}} exec {{.CLI_ARGS}} /bin/sh

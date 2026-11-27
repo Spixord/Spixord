@@ -1,80 +1,46 @@
-#backend/applications/applications/schema.py
-import boto3
+import uuid
+
 import botocore
 import graphene
-from django.utils import timezone
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
 from graphene import relay
 from graphene_django import DjangoObjectType
-from graphene_django_extras import DjangoFilterListField
-from graphql_relay import from_global_id
 
 from artist_applications.models import ArtistRoleApplication
 from backend_shared import login_required_gql
-from backend_shared.jwt_auth import staff_member_required_gql
-from . import settings
-from .tasks import publish_application_event
+from .services import emit_submitted
+from .storage import s3_client
+
+ALLOWED_ID_TYPES = {"image/jpeg", "image/png", "application/pdf"}
+MAX_ID_BYTES = 10 * 1024 * 1024
 
 
-class ArtistApplicationStatus(graphene.Enum):
-    PENDING = "pending"
-    APPROVED = "approved"
-    REJECTED = "rejected"
-
-
-class ArtistRoleApplicationNode(DjangoObjectType):
-    """
-    GraphQL node representing an artist application.
-    Admins can retrieve applications with their government ID files.
-    """
-
-    government_id_url = graphene.String()
-
+class MyArtistApplicationNode(DjangoObjectType):
     class Meta:
         model = ArtistRoleApplication
         interfaces = (relay.Node,)
-        filter_fields = {"status": ["exact"], "applied_at": ["gte", "lte"]}
-
-    @staff_member_required_gql
-    def resolve_government_id_url(self, info):
-        """
-        Generates a pre-signed GET URL for secure access to the uploaded file.
-        Only admins should use this.
-        """
-        if not self.government_id:
-            return None
-
-        external_endpoint_url = getattr(
-            settings, "AWS_S3_EXTERNAL_ENDPOINT_URL", "http://127.0.0.1:4566"
+        fields = (
+            "id",
+            "user_id",
+            "legal_name",
+            "email",
+            "contact_number",
+            "portfolio_link",
+            "social_media_links",
+            "experience_years",
+            "specialization",
+            "description",
+            "status",
+            "applied_at",
+            "reviewed_at",
         )
-
-        s3 = boto3.client(
-            "s3",
-            endpoint_url=external_endpoint_url,
-            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
-        )
-
-        try:
-            presigned_url = s3.generate_presigned_url(
-                "get_object",
-                Params={
-                    "Bucket": "applications-gov-ids-dev",
-                    "Key": self.government_id,
-                },
-                ExpiresIn=3600 * 24 * 365,  # 1 year
-            )
-            return presigned_url
-        except botocore.exceptions.ClientError:
-            return None
 
 
 class GeneratePresignedUploadUrlMutation(relay.ClientIDMutation):
-    """
-    Generates a pre-signed S3 URL for secure file uploads.
-    """
-
     class Input:
-        file_name = graphene.String(required=True)
+        file_name = graphene.String()  # ignored: never trust client file names
         file_type = graphene.String(required=True)
 
     upload_url = graphene.String()
@@ -83,50 +49,30 @@ class GeneratePresignedUploadUrlMutation(relay.ClientIDMutation):
 
     @login_required_gql
     def mutate_and_get_payload(self, info, **inputs):
+        if inputs["file_type"] not in ALLOWED_ID_TYPES:
+            return GeneratePresignedUploadUrlMutation(error="Unsupported file type")
+        user = info.context.user
+        key = f"gov_ids/{user.id}/{uuid.uuid4().hex}"  # unique: cannot overwrite
         try:
-            user = info.context.user
-
-            external_endpoint_url = getattr(settings, "AWS_S3_EXTERNAL_ENDPOINT_URL")
-
-            s3 = boto3.client(
-                "s3",
-                endpoint_url=external_endpoint_url,
-                aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-                aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
-            )
-
-            bucket_name = settings.AWS_STORAGE_BUCKET_NAME
-            file_key = f"gov_ids/{user.id}/{inputs['file_name']}"
-
-            # Generate a pre-signed upload URL
-            presigned_url = s3.generate_presigned_url(
+            url = s3_client(external=True).generate_presigned_url(
                 "put_object",
                 Params={
-                    "Bucket": bucket_name,
-                    "Key": file_key,
-                    "ContentType": inputs["file_type"],
-                    "ACL": "public-read",
+                    "Bucket": settings.AWS_STORAGE_BUCKET_NAME,
+                    "Key": key,
+                    "ContentType": inputs["file_type"],  # private: no ACL
                 },
-                ExpiresIn=3600,  # 1 hour expiry
+                ExpiresIn=600,
             )
-
-            return GeneratePresignedUploadUrlMutation(
-                upload_url=presigned_url, file_key=file_key
-            )
-
-        except Exception as e:
-            return GeneratePresignedUploadUrlMutation(error=str(e))
+        except botocore.exceptions.BotoCoreError:
+            return GeneratePresignedUploadUrlMutation(error="Upload unavailable")
+        return GeneratePresignedUploadUrlMutation(upload_url=url, file_key=key)
 
 
 class SubmitArtistRoleApplication(relay.ClientIDMutation):
-    """
-    Submits an artist role application, storing the pre-signed S3 file key in the database.
-    """
-
     class Input:
         legal_name = graphene.String(required=True)
-        email = graphene.String(required=True)
-        contact_number = graphene.String(required=False)
+        email = graphene.String()  # ignored: taken from the verified token
+        contact_number = graphene.String()
         government_id_key = graphene.String(required=True)
         portfolio_link = graphene.String(required=True)
         social_media_links = graphene.List(graphene.String, required=True)
@@ -134,132 +80,65 @@ class SubmitArtistRoleApplication(relay.ClientIDMutation):
         specialization = graphene.String(required=True)
         description = graphene.String(required=True)
 
-    application = graphene.Field(ArtistRoleApplicationNode)
+    application = graphene.Field(MyArtistApplicationNode)
     success = graphene.Boolean()
     error = graphene.String()
 
     @login_required_gql
     def mutate_and_get_payload(self, info, **inputs):
         user = info.context.user
+        key = inputs["government_id_key"].strip()
+        if not key.startswith(f"gov_ids/{user.id}/"):  # ownership check
+            return SubmitArtistRoleApplication(success=False, error="Invalid government ID file")
 
-        internal_endpoint_url = settings.AWS_S3_ENDPOINT_URL
-
-        s3 = boto3.client(
-            "s3",
-            endpoint_url=internal_endpoint_url,
-            aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
-        )
-
-        gov_id_key = inputs["government_id_key"].strip()
-
-        # Validate if the file exists in S3
+        s3 = s3_client()
+        bucket = settings.AWS_STORAGE_BUCKET_NAME
         try:
-            s3.head_object(Bucket="applications-gov-ids-dev", Key=gov_id_key)
-        except botocore.exceptions.ClientError as e:
-            return SubmitArtistRoleApplication(
-                success=False, error=f"Invalid government ID file: {str(e)}"
-            )
+            head = s3.head_object(Bucket=bucket, Key=key)
+        except botocore.exceptions.ClientError:
+            return SubmitArtistRoleApplication(success=False, error="Invalid government ID file")
+        if head["ContentLength"] > MAX_ID_BYTES or head.get("ContentType") not in ALLOWED_ID_TYPES:
+            s3.delete_object(Bucket=bucket, Key=key)
+            return SubmitArtistRoleApplication(success=False, error="Government ID file rejected")
 
-        # Prevent duplicate applications
-        existing_application = ArtistRoleApplication.objects.filter(
-            user_id=user.id
-        ).first()
-        if existing_application:
-            return SubmitArtistRoleApplication(
-                success=False, error="You have already submitted an application."
-            )
+        if ArtistRoleApplication.objects.filter(user_id=user.id).exists():
+            return SubmitArtistRoleApplication(success=False, error="You have already submitted an application.")
 
-        # Create application
-        application = ArtistRoleApplication.objects.create(
+        app = ArtistRoleApplication(
             user_id=user.id,
-            legal_name=inputs["legal_name"],
-            email=inputs["email"],
-            contact_number=inputs.get("contact_number"),
-            government_id=gov_id_key,
+            legal_name=inputs["legal_name"].strip(),
+            email=user.email,
+            contact_number=inputs.get("contact_number") or None,
+            government_id=key,
             portfolio_link=inputs["portfolio_link"],
             social_media_links=inputs["social_media_links"],
             experience_years=inputs["experience_years"],
-            specialization=inputs["specialization"],
-            description=inputs["description"],
+            specialization=inputs["specialization"].strip(),
+            description=inputs["description"].strip()[:5000],
         )
-
-        return SubmitArtistRoleApplication(application=application, success=True)
-
-
-class ProcessArtistRoleApplication(relay.ClientIDMutation):
-    """
-    Admin mutation to approve/reject an artist application.
-    If rejected, the government ID file is deleted.
-    """
-
-    class Input:
-        application_id = graphene.ID(required=True)
-        status = graphene.Field(ArtistApplicationStatus, required=True)
-
-    application = graphene.Field(ArtistRoleApplicationNode)
-
-    @staff_member_required_gql
-    def mutate_and_get_payload(self, info, application_id, status):
-        application = ArtistRoleApplication.objects.get(
-            id=from_global_id(application_id)[1]
-        )
-
-        application.status = status.value
-        application.reviewed_at = timezone.now()
-        application.save()
-
-        if status.value == "rejected":
-            internal_endpoint_url = settings.AWS_S3_ENDPOINT_URL
-
-            s3 = boto3.client(
-                "s3",
-                endpoint_url=internal_endpoint_url,
-                aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
-                aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
-            )
-            try:
-                s3.delete_object(
-                    Bucket="applications-gov-ids-dev", Key=application.government_id
-                )
-            except botocore.exceptions.ClientError:
-                pass  # Log this if needed
-
-        publish_application_event.delay(
-            "application.processed",
-            {
-                "application_id": str(application.id),
-                "user_id": str(application.user_id),
-                "status": status.value,
-            },
-        )
-
-        return ProcessArtistRoleApplication(application=application)
+        try:
+            app.full_clean()
+            with transaction.atomic():
+                app.save()
+                emit_submitted(app)
+        except ValidationError as e:
+            return SubmitArtistRoleApplication(success=False, error="; ".join(e.messages))
+        except IntegrityError:
+            return SubmitArtistRoleApplication(success=False, error="You have already submitted an application.")
+        return SubmitArtistRoleApplication(application=app, success=True)
 
 
 class Query(graphene.ObjectType):
-    artist_application = relay.Node.Field(ArtistRoleApplicationNode)
-    all_artist_applications = DjangoFilterListField(ArtistRoleApplicationNode)
-
-    artist_applications_by_status = graphene.List(
-        ArtistRoleApplicationNode, status=graphene.String(required=True)
-    )
-
-    my_artist_application = graphene.Field(ArtistRoleApplicationNode)
-
-    def resolve_artist_applications_by_status(self, info, status):
-        return ArtistRoleApplication.objects.filter(status=status)
+    my_artist_application = graphene.Field(MyArtistApplicationNode)
 
     @login_required_gql
     def resolve_my_artist_application(self, info):
-        user = info.context.user
-        return ArtistRoleApplication.objects.filter(user_id=user.id).first()
+        return ArtistRoleApplication.objects.filter(user_id=info.context.user.id).first()
 
 
 class Mutation(graphene.ObjectType):
     generate_presigned_upload_url = GeneratePresignedUploadUrlMutation.Field()
     submit_artist_role_application = SubmitArtistRoleApplication.Field()
-    process_artist_role_application = ProcessArtistRoleApplication.Field()
 
 
 schema = graphene.Schema(query=Query, mutation=Mutation)
