@@ -1,0 +1,36 @@
+[project]
+name = "spixord-upload"
+version = "0.1.0"
+description = "Spixord asset upload service"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "django",
+    "django-cors-headers",
+    "psycopg2",
+    "boto3",
+    "numpy>=2.3.0",
+    "pillow>=11.2.1",
+    "black>=24.10.0",
+    "python-dotenv",
+    "celery>=5.4.0",
+    "backend_shared",
+    "redis",
+    "django-redis",
+    "bleach>=6.2.0",
+    "channels",
+    "strawberry-graphql[channels, django]>=0.281.0",
+    "channels-redis",
+    "django-graphql-jwt",
+    "daphne>=4.2.1"
+]
+
+[dependency-groups]
+dev = [
+    "black>=24.10,<26",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+backend-shared = { workspace = true }

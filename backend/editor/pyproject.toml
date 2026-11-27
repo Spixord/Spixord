@@ -1,0 +1,20 @@
+[project]
+name = "spixord-editor"
+version = "0.1.0"
+description = "Spixord editor backend"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "djangorestframework>=3.16.1",
+    "backend_shared",
+    "celery>=5.5.3",
+    "redis",
+    "django-redis",
+    "psycopg2",
+    "boto3",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+backend-shared = { workspace = true }

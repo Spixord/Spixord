@@ -36,13 +36,13 @@ services:
     image: rabbitmq:3-management
     container_name: rabbitmq
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
     environment:
-      - RABBITMQ_DEFAULT_USER=guest
-      - RABBITMQ_DEFAULT_PASS=guest
+      - RABBITMQ_DEFAULT_USER=spixord_dev
+      - RABBITMQ_DEFAULT_PASS=local-dev-only-change-me
     healthcheck:
-      test: [ "CMD", "rabbitmqctl", "status" ]
+      test: [ "CMD", "rabbitmq-diagnostics", "ping" ]
       interval: 30s
       timeout: 15s
       retries: 3
@@ -83,33 +83,46 @@ services:
 
   auth:
     build:
-      context: ./backend/auth
+      context: ./backend
       dockerfile: Dockerfile
       target: local
+      args:
+        UV_PACKAGE: spixord-auth
+
+    working_dir: /app/backend/auth
+
     volumes:
-      - ./backend/auth:/app
+      - ./backend/auth:/app/backend/auth
+      - ./backend/shared:/app/backend/shared
+
     env_file:
       - ./backend/.env.global.local
       - ./backend/auth/.env.local
+
     ports:
       - "8000:8000"
+
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+
     environment:
       - DJANGO_ENV=local
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+
     networks:
       - app-network
+
     healthcheck:
       test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 60s
+
     command: >
       bash -c "daphne -b 0.0.0.0 -p 8000 auth.asgi:application"
   
@@ -117,25 +130,42 @@ services:
   applications:
     build:
       context: ./backend
-      dockerfile: applications/Dockerfile
+      dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-applications
+
+    working_dir: /app/backend/applications
+
     volumes:
-      - ./backend/applications:/app/applications
+      - ./backend/applications:/app/backend/applications
+      - ./backend/shared:/app/backend/shared
+
     env_file:
       - ./backend/.env.global.local
       - ./backend/applications/.env.local
+
     ports:
       - "8001:8000"
+
     depends_on:
       postgres:
         condition: service_healthy
       localstack:
         condition: service_started
+
     environment:
-      - DJANGO_SETTINGS_MODULE=applications.settings
-    command: >
-      bash -c "python manage.py runserver 0.0.0.0:8000"
+      DJANGO_SETTINGS_MODULE: applications.settings
+
+    command:
+      - python
+      - manage.py
+      - runserver
+      - 0.0.0.0:8000
+
     networks:
       - app-network
+
     healthcheck:
       test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
       interval: 10s
@@ -146,14 +176,24 @@ services:
   admin:
     build:
       context: ./backend
-      dockerfile: admin/Dockerfile
+      dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-admin
+
+    working_dir: /app/backend/admin
+
     volumes:
-      - ./backend/admin:/app/admin
+      - ./backend/admin:/app/backend/admin
+      - ./backend/shared:/app/backend/shared
+
     env_file:
       - ./backend/.env.global.local
       - ./backend/admin/.env.local
+
     ports:
       - "8002:8000"
+
     depends_on:
       postgres:
         condition: service_healthy
@@ -163,12 +203,23 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      auth:
+        condition: service_healthy
+      applications:
+        condition: service_healthy
+
     environment:
-      - DJANGO_SETTINGS_MODULE=admin.settings
-    command: >
-      bash -c "python manage.py runserver 0.0.0.0:8000"
+      DJANGO_SETTINGS_MODULE: admin.settings
+
+    command:
+      - python
+      - manage.py
+      - runserver
+      - 0.0.0.0:8000
+
     networks:
       - app-network
+
     healthcheck:
       test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
       interval: 10s
@@ -179,25 +230,44 @@ services:
   upload:
     build:
       context: ./backend
-      dockerfile: upload/Dockerfile
+      dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-upload
+
+    working_dir: /app/backend/upload
+
     volumes:
-      - ./backend/upload:/app/upload
+      - ./backend/upload:/app/backend/upload
+      - ./backend/shared:/app/backend/shared
+
     env_file:
       - ./backend/.env.global.local
       - ./backend/upload/.env.local
+
     ports:
       - "8003:8000"
+
     depends_on:
       postgres:
         condition: service_healthy
       localstack:
         condition: service_started
+
     environment:
-      - DJANGO_SETTINGS_MODULE=upload.settings
-    command: >
-      bash -c "daphne -b 0.0.0.0 -p 8000 upload.asgi:application"
+      DJANGO_SETTINGS_MODULE: upload.settings
+
+    command:
+      - daphne
+      - -b
+      - 0.0.0.0
+      - -p
+      - "8000"
+      - upload.asgi:application
+
     networks:
       - app-network
+
     healthcheck:
       test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
       interval: 10s
@@ -208,25 +278,42 @@ services:
   editor-backend:
     build:
       context: ./backend
-      dockerfile: editor/Dockerfile
+      dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-editor
+
+    working_dir: /app/backend/editor
+
     volumes:
-      - ./backend/editor:/app/editor
+      - ./backend/editor:/app/backend/editor
+      - ./backend/shared:/app/backend/shared
+
     env_file:
       - ./backend/.env.global.local
       - ./backend/editor/.env.local
+
     ports:
       - "8004:8000"
+
     depends_on:
       postgres:
         condition: service_healthy
       localstack:
         condition: service_started
+
     environment:
-      - DJANGO_SETTINGS_MODULE=editor.settings
-    command: >
-      bash -c "python manage.py runserver 0.0.0.0:8000"
+      DJANGO_SETTINGS_MODULE: editor.settings
+
+    command:
+      - python
+      - manage.py
+      - runserver
+      - 0.0.0.0:8000
+
     networks:
       - app-network
+
     healthcheck:
       test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
       interval: 10s
@@ -234,90 +321,202 @@ services:
       retries: 10
       start_period: 60s
 
-  auth-celery:
-    build:
-      context: ./backend/auth
-      dockerfile: Dockerfile
-    volumes:
-      - ./backend/auth:/app
-      - ./backend/shared:/app/../shared
-    env_file:
-      - ./backend/.env.global.local
-      - ./backend/auth/.env.local
-    depends_on:
-      postgres:
-        condition: service_healthy
-    command: >
-      bash -c "celery -A auth worker --loglevel=info --hostname=auth_worker@%h"
-    networks:
-      - app-network
-
   applications-celery:
     build:
-      context: ./backend/applications
+      context: ./backend
       dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-applications
+
+    working_dir: /app/backend/applications
+
     volumes:
-      - ./backend/applications:/app
-      - ./backend/shared:/app/../shared
+      - ./backend/applications:/app/backend/applications
+      - ./backend/shared:/app/backend/shared
+
     env_file:
       - ./backend/.env.global.local
       - ./backend/applications/.env.local
+
     depends_on:
       postgres:
         condition: service_healthy
       localstack:
         condition: service_started
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
     environment:
-      - DJANGO_SETTINGS_MODULE=applications.settings
-    command: >
-      bash -c "cd poetry-applications && poetry install --no-interaction &&
-              cd .. && celery -A applications worker --loglevel=info --hostname=applications_worker@%h"
+      DJANGO_SETTINGS_MODULE: applications.settings
+
+    command:
+      - celery
+      - -A
+      - applications
+      - worker
+      - --loglevel=info
+      - --hostname=applications_worker@%h
+
     networks:
       - app-network
 
-  admin-celery-worker:
+  applications-relay:
     build:
-      context: ./backend/admin
+      context: ./backend
       dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-applications
+
+    working_dir: /app/backend/applications
+
     volumes:
-      - ./backend/admin:/app
-      - ./backend/shared:/app/../shared
+      - ./backend/applications:/app/backend/applications
+      - ./backend/shared:/app/backend/shared
+
     env_file:
       - ./backend/.env.global.local
-      - ./backend/admin/.env.local
+      - ./backend/applications/.env.local
+
+    environment:
+      DJANGO_SETTINGS_MODULE: applications.settings
+
     depends_on:
       postgres:
         condition: service_healthy
-      localstack:
-        condition: service_started
-    environment:
-      - DJANGO_SETTINGS_MODULE=admin.settings
-    command: >
-      bash -c "cd poetry-admin && poetry install --no-interaction &&
-              cd .. && celery -A admin worker --loglevel=info --hostname=admin_worker@%h"
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    command:
+      - python
+      - manage.py
+      - run_outbox_relay
+
+    restart: unless-stopped
     networks:
       - app-network
 
-  admin-celery-beat:
+  auth-relay:
     build:
-      context: ./backend/admin
+      context: ./backend
       dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-auth
+
+    working_dir: /app/backend/auth
+
     volumes:
-      - ./backend/admin:/app
-      - ./backend/shared:/app/../shared
+      - ./backend/auth:/app/backend/auth
+      - ./backend/shared:/app/backend/shared
+
     env_file:
       - ./backend/.env.global.local
-      - ./backend/admin/.env.local
+      - ./backend/auth/.env.local
+
+    environment:
+      DJANGO_ENV: local
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+
     depends_on:
       postgres:
         condition: service_healthy
-      localstack:
-        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    command:
+      - python
+      - manage.py
+      - run_outbox_relay
+
+    restart: unless-stopped
+    networks:
+      - app-network
+
+
+  auth-consumer:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-auth
+
+    working_dir: /app/backend/auth
+
+    volumes:
+      - ./backend/auth:/app/backend/auth
+      - ./backend/shared:/app/backend/shared
+
+    env_file:
+      - ./backend/.env.global.local
+      - ./backend/auth/.env.local
+
     environment:
-      - DJANGO_SETTINGS_MODULE=admin.settings
-    command: >
-      bash -c "cd poetry-admin && poetry install --no-interaction &&
-              cd .. && celery -A admin beat --loglevel=info"
+      DJANGO_ENV: local
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    command:
+      - python
+      - manage.py
+      - consume_events
+
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  admin-consumer:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-admin
+
+    working_dir: /app/backend/admin
+
+    volumes:
+      - ./backend/admin:/app/backend/admin
+      - ./backend/shared:/app/backend/shared
+
+    env_file:
+      - ./backend/.env.global.local
+      - ./backend/admin/.env.local
+
+    environment:
+      DJANGO_SETTINGS_MODULE: admin.settings
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    command:
+      - python
+      - manage.py
+      - consume_events
+
+    restart: unless-stopped
     networks:
       - app-network
 

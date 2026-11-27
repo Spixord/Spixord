@@ -1,0 +1,29 @@
+[project]
+name = "spixord-auth"
+version = "0.1.0"
+description = "Spixord authentication service"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "django",
+    "django-cors-headers",
+    "graphene-django",
+    "cryptography",
+    "django-graphql-jwt[blacklist]",
+    "channels[daphne]",
+    "channels-redis",
+    "django-redis",
+    "psycopg2[binary]",
+    "django-filter>=24.3",
+    "python-dotenv",
+    "google-auth>=2.40.3",
+    "kombu",
+    "pyjwt",
+    "django-anymail",
+    "backend-shared",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+backend-shared = { workspace = true }

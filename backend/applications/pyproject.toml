@@ -1,0 +1,28 @@
+[project]
+name = "spixord-applications"
+version = "0.1.0"
+description = "Spixord applications service"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "celery>=5.4.0",
+    "django",
+    "graphene-django",
+    "redis",
+    "django-redis",
+    "python-dotenv",
+    "django-storages>=1.14.4",
+    "boto3",
+    "django-graphql-jwt",
+    "kombu",
+    "requests",
+    "django-cors-headers",
+    "psycopg2",
+    "graphene-django-extras>=1.0.0",
+    "backend_shared",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+backend-shared = { workspace = true }

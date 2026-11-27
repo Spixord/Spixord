@@ -47,15 +47,6 @@ GRAPHQL_JWT.update(
     }
 )
 
-CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
-
-CACHES = {
-    "default": {
-        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
-        "LOCATION": "unique-snowflake",
-    }
-}
-
 LOGGING["root"]["level"] = "INFO"
 LOGGING["loggers"] = {
     "django": {"handlers": ["console"], "level": "INFO"},
