@@ -1,7 +1,6 @@
-import uuid
-
 import botocore
 import graphene
+import uuid
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
@@ -9,7 +8,7 @@ from graphene import relay
 from graphene_django import DjangoObjectType
 
 from artist_applications.models import ArtistRoleApplication
-from backend_shared import login_required_gql
+from backend_shared.authn import login_required_gql
 from .services import emit_submitted
 from .storage import s3_client
 
@@ -35,6 +34,7 @@ class MyArtistApplicationNode(DjangoObjectType):
             "status",
             "applied_at",
             "reviewed_at",
+            "review_note",
         )
 
 
@@ -87,6 +87,19 @@ class SubmitArtistRoleApplication(relay.ClientIDMutation):
     @login_required_gql
     def mutate_and_get_payload(self, info, **inputs):
         user = info.context.user
+
+        active_status = (
+                                             ArtistRoleApplication.objects
+                                             .filter(user_id=user.id, status__in=ArtistRoleApplication.ACTIVE_STATUSES)
+                                     .values_list("status", flat=True)
+                                                   .first()
+                                                             )
+        if active_status == "approved":
+                return SubmitArtistRoleApplication(success=False, error="You are already an approved artist.")
+        if active_status == "pending":
+                return SubmitArtistRoleApplication(success=False, error="Your application is already under review.")
+        
+
         key = inputs["government_id_key"].strip()
         if not key.startswith(f"gov_ids/{user.id}/"):  # ownership check
             return SubmitArtistRoleApplication(success=False, error="Invalid government ID file")
@@ -100,9 +113,6 @@ class SubmitArtistRoleApplication(relay.ClientIDMutation):
         if head["ContentLength"] > MAX_ID_BYTES or head.get("ContentType") not in ALLOWED_ID_TYPES:
             s3.delete_object(Bucket=bucket, Key=key)
             return SubmitArtistRoleApplication(success=False, error="Government ID file rejected")
-
-        if ArtistRoleApplication.objects.filter(user_id=user.id).exists():
-            return SubmitArtistRoleApplication(success=False, error="You have already submitted an application.")
 
         app = ArtistRoleApplication(
             user_id=user.id,
@@ -124,7 +134,7 @@ class SubmitArtistRoleApplication(relay.ClientIDMutation):
         except ValidationError as e:
             return SubmitArtistRoleApplication(success=False, error="; ".join(e.messages))
         except IntegrityError:
-            return SubmitArtistRoleApplication(success=False, error="You have already submitted an application.")
+            return SubmitArtistRoleApplication(success=False, error="You already have an active application.")
         return SubmitArtistRoleApplication(application=app, success=True)
 
 

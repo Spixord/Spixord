@@ -1,3 +1,4 @@
+import base64
 import datetime
 import os
 import tempfile
@@ -8,18 +9,23 @@ import boto3
 import boto3.dynamodb.conditions
 import botocore
 import graphene
+from asgiref.sync import async_to_sync
+from channels.layers import get_channel_layer
 from django.conf import settings
 from graphene import relay
 from graphql import GraphQLError
-from channels.layers import get_channel_layer
-from asgiref.sync import async_to_sync
-import base64
 
-from backend_shared import login_required_gql
+from backend_shared.authn import (
+    login_required_gql,
+    authenticate_request,
+    AuthError,
+    staff_member_required_gql,
+    role_required_gql,
+)
 from .utils.obj_analyzer import OBJAnalyzer
 
 
-# ─── LICENSING ENUMS ─────────────────────────────────────────────
+# Licensing enums
 
 class DownloadTypeEnum(graphene.Enum):
     NO = "no"  # Not downloadable
@@ -52,7 +58,7 @@ class LicenseTypeEnum(graphene.Enum):
     CUSTOM = "custom"  # Custom license
 
 
-# ─── LICENSING TYPES ─────────────────────────────────────────────
+# Licensing types
 
 class LicenseDetailsType(graphene.ObjectType):
     license_type = graphene.Field(LicenseTypeEnum, required=True)
@@ -74,7 +80,7 @@ class LicenseDetailsInput(graphene.InputObjectType):
     restrictions = graphene.List(graphene.String)
 
 
-# ─── HELPER FUNCTIONS ─────────────────────────────────────────────
+# Helper functions
 
 def get_dynamodb_table():
     dynamodb_resource = boto3.resource(
@@ -238,14 +244,25 @@ class FileType(graphene.ObjectType):
             return None
 
 
-# ─── ASSET TYPE ────────────────────────────────────────────────
+def _can_download(asset, info):
+    if getattr(asset, "download_type", None) == "free":
+        return True
+    try:
+        user = authenticate_request(info.context)
+    except AuthError:
+        return False
+    return bool(
+        user
+        and (str(user.id) == getattr(asset, "uploaded_by", None) or user.is_staff)
+    )
+
 
 class AssetType(graphene.ObjectType):
     asset_id = graphene.String(required=True)
     title = graphene.String(required=True)
     description = graphene.String()
     format = graphene.String()
-    poly_count = graphene.String()
+    poly_count = graphene.Int()
     resolution = graphene.String()
     texture_type = graphene.String()
     environment_type = graphene.String()
@@ -294,7 +311,7 @@ class AssetType(graphene.ObjectType):
         return FileType(**pv) if pv else None
 
     def resolve_files(self, info):
-        if not self.files:
+        if not self.files or not _can_download(self, info):
             return []
         return [FileType(**f) if isinstance(f, dict) else f for f in self.files]
 
@@ -306,8 +323,13 @@ class AssetType(graphene.ObjectType):
         ld = getattr(self, "license_details", None) or self.get("license_details", None)
         return LicenseDetailsType(**ld) if ld else None
 
+    def resolve_poly_count(self, info):
+        v = getattr(self, "poly_count", None)
+        try:
+            return int(v) if v not in (None, "") else None
+        except (TypeError, ValueError):
+            return None
 
-# ─── INPUT TYPES ───────────────────────────────────────────────
 
 class FileUploadInput(graphene.InputObjectType):
     filename = graphene.String(required=True)
@@ -317,7 +339,7 @@ class FileUploadInput(graphene.InputObjectType):
     purpose = graphene.String(required=True)
 
 
-# ─── MUTATIONS ─────────────────────────────────────────────────
+# Mutations
 
 class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
     class Input:
@@ -325,7 +347,7 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
         description = graphene.String()
         format = graphene.String()
         asset_type = graphene.String(required=True)
-        poly_count = graphene.String()
+        poly_count = graphene.Int()
         resolution = graphene.String()
         category = graphene.String()
         tags = graphene.List(graphene.String)
@@ -345,7 +367,7 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
     preview_upload_url = graphene.String()
     preview_file_key = graphene.String()
 
-    @login_required_gql
+    @role_required_gql("ARTIST")
     def mutate_and_get_payload(self, info, **inputs):
         user = info.context.user
         if not user or not user.is_authenticated:
@@ -373,7 +395,7 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
             "bone_count": inputs.get("bone_count", ""),
             "uv_status": inputs.get("uv_status", ""),
             "asset_type": inputs["asset_type"],
-            "poly_count": inputs.get("poly_count", ""),
+            "poly_count": inputs.get("poly_count"),
             "resolution": inputs.get("resolution", "na"),
             "category": inputs.get("category", ""),
             "tags": inputs.get("tags", []),
@@ -592,7 +614,7 @@ class SetAssetLicensingMutation(relay.ClientIDMutation):
     success = graphene.Boolean()
     error = graphene.String()
 
-    @login_required_gql
+    @role_required_gql("ARTIST")
     def mutate_and_get_payload(self, info, asset_id, download_type, license_details):
         user = info.context.user
         if not user or not user.is_authenticated:
@@ -664,7 +686,7 @@ class PublishAssetMutation(relay.ClientIDMutation):
     success = graphene.Boolean()
     error = graphene.String()
 
-    @login_required_gql
+    @role_required_gql("ARTIST")
     def mutate_and_get_payload(self, info, asset_id, price=None):
         user = info.context.user
         if not user or not user.is_authenticated:
@@ -1330,8 +1352,8 @@ class ReportCommentMutation(relay.ClientIDMutation):
 
         return ReportCommentMutation(success=True)
 
-# ─── QUERY ────────────────────────────────────────────────────
 
+# Queries
 
 class Query(graphene.ObjectType):
     asset = graphene.Field(AssetType, asset_id=graphene.String(required=True))
@@ -1447,12 +1469,26 @@ class Query(graphene.ObjectType):
     def resolve_asset(self, info, asset_id):
         table = get_dynamodb_table()
         try:
-            resp = table.get_item(Key={"asset_id": asset_id})
-            item = resp.get("Item")
-            return AssetType(**item) if item else None
+            item = table.get_item(Key={"asset_id": asset_id}).get("Item")
         except botocore.exceptions.ClientError:
             return None
+        if not item:
+            return None
+        if item.get("is_published"):
+            return AssetType(**item)
+        try:
+            user = authenticate_request(info.context)
+        except AuthError:
+            return None
+        if user and (
+                str(user.id) == item.get("uploaded_by")
+                or user.is_staff
+                or user.has_role("ADMIN")
+        ):
+            return AssetType(**item)
+        return None
 
+    @staff_member_required_gql
     def resolve_all_assets(self, info):
         table = get_dynamodb_table()
         resp = table.scan()

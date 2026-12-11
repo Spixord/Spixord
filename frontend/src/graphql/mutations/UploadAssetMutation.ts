@@ -1,5 +1,3 @@
-// UploadAssetMutation.ts
-
 import { commitMutation, graphql } from 'react-relay';
 import environment from '../../environment';
 import type { UploadAssetMutationGenerateAssetUploadUrlsMutation } from './__generated__/UploadAssetMutationGenerateAssetUploadUrlsMutation.graphql';
@@ -78,7 +76,9 @@ export function generateAssetUploadUrls(
             description: input.description || '',
             format: input.format,
             assetType: input.assetType,
-            polyCount: input.polyCount || 'na',
+            polyCount: input.polyCount
+                ? parseInt(input.polyCount, 10)
+                : undefined,
             resolution: input.resolution || 'na',
             textureType: input.textureType || '',
             environmentType: input.environmentType || '',

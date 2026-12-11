@@ -1,12 +1,26 @@
-import React, { useEffect, useRef } from 'react';
+import React, { ReactNode, useEffect, useRef } from 'react';
 import '@assets/css/sidebar.css';
-import { SubHeading } from './SubHeading';
 import Cross from '@assets/svg/cross';
+import Menu from '@assets/svg/menu';
+import { SidebarProvider } from './SidebarContext';
 
-interface SidebarProps {
+interface OverlayProps {
+    variant?: 'overlay';
     isOpen: boolean;
     closeSidebar: () => void;
+    children?: ReactNode;
 }
+
+interface CollapsibleProps {
+    variant: 'collapsible';
+    isExpanded: boolean;
+    onToggle: () => void;
+    header?: ReactNode;
+    footer?: ReactNode;
+    children?: ReactNode;
+}
+
+type SidebarProps = OverlayProps | CollapsibleProps;
 
 const FOCUSABLE_SELECTOR = [
     'a[href]',
@@ -17,7 +31,11 @@ const FOCUSABLE_SELECTOR = [
     '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
-const Sidebar: React.FC<SidebarProps> = ({ isOpen, closeSidebar }) => {
+const OverlaySidebar: React.FC<OverlayProps> = ({
+    isOpen,
+    closeSidebar,
+    children,
+}) => {
     const sidebarRef = useRef<HTMLElement>(null);
     const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -89,8 +107,6 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, closeSidebar }) => {
                 className={`sidebar ${isOpen ? 'open' : ''}`}
             >
                 <div className="flex items-center justify-between border-b border-border px-6 py-4">
-                    <SubHeading text="Filter Options" size="lg" />
-
                     <button
                         ref={closeButtonRef}
                         type="button"
@@ -103,9 +119,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, closeSidebar }) => {
                     </button>
                 </div>
 
-                <div className="sidebar-content p-6">
-                    {/* Add your filter options here */}
-                </div>
+                <div className="sidebar-content p-6">{children}</div>
             </aside>
 
             <button
@@ -118,5 +132,62 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, closeSidebar }) => {
         </>
     );
 };
+
+const CollapsibleSidebar: React.FC<CollapsibleProps> = ({
+    isExpanded,
+    onToggle,
+    header,
+    footer,
+    children,
+}) => (
+    <SidebarProvider value={{ isExpanded }}>
+        <div
+            className={`sticky top-0 z-20 h-screen shrink-0 transition-[width] duration-300 ease-in-out ${
+                isExpanded ? 'w-[250px]' : 'w-16'
+            }`}
+        >
+            <aside className="flex h-full w-full flex-col justify-between overflow-hidden border-r border-border bg-surface text-foreground shadow-sm backdrop-blur-2xl">
+                <div
+                    className={`flex items-center py-2 ${
+                        isExpanded ? 'justify-between pr-2' : 'justify-center'
+                    }`}
+                >
+                    {header}
+                    <button
+                        type="button"
+                        onClick={onToggle}
+                        aria-label={
+                            isExpanded ? 'Collapse sidebar' : 'Expand sidebar'
+                        }
+                        aria-expanded={isExpanded}
+                        className="rounded-full p-1 text-foreground transition-colors hover:bg-surface-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                        <Menu
+                            width="24px"
+                            height="24px"
+                            className="dark:fill-neutral-100"
+                        />
+                    </button>
+                </div>
+                <nav
+                    aria-label="Sidebar navigation"
+                    className="flex w-full flex-col gap-2 px-2"
+                >
+                    {children}
+                </nav>
+                <div className={`flex ${isExpanded ? '' : 'justify-center'}`}>
+                    {footer}
+                </div>
+            </aside>
+        </div>
+    </SidebarProvider>
+);
+
+const Sidebar: React.FC<SidebarProps> = (props) =>
+    props.variant === 'collapsible' ? (
+        <CollapsibleSidebar {...props} />
+    ) : (
+        <OverlaySidebar {...props} />
+    );
 
 export default Sidebar;

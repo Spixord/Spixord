@@ -10,9 +10,8 @@ dependencies = [
     "python-dotenv",
     "kombu",
     "requests",
-    "psycopg2[binary]",
+    "psycopg2",
     "django-cors-headers",
-    "pyjwt",
     "backend_shared"
 ]
 

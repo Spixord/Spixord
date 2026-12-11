@@ -15,6 +15,7 @@ export const MyArtistApplicationQuery = graphql`
             description
             appliedAt
             reviewedAt
+            reviewNote
         }
     }
 `;

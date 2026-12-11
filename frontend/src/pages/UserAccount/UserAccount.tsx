@@ -78,7 +78,7 @@ const UserAccount: React.FC = () => {
 
     return (
         <div className="overflow-x-hidden">
-            <MegaMenu classname="bg-opacity-70 firefox:bg-opacity-90 sticky z-10 backdrop-blur-lg backdrop-filter" />
+            <MegaMenu />
             <div className="flex justify-center gap-8 bg-neutral-50 pt-12 dark:bg-neutral-950">
                 <div className="ml-4 w-1/4">
                     <VerticalTabsBar
@@ -88,14 +88,16 @@ const UserAccount: React.FC = () => {
                         className="w-full"
                     />
                 </div>
-                <div className="mr-16 mb-12 w-full rounded-lg bg-white shadow-md dark:bg-neutral-900">
-                    {activeSubTab[0] === 0 && activeSubTab[1] === 0 && (
-                        <AccountDetails user={user} />
-                    )}
-                    {activeSubTab[0] === 1 && activeSubTab[1] === 0 && (
-                        <ArtistProfile user={user} />
-                    )}
-                </div>
+                {user && (
+                    <div className="mr-16 mb-12 w-full rounded-lg bg-white shadow-md dark:bg-neutral-900">
+                        {activeSubTab[0] === 0 && activeSubTab[1] === 0 && (
+                            <AccountDetails user={user} />
+                        )}
+                        {activeSubTab[0] === 1 && activeSubTab[1] === 0 && (
+                            <ArtistProfile user={user} />
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     );

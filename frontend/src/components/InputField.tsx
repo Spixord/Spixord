@@ -132,6 +132,9 @@ const InputField: React.FC<InputFieldProps> = ({
                     className="mt-3 mb-2 font-sans text-sm font-medium text-foreground"
                 >
                     {label}
+                    {inputProps.required && (
+                        <span className="ml-1 text-danger">*</span>
+                    )}
                 </label>
             )}
 

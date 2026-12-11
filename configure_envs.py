@@ -2,54 +2,64 @@
 """
 Configure local Spixord environment files.
 
-- Generates an RS256 RSA keypair and JWKS.
-- Preserves existing keys and generated credentials between runs.
-- Generates matching local HMAC secrets for Admin -> Auth/Applications.
-- Loads email credentials from the shell environment.
-- Merges .env.example templates with existing local settings.
+- Generates one HMAC secret per (caller -> target) service pair and writes it
+  ONLY to the two services that use it. Nothing secret goes in the global file,
+  because every container loads that file.
+- Reuses existing secrets between runs, so a re-run never silently rotates one
+  side of a pair.
+- Merges .env.example templates with existing local settings. Keys that are in
+  neither the template nor the defaults are dropped (names are printed).
+- Verifies the result and exits non-zero if the files are inconsistent.
 - Never prints secret values.
 """
 
-import base64
-import json
 import os
 import secrets
 import stat
-import uuid
+import sys
 from pathlib import Path
 
-from cryptography.hazmat.backends import default_backend
-from cryptography.hazmat.primitives import serialization
-from cryptography.hazmat.primitives.asymmetric import rsa
-
 BASE_DIR = Path(__file__).resolve().parent
+BACKEND = BASE_DIR / "backend"
+
+GLOBAL_ENV = BACKEND / ".env.global.local"
+ENV_FILES = {
+    "auth": BACKEND / "auth/.env.local",
+    "applications": BACKEND / "applications/.env.local",
+    "admin": BACKEND / "admin/.env.local",
+    "upload": BACKEND / "upload/.env.local",
+    "editor": BACKEND / "editor/.env.local",
+}
+
+# Secret name -> the two services that hold it.
+#   <TARGET>_FROM_<CALLER>_SECRET
+# The target stores it in INTERNAL_CALLER_SECRETS[caller];
+# the caller stores it in INTERNAL_OUTBOUND_SECRETS[target].
+PAIR_SECRETS = {
+    "AUTH_FROM_ADMIN_SECRET": ("auth", "admin"),
+    "AUTH_FROM_APPLICATIONS_SECRET": ("auth", "applications"),
+    "AUTH_FROM_UPLOAD_SECRET": ("auth", "upload"),
+    "AUTH_FROM_EDITOR_SECRET": ("auth", "editor"),
+    "APPLICATIONS_FROM_ADMIN_SECRET": ("applications", "admin"),
+}
 
 
+# ----------------------------------------------------------------------------
+# env file helpers
+# ----------------------------------------------------------------------------
 def ensure_dirs(path: Path):
     path.mkdir(parents=True, exist_ok=True)
 
 
-def int_to_base64(number: int) -> str:
-    raw = number.to_bytes((number.bit_length() + 7) // 8, "big")
-    return base64.urlsafe_b64encode(raw).rstrip(b"=").decode("ascii")
-
-
 def _unquote_env_value(value: str) -> str:
     value = value.strip()
-
-    if (
-        len(value) >= 2
-        and value[0] == value[-1]
-        and value[0] in ("'", '"')
-    ):
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
         quote = value[0]
         value = value[1:-1]
-
         if quote == '"':
             value = value.replace('\\"', '"').replace("\\\\", "\\")
         else:
             value = value.replace("\\'", "'").replace("\\\\", "\\")
-
     return value
 
 
@@ -59,55 +69,38 @@ def _has_value(value: str) -> bool:
 
 def _read_env_values(path: Path) -> dict[str, str]:
     """Read simple KEY=VALUE entries without evaluating the file."""
-    values = {}
-
+    values: dict[str, str] = {}
     if not path.exists():
         return values
-
     with path.open("r", encoding="utf-8") as file:
         for line in file:
             stripped = line.strip()
-
             if not stripped or stripped.startswith("#") or "=" not in line:
                 continue
-
             key, _, value = line.partition("=")
             key = key.strip()
-
             if key:
                 values[key] = value.strip()
-
     return values
 
 
 def _quote_env_value(value) -> str:
-    """Safely quote values written to generated env files."""
+    """Quote values for generated env files ($ must not be interpolated)."""
     if value is None:
         return '""'
-
     value = str(value)
-
     if "\n" in value or "\r" in value:
         raise ValueError("Environment values cannot contain newlines.")
-
-    # Single quotes avoid interpolation of $, which matters for credentials.
     if "'" not in value:
         return f"'{value}'"
-
-    escaped = (
-        value.replace("\\", "\\\\")
-        .replace('"', '\\"')
-        .replace("$", "\\$")
-    )
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$")
     return f'"{escaped}"'
 
 
 def read_env_value(path: Path, key: str) -> str | None:
     raw = _read_env_values(path).get(key)
-
     if raw is None or not _has_value(raw):
         return None
-
     return _unquote_env_value(raw)
 
 
@@ -120,504 +113,283 @@ def process_env_file(
     """
     Generate an env file from a template.
 
-    Precedence:
-      1. Existing local value, unless its key is forced.
-      2. Non-empty value from the example.
-      3. Generated default.
-      4. Empty template value.
+    Precedence per key:
+      1. Forced key with a generated default  -> the default.
+      2. Existing local value                 -> kept.
+      3. Non-empty value in the template      -> used.
+      4. Generated default                    -> used.
+      5. Otherwise                            -> the template line as-is.
 
-    This preserves local overrides and generated secrets across runs.
+    Keys present in the old output but in neither the template nor the
+    defaults are dropped; their names are printed.
     """
-
     if not example_path.exists():
-        print(f"Skipping {example_path}: example file not found.")
+        print(f"Skipping {example_path.relative_to(BASE_DIR)}: example file not found.")
         return
 
     force_keys = force_keys or set()
-
     ensure_dirs(output_path.parent)
-
     existing = _read_env_values(output_path)
 
     with example_path.open("r", encoding="utf-8") as file:
         lines = file.readlines()
 
-    new_lines = []
-    found_keys = set()
+    new_lines: list[str] = []
+    found_keys: set[str] = set()
 
     for line in lines:
         stripped = line.strip()
-
-        if (
-            not stripped
-            or stripped.startswith("#")
-            or "=" not in line
-        ):
-            new_lines.append(line)
+        if not stripped or stripped.startswith("#") or "=" not in line:
+            new_lines.append(line if line.endswith("\n") else line + "\n")
             continue
 
         key, _, template_value = line.partition("=")
         key = key.strip()
         template_value = template_value.rstrip("\r\n")
-
         found_keys.add(key)
-
         existing_value = existing.get(key)
 
-        # Preserve an existing local value unless explicitly forced.
+        if key in force_keys and key in defaults:
+            new_lines.append(f"{key}={_quote_env_value(defaults[key])}\n")
+        elif existing_value is not None and _has_value(existing_value):
+            new_lines.append(f"{key}={existing_value}\n")
+        elif _has_value(template_value):
+            new_lines.append(f"{key}={template_value}\n")
+        elif key in defaults:
+            new_lines.append(f"{key}={_quote_env_value(defaults[key])}\n")
+        else:
+            new_lines.append(f"{key}={template_value}\n")
+
+    # Generated keys that the template does not declare.
+    for key, default_value in defaults.items():
+        if key in found_keys:
+            continue
+        existing_value = existing.get(key)
         if (
             key not in force_keys
             and existing_value is not None
             and _has_value(existing_value)
         ):
             new_lines.append(f"{key}={existing_value}\n")
-
-        # Otherwise preserve a non-empty template value.
-        elif _has_value(template_value):
-            new_lines.append(line if line.endswith("\n") else line + "\n")
-
-        # Fill empty template values using generated defaults.
-        elif key in defaults:
-            new_lines.append(
-                f"{key}={_quote_env_value(defaults[key])}\n"
-            )
-
         else:
-            new_lines.append(line if line.endswith("\n") else line + "\n")
+            new_lines.append(f"{key}={_quote_env_value(default_value)}\n")
 
-    # Append generated keys not present in the example.
-    for key, default_value in defaults.items():
-        if key in found_keys:
-            continue
-
-        existing_value = existing.get(key)
-
-        if (
-            key not in force_keys
-            and existing_value is not None
-            and _has_value(existing_value)
-        ):
-            value = existing_value
-        else:
-            value = _quote_env_value(default_value)
-
-        new_lines.append(f"{key}={value}\n")
+    dropped = sorted(set(existing) - found_keys - set(defaults))
 
     with output_path.open("w", encoding="utf-8", newline="\n") as file:
         file.writelines(new_lines)
 
-    # Restrict permissions on generated local credentials where supported.
     try:
         os.chmod(output_path, stat.S_IRUSR | stat.S_IWUSR)
     except OSError:
         pass
 
     print(f"Processed {output_path.relative_to(BASE_DIR)}")
+    if dropped:
+        print(f"  dropped stale keys: {', '.join(dropped)}")
 
 
-def generate_rsa_and_jwks(
-    auth_dir: Path,
-    preferred_kid: str | None = None,
-) -> dict[str, str]:
+# ----------------------------------------------------------------------------
+# secrets
+# ----------------------------------------------------------------------------
+def resolve_pair_secrets() -> dict[str, str]:
     """
-    Reuse an existing RSA key if present.
-    Rebuild the public JWKS from that key to keep both files consistent.
+    One value per pair secret. Prefer a value already present in either holder's
+    file (or the legacy global file), so re-runs never rotate half a pair.
     """
+    resolved: dict[str, str] = {}
+    for name, holders in PAIR_SECRETS.items():
+        candidates = [read_env_value(ENV_FILES[h], name) for h in holders]
+        candidates.append(read_env_value(GLOBAL_ENV, name))  # legacy location
+        present = [c for c in candidates if c]
+        if len(set(present)) > 1:
+            print(f"  note: {name} differed between files; re-syncing.")
+        resolved[name] = present[0] if present else secrets.token_urlsafe(48)
+    return resolved
 
-    keys_dir = auth_dir / "keys"
-    well_known_dir = auth_dir / ".well-known"
 
-    ensure_dirs(keys_dir)
-    ensure_dirs(well_known_dir)
+def secrets_for(service: str, pair_secrets: dict[str, str]) -> dict[str, str]:
+    return {n: v for n, v in pair_secrets.items() if service in PAIR_SECRETS[n]}
 
-    private_path = keys_dir / "private.pem"
-    jwks_path = well_known_dir / "jwks.json"
 
-    if private_path.exists():
-        with private_path.open("rb") as file:
-            private_key = serialization.load_pem_private_key(
-                file.read(),
-                password=None,
-                backend=default_backend(),
-            )
+# ----------------------------------------------------------------------------
+# verification
+# ----------------------------------------------------------------------------
+def verify() -> list[str]:
+    problems: list[str] = []
 
-        if not isinstance(private_key, rsa.RSAPrivateKey):
-            raise TypeError("Existing JWT private key is not an RSA key.")
+    for name, holders in PAIR_SECRETS.items():
+        values = {read_env_value(ENV_FILES[h], name) for h in holders}
+        if None in values or len(values) != 1:
+            problems.append(f"{name} is missing or differs between {holders}")
+        for service, path in ENV_FILES.items():
+            if service not in holders and read_env_value(path, name):
+                problems.append(f"{name} must not be in the {service} env file")
 
-        # Reuse the existing JWKS kid when the private key is retained.
-        existing_kid = None
+    for key in _read_env_values(GLOBAL_ENV):
+        if key.endswith("_SECRET") or "SECRET_KEY" in key or key.endswith("_API_KEY"):
+            problems.append(f"secret-like key {key} found in the global env file")
 
-        if jwks_path.exists():
-            try:
-                old_jwks = json.loads(jwks_path.read_text(encoding="utf-8"))
-                old_keys = old_jwks.get("keys", [])
-
-                if old_keys:
-                    existing_kid = old_keys[0].get("kid")
-            except (json.JSONDecodeError, OSError):
-                pass
-
-        kid = existing_kid or preferred_kid or str(uuid.uuid4())
-
-    else:
-        private_key = rsa.generate_private_key(
-            public_exponent=65537,
-            key_size=2048,
-            backend=default_backend(),
-        )
-
-        kid = str(uuid.uuid4())
-
-        private_pem = private_key.private_bytes(
-            encoding=serialization.Encoding.PEM,
-            format=serialization.PrivateFormat.TraditionalOpenSSL,
-            encryption_algorithm=serialization.NoEncryption(),
-        )
-
-        private_path.write_bytes(private_pem)
-
-        try:
-            os.chmod(
-                private_path,
-                stat.S_IRUSR | stat.S_IWUSR,
-            )
-        except OSError:
-            pass
-
-    public_numbers = private_key.public_key().public_numbers()
-
-    jwk = {
-        "kty": "RSA",
-        "kid": kid,
-        "use": "sig",
-        "alg": "RS256",
-        "n": int_to_base64(public_numbers.n),
-        "e": int_to_base64(public_numbers.e),
-    }
-
-    jwks_path.write_text(
-        json.dumps({"keys": [jwk]}, indent=2),
-        encoding="utf-8",
-    )
-
-    return {
-        "private_key_path": "keys/private.pem",
-        "jwks_path": str(jwks_path),
-        "kid": kid,
-    }
+    return problems
 
 
 def main():
     print("Setting up Spixord development environment...")
 
-    # ---------------------------------------------------------
-    # Database
-    # ---------------------------------------------------------
-
-    db_user = "postgres"
-    db_password = "root"  # Local development only.
-    db_name = "local-rds-spixord"
-    db_host = "postgres"
-    db_port = "5432"
-
-    # ---------------------------------------------------------
-    # Application URLs
-    # ---------------------------------------------------------
-
-    frontend_url = "http://localhost:5173"
-    artemis_url = "http://artemis:4200"
-
-    cors_allowed_origins = (
-        "http://frontend:5173,"
-        "http://localhost:5173,"
-        "http://127.0.0.1:5173,"
-        "http://artemis:4200,"
-        "http://localhost:4200,"
-        "http://127.0.0.1:4200,"
-        "http://localhost,"
-        "http://gateway:5098,"
-        "http://127.0.0.1"
+    # values that are the same for every service
+    db = {
+        "POSTGRES_DB": "local-rds-spixord",
+        "POSTGRES_USER": "postgres",
+        "POSTGRES_PASSWORD": "root",
+        "POSTGRES_HOST": "postgres",
+        "POSTGRES_PORT": "5432",
+    }
+    cors_allowed_origins = ",".join(
+        [
+            "http://frontend:5173",
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://artemis:4200",
+            "http://localhost:4200",
+            "http://127.0.0.1:4200",
+            "http://localhost",
+            "http://gateway:5098",
+            "http://127.0.0.1",
+        ]
     )
+    # Must match RABBITMQ_DEFAULT_USER / _PASS in docker-compose.local.yaml.
+    broker_url = "amqp://spixord_dev:local-dev-only-change-me@rabbitmq:5672//"
 
-    # ---------------------------------------------------------
-    # Email: credentials must come from the shell environment.
-    # ---------------------------------------------------------
+    # email (Resend). Credentials come from the shell environment
+    resend_api_key = os.environ.get("SPIXORD_RESEND_API_KEY", "")
+    from_email = os.environ.get("SPIXORD_FROM_EMAIL", "")
 
-    email_user = os.environ.get("SPIXORD_EMAIL_USER", "")
-    email_password = os.environ.get("SPIXORD_EMAIL_PASSWORD", "")
-    default_from_email = os.environ.get(
-        "SPIXORD_FROM_EMAIL",
-        email_user,
-    )
+    pair_secrets = resolve_pair_secrets()
 
-    # ---------------------------------------------------------
-    # JWT configuration
-    # ---------------------------------------------------------
-
-    jwt_algorithm = "RS256"
-    jwt_issuer = "http://auth.local"
-    jwt_audience = "spixord-api"
-    auth_jwks_url = "http://auth:8000/.well-known/jwks.json"
-    auth_url = "http://auth:8000/graphql/"
-
-    # ---------------------------------------------------------
-    # Local message brokers
-    # ---------------------------------------------------------
-
-    # Must match RABBITMQ_DEFAULT_USER and RABBITMQ_DEFAULT_PASS
-    # in docker-compose.local.yaml.
-    broker_url = (
-        "amqp://spixord_dev:local-dev-only-change-me@rabbitmq:5672//"
-    )
-
-    # ---------------------------------------------------------
-    # Local internal authentication secrets
-    #
-    # Reuse existing global values instead of rotating them.
-    # These are local-dev credentials, not production secrets.
-    # ---------------------------------------------------------
-
-    global_env = BASE_DIR / "backend/.env.global.local"
-
-    auth_from_admin_secret = (
-        read_env_value(global_env, "AUTH_FROM_ADMIN_SECRET")
-        or secrets.token_urlsafe(48)
-    )
-
-    applications_from_admin_secret = (
-        read_env_value(global_env, "APPLICATIONS_FROM_ADMIN_SECRET")
-        or secrets.token_urlsafe(48)
-    )
-
-    # ---------------------------------------------------------
-    # Shared environment
-    # ---------------------------------------------------------
-
+    # global
     backend_defaults = {
-        "POSTGRES_DB": db_name,
-        "POSTGRES_USER": db_user,
-        "POSTGRES_PASSWORD": db_password,
-        "POSTGRES_HOST": db_host,
-        "POSTGRES_PORT": db_port,
-
-        "FRONTEND_URL": frontend_url,
-        "ARTEMIS_URL": artemis_url,
+        **db,
+        "FRONTEND_URL": "http://localhost:5173",
+        "ARTEMIS_URL": "http://artemis:4200",
         "CORS_ALLOWED_ORIGINS": cors_allowed_origins,
-
-        "JWT_ALGORITHM": jwt_algorithm,
-        "JWT_ISSUER": jwt_issuer,
-        "JWT_AUDIENCE": jwt_audience,
-        "AUTH_JWKS_URL": auth_jwks_url,
-        "JWT_LEEWAY_SECONDS": "30",
-
+        "AUTH_INTERNAL_URL": "http://auth:8000",
         "CELERY_BROKER_URL": broker_url,
         "EVENT_BROKER_URL": broker_url,
-
-        "AUTH_FROM_ADMIN_SECRET": auth_from_admin_secret,
-        "APPLICATIONS_FROM_ADMIN_SECRET": applications_from_admin_secret,
     }
-
     process_env_file(
-        BASE_DIR / "backend/.env.example",
-        global_env,
+        BACKEND / ".env.example",
+        GLOBAL_ENV,
         backend_defaults,
         force_keys=set(backend_defaults),
     )
 
-    # ---------------------------------------------------------
-    # Auth environment and RSA keypair
-    # ---------------------------------------------------------
-
-    auth_example = BASE_DIR / "backend/auth/.env.example"
-    auth_output = BASE_DIR / "backend/auth/.env.local"
-
-    existing_kid = read_env_value(auth_output, "JWT_KID")
-
-    rsa_info = generate_rsa_and_jwks(
-        BASE_DIR / "backend/auth",
-        preferred_kid=existing_kid,
-    )
-
     auth_defaults = {
-        "JWT_ALGORITHM": jwt_algorithm,
-        "JWT_PRIVATE_KEY_PATH": rsa_info["private_key_path"],
-        "JWT_KID": rsa_info["kid"],
-        "JWT_ISSUER": jwt_issuer,
-        "JWT_AUDIENCE": jwt_audience,
-
-        "JWT_ACCESS_TOKEN_EXPIRES_SECONDS": "86400",
-        "JWT_REFRESH_TOKEN_EXPIRES_SECONDS": "1209600",
-
         "AUTH_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
-
-        "EMAIL_HOST_USER": email_user,
-        "EMAIL_HOST_PASSWORD": email_password,
-        "DEFAULT_FROM_EMAIL": default_from_email,
-
-        "AUTH_FROM_ADMIN_SECRET": auth_from_admin_secret,
+        "AUTH_PUBLIC_ORIGIN": "http://localhost",
+        "RESEND_API_KEY": resend_api_key,
+        "DEFAULT_FROM_EMAIL": from_email,
+        **secrets_for("auth", pair_secrets),
     }
-
+    auth_force = set(secrets_for("auth", pair_secrets))
+    # Only overwrite email settings when the shell actually provides them,
+    # so a value typed into .env.local by hand is not wiped.
+    if resend_api_key:
+        auth_force.add("RESEND_API_KEY")
+    if from_email:
+        auth_force.add("DEFAULT_FROM_EMAIL")
     process_env_file(
-        auth_example,
-        auth_output,
-        auth_defaults,
-        force_keys={
-            "JWT_KID",
-            "EMAIL_HOST_USER",
-            "EMAIL_HOST_PASSWORD",
-            "DEFAULT_FROM_EMAIL",
-            "AUTH_FROM_ADMIN_SECRET",
-        },
+        BACKEND / "auth/.env.example", ENV_FILES["auth"], auth_defaults, auth_force
     )
-
-    # ---------------------------------------------------------
-    # Applications environment
-    # ---------------------------------------------------------
 
     applications_defaults = {
-        "JWT_ALGORITHM": jwt_algorithm,
-        "AUTH_JWKS_URL": auth_jwks_url,
-        "JWT_ISSUER": jwt_issuer,
-        "JWT_AUDIENCE": jwt_audience,
-        "JWT_LEEWAY_SECONDS": "30",
-
         "APPL_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
-
-        "AUTH_URL": auth_url,
-        "AUTH_SERVICE_GRAPHQL_URL": auth_url,
-
         "REDIS_URL": "redis://redis:6379/2",
-
-        "APPLICATIONS_FROM_ADMIN_SECRET": applications_from_admin_secret,
+        **secrets_for("applications", pair_secrets),
     }
-
     process_env_file(
-        BASE_DIR / "backend/applications/.env.example",
-        BASE_DIR / "backend/applications/.env.local",
+        BACKEND / "applications/.env.example",
+        ENV_FILES["applications"],
         applications_defaults,
-        force_keys={
-            "APPLICATIONS_FROM_ADMIN_SECRET",
-        },
+        set(secrets_for("applications", pair_secrets)),
     )
 
-    # ---------------------------------------------------------
-    # Upload environment
-    # ---------------------------------------------------------
-
-    upload_defaults = {
-        "JWT_ALGORITHM": jwt_algorithm,
-        "AUTH_JWKS_URL": auth_jwks_url,
-        "JWT_ISSUER": jwt_issuer,
-        "JWT_AUDIENCE": jwt_audience,
-        "JWT_LEEWAY_SECONDS": "30",
-
-        "UPL_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
-
-        "AUTH_URL": auth_url,
-        "AUTH_SERVICE_GRAPHQL_URL": auth_url,
-    }
-
-    process_env_file(
-        BASE_DIR / "backend/upload/.env.example",
-        BASE_DIR / "backend/upload/.env.local",
-        upload_defaults,
-    )
-
-    # ---------------------------------------------------------
-    # Editor environment
-    # ---------------------------------------------------------
-
-    editor_defaults = {
-        "JWT_ALGORITHM": jwt_algorithm,
-        "AUTH_JWKS_URL": auth_jwks_url,
-        "JWT_ISSUER": jwt_issuer,
-        "JWT_AUDIENCE": jwt_audience,
-        "JWT_LEEWAY_SECONDS": "30",
-
-        "EDITOR_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
-
-        "AUTH_URL": auth_url,
-        "AUTH_SERVICE_GRAPHQL_URL": auth_url,
-    }
-
-    process_env_file(
-        BASE_DIR / "backend/editor/.env.example",
-        BASE_DIR / "backend/editor/.env.local",
-        editor_defaults,
-    )
-
-    # ---------------------------------------------------------
-    # Admin environment
-    # ---------------------------------------------------------
-
+    # --- admin -------------------------------------------------------------------
     admin_defaults = {
         "ADMIN_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
-
         "REDIS_URL": "redis://redis:6379/3",
-
-        "AUTH_INTERNAL_URL": "http://auth:8000",
         "APPLICATIONS_INTERNAL_URL": "http://applications:8000",
-
-        "JWT_LEEWAY_SECONDS": "30",
-
-        "AUTH_FROM_ADMIN_SECRET": auth_from_admin_secret,
-        "APPLICATIONS_FROM_ADMIN_SECRET": applications_from_admin_secret,
+        **secrets_for("admin", pair_secrets),
     }
-
     process_env_file(
-        BASE_DIR / "backend/admin/.env.example",
-        BASE_DIR / "backend/admin/.env.local",
+        BACKEND / "admin/.env.example",
+        ENV_FILES["admin"],
         admin_defaults,
-        force_keys={
-            "AUTH_FROM_ADMIN_SECRET",
-            "APPLICATIONS_FROM_ADMIN_SECRET",
-        },
+        set(secrets_for("admin", pair_secrets)),
     )
 
-    # ---------------------------------------------------------
-    # Frontend environment
-    # ---------------------------------------------------------
-
+    # --- upload ------------------------------------------------------------------
+    upload_defaults = {
+        "UPL_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
+        "REDIS_URL": "redis://redis:6379/4",
+        **secrets_for("upload", pair_secrets),
+    }
     process_env_file(
-        BASE_DIR / "frontend/.env.example",
-        BASE_DIR / "frontend/.env.local",
-        {},
+        BACKEND / "upload/.env.example",
+        ENV_FILES["upload"],
+        upload_defaults,
+        set(secrets_for("upload", pair_secrets)),
     )
 
-    # ---------------------------------------------------------
-    # Artemis environment
-    # ---------------------------------------------------------
+    # --- editor ------------------------------------------------------------------
+    editor_defaults = {
+        "EDITOR_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
+        **secrets_for("editor", pair_secrets),
+    }
+    process_env_file(
+        BACKEND / "editor/.env.example",
+        ENV_FILES["editor"],
+        editor_defaults,
+        set(secrets_for("editor", pair_secrets)),
+    )
 
+    # --- frontend ----------------------------------------------------------------
+    process_env_file(
+        BASE_DIR / "frontend/.env.example", BASE_DIR / "frontend/.env.local", {}
+    )
+
+    # --- artemis -----------------------------------------------------------------
     artemis_dir = BASE_DIR.parent / "Artemis"
     artemis_example = artemis_dir / ".env.example"
     artemis_output = artemis_dir / ".env"
-
     artemis_defaults = {
         "NG_API_BASE_URL": "http://localhost/api",
         "NG_AUTH_API_URL": "http://localhost/api/auth",
         "NG_ADMIN_API_URL": "http://localhost/api/admin",
     }
-
     if artemis_example.exists():
-        process_env_file(
-            artemis_example,
-            artemis_output,
-            artemis_defaults,
-        )
+        process_env_file(artemis_example, artemis_output, artemis_defaults)
     elif not artemis_output.exists():
         ensure_dirs(artemis_output.parent)
-
         artemis_output.write_text(
-            "\n".join(
-                f"{key}={value}"
-                for key, value in artemis_defaults.items()
-            ) + "\n",
+            "\n".join(f"{k}={v}" for k, v in artemis_defaults.items()) + "\n",
             encoding="utf-8",
         )
-
         print("Created Artemis .env")
 
-    print("Environment configuration completed.")
+    # leftovers from the JWT era (reported, never deleted)
+    for stale in (BACKEND / "auth/keys", BACKEND / "auth/.well-known"):
+        if stale.exists():
+            print(f"Note: {stale.relative_to(BASE_DIR)} is a leftover from JWT auth; delete it.")
+
+    # verify
+    problems = verify()
+    if problems:
+        print("\nEnvironment verification FAILED:")
+        for p in problems:
+            print(f"  - {p}")
+        sys.exit(1)
+
+    print("Environment configuration completed and verified.")
 
 
 if __name__ == "__main__":

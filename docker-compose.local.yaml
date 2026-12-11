@@ -153,6 +153,10 @@ services:
         condition: service_healthy
       localstack:
         condition: service_started
+      redis:
+        condition: service_healthy
+      auth:
+        condition: service_started
 
     environment:
       DJANGO_SETTINGS_MODULE: applications.settings
@@ -253,6 +257,10 @@ services:
         condition: service_healthy
       localstack:
         condition: service_started
+      redis:
+        condition: service_healthy
+      auth:
+        condition: service_started
 
     environment:
       DJANGO_SETTINGS_MODULE: upload.settings
@@ -300,6 +308,10 @@ services:
       postgres:
         condition: service_healthy
       localstack:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      auth:
         condition: service_started
 
     environment:

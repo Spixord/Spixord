@@ -24,12 +24,10 @@ constraints = [
     { name = "cryptography", specifier = ">=45,<47" },
     { name = "django", specifier = ">=5.2.19,<5.3" },
     { name = "django-cors-headers", specifier = ">=4.7,<5" },
-    { name = "django-graphql-jwt", specifier = ">=0.4,<0.5" },
     { name = "django-redis", specifier = ">=6,<7" },
     { name = "graphene-django", specifier = ">=3.2,<4" },
     { name = "kombu", specifier = ">=5.5,<6" },
     { name = "psycopg2", specifier = ">=2.9.10,<3" },
-    { name = "pyjwt", specifier = ">=2.10.1,<3" },
     { name = "python-dotenv", specifier = ">=1,<2" },
     { name = "redis", specifier = ">=6.4,<7" },
     { name = "requests", specifier = ">=2.32,<3" },
@@ -105,7 +103,6 @@ source = { editable = "shared" }
 dependencies = [
     { name = "cryptography" },
     { name = "django-redis" },
-    { name = "pyjwt" },
     { name = "redis" },
     { name = "requests" },
 ]
@@ -114,7 +111,6 @@ dependencies = [
 requires-dist = [
     { name = "cryptography" },
     { name = "django-redis" },
-    { name = "pyjwt" },
     { name = "redis" },
     { name = "requests" },
 ]
@@ -389,18 +385,6 @@ wheels = [
 ]
 
 [[package]]
-name = "cross-web"
-version = "0.9.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "typing-extensions" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/b0/96/0eb0f5fb2a60419a89e60ae96ce413923932b6fcd51ef4a6aeef5ca63419/cross_web-0.9.0.tar.gz", hash = "sha256:c6be38ebcf62454e7dd53012b47950c853175b8388d29e0e88c941669b4d57a5", size = 338496, upload-time = "2026-11-11T19:01:06.161Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/f5/40/c159f7fd49e5cd41bc68fc101ad4b16e89e1bffa140854d44ea108cc02d7/cross_web-0.9.0-py3-none-any.whl", hash = "sha256:8138718f3eefd191e44c84d635ec69e5d119cb35bc8a84ec622a4f6506ff0fe2", size = 27262, upload-time = "2026-11-11T19:01:05.148Z" },
-]
-
-[[package]]
 name = "cryptography"
 version = "46.0.7"
 source = { registry = "https://pypi.org/simple" }
@@ -508,18 +492,19 @@ wheels = [
 ]
 
 [[package]]
-name = "django-graphql-jwt"
-version = "0.4.0"
+name = "django-oauth-toolkit"
+version = "3.4.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "django" },
-    { name = "graphene" },
-    { name = "graphene-django" },
-    { name = "pyjwt" },
+    { name = "jwcrypto" },
+    { name = "oauthlib" },
+    { name = "requests" },
+    { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/a8/44/6781e0ef4438f9f8b8b0fc39d4e874659b555bc57159243faee99c66483e/django_graphql_jwt-0.4.0.tar.gz", hash = "sha256:537972519f0deeec7a0e4a306ddfed1fe385266ef61c9f78c54cd04ac01a171e", size = 20668, upload-time = "2023-08-04T09:47:07.515Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/66/42/b3c6a5d7e204011a702cc02ababb756d10538645dfd188ea441e4c65a082/django_oauth_toolkit-3.4.1.tar.gz", hash = "sha256:c4de73c0765eed55a99ea0fa8433b20664dcc1f43930149cff569abed166c5c2", size = 256139, upload-time = "2026-08-21T03:45:36.538Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/96/82/9b6e9425515ccec08894f3dbdd2b439244859c5516777a576b929eb6f854/django_graphql_jwt-0.4.0-py3-none-any.whl", hash = "sha256:5823aa8ac9bf0b7a6e3b2febd029598b332c41fe9043d89900c116fcecd23f5e", size = 47080, upload-time = "2023-08-04T09:47:05.896Z" },
+    { url = "https://files.pythonhosted.org/packages/c4/16/11cf2eacd7ac1c32908288b6d56fadef5676071a4ac0af7e626fd1abd3ef/django_oauth_toolkit-3.4.1-py3-none-any.whl", hash = "sha256:c47f2a70e83bade0a47a5e9b20e86030d8ed9c0a8f10ec4ed30446cad7291f2d", size = 163957, upload-time = "2026-08-21T03:45:34.904Z" },
 ]
 
 [[package]]
@@ -557,19 +542,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/8d/b2/1cee76b188301f7d03169ca77fab2b3d3ec5d01b3469189f944af2d7f11a/djangorestframework-3.18.3.tar.gz", hash = "sha256:446a9b352e7eff630421ab3f2328bd2401b109a9470afa4a31189994911ed030", size = 923563, upload-time = "2026-10-06T21:33:51.521Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/c4/dd/de5f4543765bec94e036a5e9593a42f8fa7efec8de78eb56b9ca834385f3/djangorestframework-3.18.3-py3-none-any.whl", hash = "sha256:8544bb674846731b1e3c9b309236ee1dc412905a0aa725be2ec193ca950a7d12", size = 903986, upload-time = "2026-10-06T21:33:49.917Z" },
-]
-
-[[package]]
-name = "google-auth"
-version = "2.63.1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "cryptography" },
-    { name = "pyasn1-modules" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/35/0e/e8125c650f126f8703feabca892277f258af7c761fd93f7d51a404e56d75/google_auth-2.63.1.tar.gz", hash = "sha256:f69f387dba9abe536fec87483a749485f2ef0c81bfa79f609d9873e57054a1a5", size = 409098, upload-time = "2026-11-21T20:36:15.511Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/10/21/868ddea6de119b3e47ee0ae8de70bffabb6c0fe8a6f395ea62bdfb2ec062/google_auth-2.63.1-py3-none-any.whl", hash = "sha256:3c977ca57114a302c2589f3a24be7ca1b6862d30da7619f4230a78809f58a0e9", size = 271264, upload-time = "2026-11-21T20:36:13.886Z" },
 ]
 
 [[package]]
@@ -684,6 +656,19 @@ wheels = [
 ]
 
 [[package]]
+name = "jwcrypto"
+version = "1.6.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cryptography" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/56/94/039f7ec559e6028a4136c9b11505495baf2d3b627c06e8af7f0e23b8bb12/jwcrypto-1.6.2.tar.gz", hash = "sha256:47f3a880a0321ceefaab3e24c7b79e8c661beeaa47bdedc2ce686e9d9e440d8f", size = 120335, upload-time = "2026-11-23T19:29:55.063Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/81/b3/b03056a0a5904380547a1abf7447c159c77ef9c3935d55436a1738127ae9/jwcrypto-1.6.2-py3-none-any.whl", hash = "sha256:3fb14515fd2ee51cb35842154d358cc15138219c1e829e97ab510066e74dc464", size = 125108, upload-time = "2026-11-23T19:29:53.992Z" },
+]
+
+[[package]]
 name = "kombu"
 version = "5.7.0"
 source = { registry = "https://pypi.org/simple" }
@@ -742,6 +727,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/d5/0b/73d2bd5be85d3178a862e8354e2d6441b4040fadf1e7d999e01b0bdfa5c6/numpy-2.5.5-cp312-cp312-win32.whl", hash = "sha256:263b2aa236d752b18f90c5107137d24b2e3856d7db37725609f0ab5bcdb58881", size = 6146378, upload-time = "2026-11-15T21:30:28.328Z" },
     { url = "https://files.pythonhosted.org/packages/d1/71/b1ce51834c21020d189332979d38ba7350eb6cd7ca8c8ec424a663b0ca6f/numpy-2.5.5-cp312-cp312-win_amd64.whl", hash = "sha256:919eb420662b0b4ba34889df503f3d5329775b0c1d5f7e5f5af4fba8315b1e30", size = 12580189, upload-time = "2026-11-15T21:30:30.025Z" },
     { url = "https://files.pythonhosted.org/packages/c2/5e/09ae9d0d02fbfe6b160043349bbe73e6bbbbfb2565bb46146dd943687271/numpy-2.5.5-cp312-cp312-win_arm64.whl", hash = "sha256:f6622e32cb46c60bee3b2c7dd7f5c22bdc86fcb8630336b4822ec81c3986111a", size = 10535386, upload-time = "2026-11-15T21:30:32.112Z" },
+]
+
+[[package]]
+name = "oauthlib"
+version = "4.0.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/33/17/2bb072de0b990303c985f26869fd47bb179024a051f47e7f9d208eb92f8e/oauthlib-4.0.1.tar.gz", hash = "sha256:3d73febdb6faa00f277c81fb04be7b7586fb96fc3b7f0b9c772dada69a25ede7", size = 191219, upload-time = "2026-10-31T09:52:58.008Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/df/ef/3b8adde1b32a6f540758bff734d3442c621734c83708e5f02b0ba2f43b84/oauthlib-4.0.1-py3-none-any.whl", hash = "sha256:498a298876e996301950a5b053d12c31628bb7b895db03666430c69ce182eb61", size = 161934, upload-time = "2026-10-31T09:52:56.206Z" },
 ]
 
 [[package]]
@@ -851,15 +845,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/cb/27/eeb9f307bf07060f3d9f9aa0fb8c15b01bdfded0a941e4b2719c7f94cacd/pycparser-3.12.tar.gz", hash = "sha256:f03387877eab82ce01bbdfd0ba7252ee55a90b1c708d5129e2ce915475cf1db6", size = 158785, upload-time = "2026-10-22T13:40:03.56Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl", hash = "sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e", size = 62600, upload-time = "2026-10-22T13:40:02.021Z" },
-]
-
-[[package]]
-name = "pyjwt"
-version = "2.15.1"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/43/ea/5194e52748b0da83d71e082d75496eaec6e58f419f5e184786ded517e6a9/pyjwt-2.15.1.tar.gz", hash = "sha256:4f259e80cdfb6b3fc18a7de51fd1ef9ec79652f25019bae68975ca2468a34df8", size = 121252, upload-time = "2026-09-28T18:40:42.598Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/50/ca/44de4e75f8aadc457f0634be3b542815078ded46dca30efb960edeecad6e/pyjwt-2.15.1-py3-none-any.whl", hash = "sha256:42d59d631f7768a1028a64c7ff581a9bf7519804daf91fc5b6c56e30eec5e193", size = 33860, upload-time = "2026-09-28T18:40:41.429Z" },
 ]
 
 [[package]]
@@ -982,7 +967,6 @@ dependencies = [
     { name = "graphene-django" },
     { name = "kombu" },
     { name = "psycopg2" },
-    { name = "pyjwt" },
     { name = "python-dotenv" },
     { name = "requests" },
 ]
@@ -995,8 +979,7 @@ requires-dist = [
     { name = "django-redis" },
     { name = "graphene-django" },
     { name = "kombu" },
-    { name = "psycopg2", extras = ["binary"] },
-    { name = "pyjwt" },
+    { name = "psycopg2" },
     { name = "python-dotenv" },
     { name = "requests" },
 ]
@@ -1011,7 +994,6 @@ dependencies = [
     { name = "celery" },
     { name = "django" },
     { name = "django-cors-headers" },
-    { name = "django-graphql-jwt" },
     { name = "django-redis" },
     { name = "django-storages" },
     { name = "graphene-django" },
@@ -1030,7 +1012,6 @@ requires-dist = [
     { name = "celery", specifier = ">=5.4.0" },
     { name = "django" },
     { name = "django-cors-headers" },
-    { name = "django-graphql-jwt" },
     { name = "django-redis" },
     { name = "django-storages", specifier = ">=1.14.4" },
     { name = "graphene-django" },
@@ -1055,13 +1036,11 @@ dependencies = [
     { name = "django-anymail" },
     { name = "django-cors-headers" },
     { name = "django-filter" },
-    { name = "django-graphql-jwt" },
+    { name = "django-oauth-toolkit" },
     { name = "django-redis" },
-    { name = "google-auth" },
     { name = "graphene-django" },
     { name = "kombu" },
     { name = "psycopg2" },
-    { name = "pyjwt" },
     { name = "python-dotenv" },
 ]
 
@@ -1075,13 +1054,11 @@ requires-dist = [
     { name = "django-anymail" },
     { name = "django-cors-headers" },
     { name = "django-filter", specifier = ">=24.3" },
-    { name = "django-graphql-jwt", extras = ["blacklist"] },
+    { name = "django-oauth-toolkit", specifier = ">=3.4,<4" },
     { name = "django-redis" },
-    { name = "google-auth", specifier = ">=2.40.3" },
     { name = "graphene-django" },
     { name = "kombu" },
-    { name = "psycopg2", extras = ["binary"] },
-    { name = "pyjwt" },
+    { name = "psycopg2" },
     { name = "python-dotenv" },
 ]
 
@@ -1121,23 +1098,20 @@ version = "0.1.0"
 source = { virtual = "upload" }
 dependencies = [
     { name = "backend-shared" },
-    { name = "black" },
     { name = "bleach" },
     { name = "boto3" },
-    { name = "celery" },
     { name = "channels" },
     { name = "channels-redis" },
     { name = "daphne" },
     { name = "django" },
     { name = "django-cors-headers" },
-    { name = "django-graphql-jwt" },
     { name = "django-redis" },
+    { name = "graphene-django" },
     { name = "numpy" },
     { name = "pillow" },
     { name = "psycopg2" },
     { name = "python-dotenv" },
     { name = "redis" },
-    { name = "strawberry-graphql", extra = ["channels", "django"] },
 ]
 
 [package.dev-dependencies]
@@ -1148,23 +1122,20 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "backend-shared", editable = "shared" },
-    { name = "black", specifier = ">=24.10.0" },
     { name = "bleach", specifier = ">=6.2.0" },
     { name = "boto3" },
-    { name = "celery", specifier = ">=5.4.0" },
     { name = "channels" },
     { name = "channels-redis" },
     { name = "daphne", specifier = ">=4.2.1" },
     { name = "django" },
     { name = "django-cors-headers" },
-    { name = "django-graphql-jwt" },
     { name = "django-redis" },
+    { name = "graphene-django" },
     { name = "numpy", specifier = ">=2.3.0" },
     { name = "pillow", specifier = ">=11.2.1" },
     { name = "psycopg2" },
     { name = "python-dotenv" },
     { name = "redis" },
-    { name = "strawberry-graphql", extras = ["channels", "django"], specifier = ">=0.281.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -1177,33 +1148,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/7e/e0/361c764ea58cc1a75f7b4b424a74b08449db8bfa5e9199c7275999fdd1b9/sqlparse-0.6.1.tar.gz", hash = "sha256:ca722573f848ff2d30e40ea30f53a104b7dea7635ea9285891263eb2c58fb6e7", size = 182236, upload-time = "2026-11-01T18:06:45.951Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/df/ff/2fee788e82e75be8f210c65c5d103bf44c880e3769c884652a4cd911b8ba/sqlparse-0.6.1-py3-none-any.whl", hash = "sha256:3be5a72d04c873d690d7c6dedd33d6fae2ef82759881ceec02fc2efd0cba564f", size = 51200, upload-time = "2026-11-01T18:06:47.434Z" },
-]
-
-[[package]]
-name = "strawberry-graphql"
-version = "0.327.7"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "cross-web" },
-    { name = "graphql-core" },
-    { name = "packaging" },
-    { name = "python-dateutil" },
-    { name = "typing-extensions" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/03/dd/928852c07ceb4881281bd1d9472f11d2bbe1ccb5b400f1aba2529a754f53/strawberry_graphql-0.327.7.tar.gz", hash = "sha256:b84f968f8753037508c8f370b8c64da408e3bf759553d6e814a5a4dc88152fb2", size = 243869, upload-time = "2026-09-07T19:36:24.934Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/0d/09/e0deac5d4f466f6ecae1b91a91d1a291aad1890960a5d891bb80bda3425c/strawberry_graphql-0.327.7-py3-none-any.whl", hash = "sha256:0c653f16fe2a35b5a672fb5492cee5243a2f44f209247a946eddc1a6399b2284", size = 347817, upload-time = "2026-09-07T19:36:22.775Z" },
-]
-
-[package.optional-dependencies]
-channels = [
-    { name = "asgiref" },
-    { name = "channels" },
-    { name = "django" },
-]
-django = [
-    { name = "asgiref" },
-    { name = "django" },
 ]
 
 [[package]]

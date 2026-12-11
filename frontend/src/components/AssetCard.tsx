@@ -27,10 +27,6 @@ export const AssetCard: React.FC<AssetCardProps> = ({ asset, fixUrl }) => {
         ? fixUrl(asset.previewImage.downloadUrl)
         : null;
 
-    const tags = (asset.tags ?? []).filter((tag): tag is string =>
-        Boolean(tag?.trim())
-    );
-
     const metadata = [
         asset.polyCount != null
             ? `${asset.polyCount.toLocaleString()} polys`
@@ -69,12 +65,6 @@ export const AssetCard: React.FC<AssetCardProps> = ({ asset, fixUrl }) => {
                     />
                 ) : (
                     <div className="flex h-full w-full items-center justify-center">
-                        <span
-                            className="text-4xl text-muted-foreground opacity-40"
-                            aria-hidden="true"
-                        >
-                            📦
-                        </span>
                         <span className="sr-only">
                             No preview image available
                         </span>
@@ -132,30 +122,6 @@ export const AssetCard: React.FC<AssetCardProps> = ({ asset, fixUrl }) => {
                                 {item}
                             </span>
                         ))}
-                    </div>
-                )}
-
-                {/* Tags */}
-                {tags.length > 0 && (
-                    <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                        {tags.slice(0, 3).map((tag) => (
-                            <span
-                                key={tag}
-                                className={[
-                                    'rounded-full border border-border',
-                                    'bg-brand-lavender-veil/60 px-2.5 py-1',
-                                    'text-xs font-medium text-brand-indigo',
-                                ].join(' ')}
-                            >
-                                {tag}
-                            </span>
-                        ))}
-
-                        {tags.length > 3 && (
-                            <span className="px-1 text-xs text-muted-foreground">
-                                +{tags.length - 3}
-                            </span>
-                        )}
                     </div>
                 )}
             </div>

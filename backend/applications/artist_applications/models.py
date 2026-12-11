@@ -1,5 +1,4 @@
 import uuid
-
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -29,9 +28,9 @@ class ArtistRoleApplication(models.Model):
     ]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    user_id = models.UUIDField(help_text="User ID from the auth service")
+    user_id = models.UUIDField(db_index=True, help_text="User ID from the auth service")
     legal_name = models.CharField(max_length=255)
-    email = models.EmailField(unique=True)
+    email = models.EmailField()
     contact_number = models.CharField(max_length=15, blank=True, null=True)
     government_id = models.CharField(max_length=512, blank=True)
     portfolio_link = models.URLField(help_text="Link to portfolio or work samples")
@@ -57,8 +56,17 @@ class ArtistRoleApplication(models.Model):
     reviewed_by = models.UUIDField(null=True, blank=True)
     review_note = models.TextField(blank=True, default="")
 
+    ACTIVE_STATUSES = ("pending", "approved")
+
     class Meta:
         ordering = ["-applied_at"]
+        constraints = [
+                        models.UniqueConstraint(
+                                fields=["user_id"],
+                        condition=models.Q(status__in=["pending", "approved"]),
+                        name="one_active_artist_application_per_user",
+                    ),
+                ]
 
     def __str__(self):
         return f"{self.legal_name} - {self.status}"

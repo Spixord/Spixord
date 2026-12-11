@@ -1,34 +1,29 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-    LineChart,
-    Line,
-    AreaChart,
     Area,
-    BarChart,
+    AreaChart,
     Bar,
+    CartesianGrid,
+    Cell,
+    Line,
+    LineChart,
+    Pie,
+    PieChart,
+    ResponsiveContainer,
+    Tooltip,
     XAxis,
     YAxis,
-    CartesianGrid,
-    Tooltip,
-    ResponsiveContainer,
-    PieChart,
-    Pie,
-    Cell,
 } from 'recharts';
 import {
-    TrendingUp,
-    TrendingDown,
-    Eye,
-    Heart,
-    Download,
-    ShoppingCart,
-    DollarSign,
-    Search,
-    Target,
-    Calendar,
-    Filter,
     ChevronDown,
     ChevronRight,
+    DollarSign,
+    Download,
+    Eye,
+    Heart,
+    ShoppingCart,
+    TrendingDown,
+    TrendingUp,
 } from 'lucide-react';
 import BackButton from '@components/BackButton';
 import { useNavigate } from 'react-router-dom';
@@ -346,8 +341,7 @@ const AnalyticsDashboard = () => {
         <div className="min-h-screen bg-neutral-50 p-6 dark:bg-neutral-900">
             <BackButton
                 onClick={() => navigate(-1)}
-                baseclass="absolute top-0 left-0"
-                classname="fill-neutral-900 transition-colors duration-200 hover:fill-neutral-700 dark:fill-neutral-50 dark:hover:fill-neutral-300"
+                baseClass="absolute top-0 left-0"
             />
             <div className="mx-auto max-w-7xl">
                 {/* Header */}

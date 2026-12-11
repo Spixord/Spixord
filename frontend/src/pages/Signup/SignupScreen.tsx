@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import SignupTab1 from './components/SignupTab1';
 import SignupTab2 from './components/SignupTab2';
@@ -20,14 +20,14 @@ interface UserInput {
     password: string;
     firstName: string;
     lastName: string;
-    dateOfBirth: string;
-    gender: string;
-    address: string;
-    preferredLang: string;
-    company: string;
-    jobTitle: string;
-    industry: string;
-    experience: number;
+    dateOfBirth?: string;
+    gender?: string;
+    address?: string;
+    preferredLang?: string;
+    company?: string;
+    jobTitle?: string;
+    industry?: string;
+    experience?: number;
 }
 
 const SignupScreen: React.FC = () => {
@@ -51,6 +51,9 @@ const SignupScreen: React.FC = () => {
     const [showSignupTab4, setShowSignupTab4] = useState<boolean>(false);
 
     const [accountCreated, setAccountCreated] = useState<boolean>(false);
+    const [serverErrors, setServerErrors] = useState<string[]>([]);
+    const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
     const navigate = useNavigate();
 
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -86,28 +89,49 @@ const SignupScreen: React.FC = () => {
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
+        // Enter on an earlier step must not submit the whole form.
+        if (!showSignupTab4 || isSubmitting) return;
+
+        const exp = parseInt(experience, 10);
         const input: UserInput = {
             email,
             password,
             firstName,
             lastName,
-            dateOfBirth: date,
-            gender,
-            address,
-            preferredLang: preferred_lang,
-            company,
-            jobTitle: job_title,
-            industry,
-            experience: parseInt(experience),
+            dateOfBirth: date || undefined,
+            gender: gender || undefined,
+            address: address || undefined,
+            preferredLang: preferred_lang || undefined,
+            company: company || undefined,
+            jobTitle: job_title || undefined,
+            industry: industry || undefined,
+            experience: Number.isNaN(exp) ? undefined : exp,
         };
+
+        setIsSubmitting(true);
+        setServerErrors([]);
 
         registerUser(
             input,
             (response: RegisterMutation['response']) => {
-                useAuthStore.getState().setAuth(true);
+                setIsSubmitting(false);
+                const result = response.createUser;
+                if (result?.success) {
+                    // Registration does not log the user in; send them to login.
+                    setAccountCreated(true);
+                } else {
+                    setServerErrors(
+                        (result?.errors?.filter(Boolean) as string[]) ?? [
+                            'Registration failed. Please try again.',
+                        ]
+                    );
+                }
             },
             (error: Error) => {
-                console.error('Error registering user:', error);
+                setIsSubmitting(false);
+                setServerErrors([
+                    error.message || 'Network error. Please try again.',
+                ]);
             }
         );
     };
@@ -120,26 +144,23 @@ const SignupScreen: React.FC = () => {
 
     useEffect(() => {
         if (accountCreated) {
-            navigate('/login');
+            navigate('/login', {
+                replace: true,
+                state: { message: 'Account created. Please log in.' },
+            });
         }
     }, [accountCreated, navigate]);
 
     return (
-        <div
-            className={
-                'parent-container m-auto grid h-screen grid-cols-2 dark:bg-neutral-900 max-md:grid-cols-1'
-            }
-        >
-            <div className={'tile h-full'}>
+        <div className="m-auto grid min-h-screen grid-cols-2 bg-background text-foreground max-md:grid-cols-1">
+            <div className="relative flex min-h-screen items-center justify-center bg-background px-6 py-8">
                 <BackButton
                     onClick={() => navigate(-1)}
-                    baseclass="absolute top-0 left-0"
-                    classname="fill-neutral-900 transition-colors duration-200 hover:fill-neutral-700 dark:fill-neutral-50 dark:hover:fill-neutral-300"
+                    baseClass="absolute top-0 left-0"
                 />
                 <form
-                    className={
-                        'flex h-full flex-col items-center justify-center'
-                    }
+                    className="flex w-full max-w-md flex-col items-center justify-center gap-4"
+                    onSubmit={handleSubmit}
                 >
                     <LogoIcon width={'104px'} />
                     {(showSignupTab1 || showSignupTab2) && (
@@ -147,27 +168,20 @@ const SignupScreen: React.FC = () => {
                             initial={{ opacity: 0, y: -20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.5, duration: 0.5 }}
-                            text={'Create an Account'}
-                            className={'text-center'}
+                            text="Create an Account"
+                            className="text-center"
                             level={1}
-                            variant={'section'}
+                            variant="section"
                         />
                     )}
                     {(showSignupTab1 || showSignupTab2) && (
                         <SubHeading
-                            classname={'mx-4 text-center text-neutral-400'}
+                            className="text-center"
+                            variant="muted"
                             initial={{ opacity: 0, y: -20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.8, duration: 0.5 }}
-                            text={
-                                <>
-                                    Create your{' '}
-                                    <Link to="" className="text-blue">
-                                        Spixord ID
-                                    </Link>{' '}
-                                    and unlock a world of possibilities.
-                                </>
-                            }
+                            text="Create your Spixord ID and unlock a world of possibilities."
                         />
                     )}
 
@@ -176,15 +190,16 @@ const SignupScreen: React.FC = () => {
                             initial={{ opacity: 0, y: -20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.5, duration: 0.5 }}
-                            text={'Personal Information'}
-                            className={'text-center'}
+                            text="Personal Information"
+                            className="text-center"
                             level={1}
-                            variant={'section'}
+                            variant="section"
                         />
                     )}
                     {showSignupTab3 && (
                         <SubHeading
-                            classname={'mx-4 text-center text-neutral-400'}
+                            className="text-center"
+                            variant="muted"
                             initial={{ opacity: 0, y: -20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.8, duration: 0.5 }}
@@ -200,15 +215,16 @@ const SignupScreen: React.FC = () => {
                             initial={{ opacity: 0, y: -20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.5, duration: 0.5 }}
-                            text={'Work Information'}
-                            className={'text-center'}
+                            text="Work Information"
+                            className="text-center"
                             level={1}
-                            variant={'section'}
+                            variant="section"
                         />
                     )}
                     {showSignupTab4 && (
                         <SubHeading
-                            classname={'mx-4 text-center text-neutral-400'}
+                            className="text-center"
+                            variant="muted"
                             initial={{ opacity: 0, y: -20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.8, duration: 0.5 }}
@@ -218,8 +234,17 @@ const SignupScreen: React.FC = () => {
                         />
                     )}
 
+                    {serverErrors.length > 0 && (
+                        <ul className="mt-4 list-none text-center text-sm text-danger">
+                            {serverErrors.map((msg) => (
+                                <li key={msg}>{msg}</li>
+                            ))}
+                        </ul>
+                    )}
+
                     <motion.div
                         initial={{ opacity: 0, x: 150 }}
+                        className="w-2/3"
                         animate={
                             showSignupTab1
                                 ? { opacity: 1, x: 0 }
@@ -238,6 +263,7 @@ const SignupScreen: React.FC = () => {
 
                     <motion.div
                         initial={{ opacity: 0, x: 1000 }}
+                        className="w-2/3"
                         animate={
                             showSignupTab2
                                 ? { opacity: 1, x: 0 }
@@ -263,6 +289,7 @@ const SignupScreen: React.FC = () => {
 
                     <motion.div
                         initial={{ opacity: 0, x: 1000 }}
+                        className="w-3/4"
                         animate={
                             showSignupTab3
                                 ? { opacity: 1, x: 0 }
@@ -288,6 +315,7 @@ const SignupScreen: React.FC = () => {
 
                     <motion.div
                         initial={{ opacity: 0, x: 1000 }}
+                        className="w-3/4"
                         animate={
                             showSignupTab4
                                 ? { opacity: 1, x: 0 }
@@ -309,9 +337,14 @@ const SignupScreen: React.FC = () => {
                                     setExperience={setExperience}
                                 />
                                 <Button
-                                    classname={'w-full'}
-                                    text="Create my Account"
+                                    className={'mt-2 w-full'}
+                                    text={
+                                        isSubmitting
+                                            ? 'Creating account...'
+                                            : 'Create my Account'
+                                    }
                                     onClick={handleSubmit}
+                                    disabled={isSubmitting}
                                 />
                             </>
                         )}
@@ -319,7 +352,7 @@ const SignupScreen: React.FC = () => {
                 </form>
             </div>
 
-            <div className="block h-full bg-neutral-300 max-md:hidden">
+            <div className="hidden min-h-screen bg-surface-muted md:block">
                 <img
                     className="h-full w-full object-cover"
                     src={space}

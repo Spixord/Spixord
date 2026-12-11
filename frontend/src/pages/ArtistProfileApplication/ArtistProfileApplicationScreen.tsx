@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import { MegaMenu } from '@layouts/MegaMenu';
 import { Heading } from '@components/Heading';
+import { Text } from '@components/Text';
 import backgroundImg from '@assets/img/background.jpg';
 import InputField from '@components/InputField';
 import PhoneField from '@components/PhoneField';
@@ -22,26 +23,59 @@ import {
 } from '@features/applications/Validations';
 import { useSnackbar } from 'notistack';
 import { useAuthStore } from '@stores/authStore';
+import { useLazyLoadQuery } from 'react-relay';
+import { MyArtistApplicationQuery as MyArtistApplicationQueryType } from '@graphql/queries/__generated__/MyArtistApplicationQuery.graphql';
+import { MyArtistApplicationQuery } from '@graphql/queries/MyArtistApplicationQuery';
+import { hasRole } from '@utils/authUtils';
 
-const ArtistProfileApplicationScreen = () => {
+type PreviousApplication = NonNullable<
+    MyArtistApplicationQueryType['response']['myArtistApplication']
+>;
+
+const parseLinks = (value: unknown): string[] =>
+    typeof value === 'string'
+        ? JSON.parse(value)
+        : Array.isArray(value)
+          ? value
+          : [];
+
+const ArtistApplicationForm = ({
+    onSubmitted,
+    previous,
+}: {
+    onSubmitted: () => void;
+    previous: PreviousApplication | null;
+}) => {
     const [currentStep, setCurrentStep] = useState(1);
     const { enqueueSnackbar } = useSnackbar();
 
     const user = useAuthStore((state) => state.user);
 
-    const [legalName, setLegalName] = useState('');
+    const [legalName, setLegalName] = useState(previous?.legalName ?? '');
     const [email] = useState(user?.email);
-    const [phone, setPhone] = useState('');
-    const [portfolio, setPortfolio] = useState('');
-    const [experience, setExperience] = useState('');
-    const [specialization, setSpecialization] = useState('');
-    const [description, setDescription] = useState('');
+    const [phone, setPhone] = useState(previous?.contactNumber ?? '');
+    const [portfolio, setPortfolio] = useState(previous?.portfolioLink ?? '');
+    const [experience, setExperience] = useState(
+        previous ? String(previous.experienceYears) : ''
+    );
+    const [specialization, setSpecialization] = useState(
+        previous?.specialization ?? ''
+    );
+    const [description, setDescription] = useState(previous?.description ?? '');
 
     const [govIdUrl, setGovIdUrl] = useState<string | null>(null);
+
+    type UploadedFileDetails = Pick<File, 'name' | 'type' | 'size'>;
+    const [govIdFile, setGovIdFile] = useState<UploadedFileDetails | null>(
+        null
+    );
+
     const [disclosure1, setDisclosure1] = useState(false);
     const [disclosure2, setDisclosure2] = useState(false);
 
-    const [socialMediaLinks, setSocialMediaLinks] = useState<string[]>([]);
+    const [socialMediaLinks, setSocialMediaLinks] = useState<string[]>(
+        parseLinks(previous?.socialMediaLinks)
+    );
 
     const [errors, setErrors] = useState<{ [key: string]: string }>({});
 
@@ -109,6 +143,11 @@ const ArtistProfileApplicationScreen = () => {
         }
     };
 
+    const handleRemoveGovId = () => {
+        setGovIdUrl(null);
+        setGovIdFile(null);
+    };
+
     const uploadToS3 = (
         file: File,
         uploadUrl: string,
@@ -135,8 +174,13 @@ const ArtistProfileApplicationScreen = () => {
         });
     };
 
-    const handleUploadComplete = (fileUrl: string) => {
+    const handleUploadComplete = (fileUrl: string, file: File) => {
         setGovIdUrl(fileUrl);
+        setGovIdFile({
+            name: file.name,
+            type: file.type,
+            size: file.size,
+        });
     };
 
     const handleNext = () => {
@@ -183,7 +227,7 @@ const ArtistProfileApplicationScreen = () => {
     const handleSubmit = () => {
         if (!validateStep1()) {
             enqueueSnackbar('Please correct the errors before submitting.', {
-                variant: 'success',
+                variant: 'error',
             });
             return;
         }
@@ -209,6 +253,7 @@ const ArtistProfileApplicationScreen = () => {
                     enqueueSnackbar('Application submitted successfully!', {
                         variant: 'success',
                     });
+                    onSubmitted();
                 } else {
                     enqueueSnackbar(
                         'There was an error processing your application: ' +
@@ -274,33 +319,49 @@ const ArtistProfileApplicationScreen = () => {
             { number: 2, label: 'Documents' },
             { number: 3, label: 'Confirmation' },
         ];
+
         return (
-            <ol className="mt-8 w-full items-center space-y-4 lg:flex lg:space-y-0 lg:space-x-8">
-                {steps.map((step) => (
-                    <li key={step.number} className="flex-1">
-                        <div
-                            className={`${
-                                currentStep === step.number
-                                    ? 'border-blue-500 dark:border-blue-600'
-                                    : 'dark:border-neutral-700'
-                            } flex flex-col border-t-0 border-l-2 border-solid pt-0 pl-4 font-medium lg:border-t-2 lg:border-l-0 lg:pt-4 lg:pl-0`}
-                        >
-                            <span
-                                className={`text-sm ${
-                                    currentStep === step.number
-                                        ? 'text-blue-500 dark:text-blue-600'
-                                        : 'text-neutral-500'
-                                } lg:text-base`}
+            <nav aria-label="Application progress" className="mt-8 w-full">
+                <ol className="grid w-full grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
+                    {steps.map((step) => {
+                        const isActive = currentStep === step.number;
+                        const isCompleted = currentStep > step.number;
+
+                        return (
+                            <li
+                                key={step.number}
+                                aria-current={isActive ? 'step' : undefined}
+                                className={`flex flex-col border-l-2 pl-4 sm:border-t-2 sm:border-l-0 sm:pt-4 sm:pl-0 ${
+                                    isActive || isCompleted
+                                        ? 'border-primary'
+                                        : 'border-border'
+                                }`}
                             >
-                                Step {step.number}
-                            </span>
-                            <h4 className="text-base font-bold text-neutral-900 lg:text-lg dark:text-neutral-100">
-                                {step.label}
-                            </h4>
-                        </div>
-                    </li>
-                ))}
-            </ol>
+                                <Text
+                                    size="xs"
+                                    weight="semibold"
+                                    color={
+                                        isActive || isCompleted
+                                            ? 'primary'
+                                            : 'muted'
+                                    }
+                                    className="tracking-wide uppercase"
+                                >
+                                    Step {step.number}
+                                </Text>
+
+                                <Heading
+                                    text={step.label}
+                                    level={4}
+                                    variant="card"
+                                    tone={isActive ? 'brand' : 'default'}
+                                    className="mt-1"
+                                />
+                            </li>
+                        );
+                    })}
+                </ol>
+            </nav>
         );
     };
 
@@ -309,15 +370,30 @@ const ArtistProfileApplicationScreen = () => {
             case 1:
                 return (
                     <>
-                        <div className="mt-8 flex w-full flex-col rounded-lg bg-white px-10 py-4 pb-10 shadow-md dark:bg-neutral-900">
+                        {previous && (
+                            <div className="spx-card mt-8 flex w-full flex-col border border-danger px-6 py-6 sm:px-10">
+                                <Heading
+                                    text="Previous application rejected"
+                                    level={3}
+                                    variant="card"
+                                />
+                                <Text
+                                    size="sm"
+                                    color="muted"
+                                    className="mt-2 whitespace-pre-wrap"
+                                >
+                                    {previous.reviewNote ||
+                                        'No reason was provided. Review your details and resubmit.'}
+                                </Text>
+                            </div>
+                        )}
+                        <div className="spx-card mt-8 flex w-full flex-col px-6 py-6 sm:px-10 sm:py-8">
                             <Heading
                                 text="Legal Information"
-                                className="my-4"
                                 level={2}
                                 variant={'section'}
                             />
-                            <hr className="border-neutral-300 dark:border-neutral-600" />
-
+                            <hr className="border-border" />
                             <InputField
                                 type="text"
                                 id="legalname"
@@ -347,17 +423,17 @@ const ArtistProfileApplicationScreen = () => {
                                 label="Phone Number"
                                 onChange={handlePhoneChange}
                                 error={errors.phone}
+                                id={'phone'}
                             />
                         </div>
 
-                        <div className="mt-8 flex w-full flex-col rounded-lg bg-white px-10 py-4 pb-10 shadow-md dark:bg-neutral-900">
+                        <div className="spx-card mt-8 flex w-full flex-col px-6 py-6 sm:px-10 sm:py-8">
                             <Heading
                                 text="Social Information"
-                                className="my-4"
                                 level={2}
                                 variant={'section'}
                             />
-                            <hr className="border-neutral-300 dark:border-neutral-600" />
+                            <hr className="border-border" />
                             <SocialMediaLinks
                                 onChange={(links: string[]) =>
                                     setSocialMediaLinks(links)
@@ -366,15 +442,13 @@ const ArtistProfileApplicationScreen = () => {
                             />
                         </div>
 
-                        <div className="mt-8 flex w-full flex-col rounded-lg bg-white px-10 py-4 pb-10 shadow-md dark:bg-neutral-900">
+                        <div className="spx-card mt-8 flex w-full flex-col px-6 py-6 sm:px-10 sm:py-8">
                             <Heading
                                 text="Professional Information"
-                                className="my-4"
                                 level={2}
                                 variant={'section'}
                             />
-                            <hr className="border-neutral-300 dark:border-neutral-600" />
-
+                            <hr className="border-border" />
                             <InputField
                                 type="text"
                                 id="portfolio"
@@ -388,7 +462,7 @@ const ArtistProfileApplicationScreen = () => {
                                 error={errors.portfolio}
                             />
                             <InputField
-                                type="text"
+                                type="number"
                                 id="experience"
                                 label="Years of Experience"
                                 placeholder={'10'}
@@ -423,7 +497,7 @@ const ArtistProfileApplicationScreen = () => {
                         <div className="my-8 flex w-full justify-end">
                             <Button
                                 isForwardStep={true}
-                                classname="w-1/4"
+                                className="w-1/4"
                                 onClick={handleNext}
                                 text="Next"
                             />
@@ -433,28 +507,30 @@ const ArtistProfileApplicationScreen = () => {
             case 2:
                 return (
                     <>
-                        <div className="mt-8 flex w-full flex-col rounded-lg bg-white px-10 pt-8 pb-10 shadow-md dark:bg-neutral-900">
+                        <div className="spx-card mt-8 flex w-full flex-col px-6 py-6 sm:px-10 sm:py-8">
                             <Heading
                                 text="Documents"
                                 level={2}
                                 variant={'section'}
                             />
-                            <hr className="border-neutral-300 dark:border-neutral-600" />
+                            <hr className="border-border" />
 
                             <FileUpload
                                 label="Upload your Government ID"
                                 accept="image/*,application/pdf"
                                 onUpload={handleFileUpload}
                                 onComplete={handleUploadComplete}
+                                uploadedFile={govIdFile}
+                                onRemove={handleRemoveGovId}
                             />
                             {errors.govIdUrl && (
-                                <p className="mt-2 text-red-500">
+                                <p className="mt-2 text-sm text-danger">
                                     {errors.govIdUrl}
                                 </p>
                             )}
 
-                            <div className="mt-6">
-                                <div className="flex items-center">
+                            <div className="mt-6 space-y-4">
+                                <label className="flex cursor-pointer items-start gap-3">
                                     <input
                                         type="checkbox"
                                         id="disclosure1"
@@ -462,17 +538,16 @@ const ArtistProfileApplicationScreen = () => {
                                         onChange={(e) =>
                                             setDisclosure1(e.target.checked)
                                         }
-                                        className="mr-2"
+                                        className="mt-0.5 size-4 shrink-0 rounded border-input accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                                     />
-                                    <label
-                                        htmlFor="disclosure1"
-                                        className="text-sm text-gray-700 dark:text-gray-300"
-                                    >
+
+                                    <Text size="sm" color="default">
                                         I confirm that the information provided
                                         is true and accurate.
-                                    </label>
-                                </div>
-                                <div className="mt-2 flex items-center">
+                                    </Text>
+                                </label>
+
+                                <label className="flex cursor-pointer items-start gap-3">
                                     <input
                                         type="checkbox"
                                         id="disclosure2"
@@ -480,27 +555,25 @@ const ArtistProfileApplicationScreen = () => {
                                         onChange={(e) =>
                                             setDisclosure2(e.target.checked)
                                         }
-                                        className="mr-2"
+                                        className="mt-0.5 size-4 shrink-0 rounded border-input accent-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                                     />
-                                    <label
-                                        htmlFor="disclosure2"
-                                        className="text-sm text-gray-700 dark:text-gray-300"
-                                    >
+
+                                    <Text size="sm" color="default">
                                         I agree to the terms and conditions.
-                                    </label>
-                                </div>
+                                    </Text>
+                                </label>
                             </div>
                         </div>
 
                         <div className="my-8 flex w-full justify-between">
                             <Button
                                 isPreviousStep={true}
-                                classname="w-1/4"
+                                className="w-1/4"
                                 onClick={handlePrev}
                                 text="Back"
                             />
                             <Button
-                                classname="w-1/4"
+                                className="w-1/4"
                                 onClick={handleNext}
                                 text="Next"
                             />
@@ -510,56 +583,215 @@ const ArtistProfileApplicationScreen = () => {
             case 3:
                 return (
                     <>
-                        <div className="mt-8 flex w-full flex-col rounded-lg bg-white px-10 pt-8 pb-10 shadow-md dark:bg-neutral-900">
+                        <div className="spx-card mt-8 flex w-full flex-col px-6 py-6 sm:px-10 sm:py-8">
                             <Heading
                                 text="Confirmation"
                                 level={2}
                                 variant={'section'}
                             />
-                            <hr className="border-neutral-300 dark:border-neutral-600" />
+                            <hr className="border-border" />
+                            <dl className="mt-6 grid grid-cols-1 gap-x-8 gap-y-5 sm:grid-cols-2">
+                                <div>
+                                    <dt>
+                                        <Text
+                                            size="xs"
+                                            weight="medium"
+                                            color="muted"
+                                        >
+                                            Legal Name
+                                        </Text>
+                                    </dt>
+                                    <dd>
+                                        <Text
+                                            size="sm"
+                                            weight="medium"
+                                            className="mt-1 wrap-break-word"
+                                        >
+                                            {legalName}
+                                        </Text>
+                                    </dd>
+                                </div>
 
-                            <div className="mt-4 space-y-2">
-                                <p>
-                                    <strong>Legal Name:</strong> {legalName}
-                                </p>
-                                <p>
-                                    <strong>Email:</strong> {email}
-                                </p>
-                                <p>
-                                    <strong>Phone:</strong> {phone}
-                                </p>
-                                <p>
-                                    <strong>Portfolio:</strong> {portfolio}
-                                </p>
-                                <p>
-                                    <strong>Social Media Links:</strong>{' '}
-                                    {socialMediaLinks}
-                                </p>
-                                <p>
-                                    <strong>Experience:</strong> {experience}
-                                </p>
-                                <p>
-                                    <strong>Specialization:</strong>{' '}
-                                    {specialization}
-                                </p>
-                                <p>
-                                    <strong>Description:</strong> {description}
-                                </p>
-                                <p>
-                                    <strong>Government ID Uploaded:</strong>{' '}
-                                    {govIdUrl ? 'Yes' : 'No'}
-                                </p>
-                            </div>
+                                <div>
+                                    <dt>
+                                        <Text
+                                            size="xs"
+                                            weight="medium"
+                                            color="muted"
+                                        >
+                                            Email Address
+                                        </Text>
+                                    </dt>
+                                    <dd>
+                                        <Text
+                                            size="sm"
+                                            weight="medium"
+                                            className="mt-1 wrap-break-word"
+                                        >
+                                            {email}
+                                        </Text>
+                                    </dd>
+                                </div>
+
+                                <div>
+                                    <dt>
+                                        <Text
+                                            size="xs"
+                                            weight="medium"
+                                            color="muted"
+                                        >
+                                            Phone Number
+                                        </Text>
+                                    </dt>
+                                    <dd>
+                                        <Text
+                                            size="sm"
+                                            weight="medium"
+                                            className="mt-1"
+                                        >
+                                            {phone}
+                                        </Text>
+                                    </dd>
+                                </div>
+
+                                <div>
+                                    <dt>
+                                        <Text
+                                            size="xs"
+                                            weight="medium"
+                                            color="muted"
+                                        >
+                                            Portfolio
+                                        </Text>
+                                    </dt>
+                                    <dd>
+                                        <Text
+                                            size="sm"
+                                            weight="medium"
+                                            className="mt-1 break-all"
+                                        >
+                                            {portfolio}
+                                        </Text>
+                                    </dd>
+                                </div>
+
+                                <div>
+                                    <dt>
+                                        <Text
+                                            size="xs"
+                                            weight="medium"
+                                            color="muted"
+                                        >
+                                            Experience
+                                        </Text>
+                                    </dt>
+                                    <dd>
+                                        <Text
+                                            size="sm"
+                                            weight="medium"
+                                            className="mt-1"
+                                        >
+                                            {experience} years
+                                        </Text>
+                                    </dd>
+                                </div>
+
+                                <div>
+                                    <dt>
+                                        <Text
+                                            size="xs"
+                                            weight="medium"
+                                            color="muted"
+                                        >
+                                            Specialization
+                                        </Text>
+                                    </dt>
+                                    <dd>
+                                        <Text
+                                            size="sm"
+                                            weight="medium"
+                                            className="mt-1"
+                                        >
+                                            {specialization}
+                                        </Text>
+                                    </dd>
+                                </div>
+
+                                <div className="sm:col-span-2">
+                                    <dt>
+                                        <Text
+                                            size="xs"
+                                            weight="medium"
+                                            color="muted"
+                                        >
+                                            Social Media Links
+                                        </Text>
+                                    </dt>
+                                    <dd>
+                                        <Text
+                                            size="sm"
+                                            className="mt-1 wrap-break-word"
+                                        >
+                                            {socialMediaLinks.join(', ')}
+                                        </Text>
+                                    </dd>
+                                </div>
+
+                                <div className="sm:col-span-2">
+                                    <dt>
+                                        <Text
+                                            size="xs"
+                                            weight="medium"
+                                            color="muted"
+                                        >
+                                            Description
+                                        </Text>
+                                    </dt>
+                                    <dd>
+                                        <Text
+                                            size="sm"
+                                            className="mt-1 wrap-break-word whitespace-pre-wrap"
+                                        >
+                                            {description}
+                                        </Text>
+                                    </dd>
+                                </div>
+
+                                <div className="border-t border-border pt-4 sm:col-span-2">
+                                    <dt>
+                                        <Text
+                                            size="xs"
+                                            weight="medium"
+                                            color="muted"
+                                        >
+                                            Government ID
+                                        </Text>
+                                    </dt>
+                                    <dd className="mt-1">
+                                        <Text
+                                            size="sm"
+                                            weight="semibold"
+                                            color={
+                                                govIdUrl ? 'success' : 'danger'
+                                            }
+                                        >
+                                            {govIdUrl
+                                                ? 'Uploaded'
+                                                : 'Not uploaded'}
+                                        </Text>
+                                    </dd>
+                                </div>
+                            </dl>
                         </div>
                         <div className="my-8 flex w-full justify-between">
                             <Button
                                 isPreviousStep={true}
-                                classname="w-1/4"
+                                className="w-1/4"
                                 onClick={handlePrev}
                                 text="Back"
                             />
                             <Button
-                                classname="w-1/4"
+                                className="w-1/4"
                                 onClick={handleSubmit}
                                 text="Submit"
                             />
@@ -572,32 +804,107 @@ const ArtistProfileApplicationScreen = () => {
     };
 
     return (
-        <div className="w-full overflow-x-hidden">
-            <MegaMenu classname="z-10" />
-            <div className="flex items-center justify-center bg-neutral-100 dark:bg-neutral-950">
-                <div className="mt-16 flex w-1/2 flex-col items-center justify-center max-md:w-4/5">
+        <div className="w-full overflow-x-hidden bg-background text-foreground">
+            <MegaMenu />
+
+            <main className="flex min-h-[calc(100vh-4rem)] justify-center bg-background px-4 pb-16 sm:px-6">
+                <div className="mt-8 flex w-full max-w-3xl flex-col items-center sm:mt-12">
+                    {/* Page Banner */}
                     <div
-                        className="flex w-full items-center justify-center rounded-xl py-20"
+                        className="relative isolate flex w-full items-center justify-center overflow-hidden rounded-panel border border-border bg-surface-muted px-6 py-14 text-center sm:py-20"
                         style={{
                             backgroundImage: `url(${backgroundImg})`,
                             backgroundSize: 'cover',
                             backgroundPosition: 'center',
                         }}
                     >
-                        <Heading
-                            text="Artist Profile Application"
-                            className="text-center"
-                            level={1}
-                            variant={'page'}
+                        <div
+                            aria-hidden="true"
+                            className="absolute inset-0 z-0 backdrop-blur-lg"
                         />
+
+                        <div className="relative z-10">
+                            <Heading
+                                text="Artist Profile Application"
+                                className="text-center text-neutral-100"
+                                level={1}
+                                variant="page"
+                            />
+                        </div>
                     </div>
 
                     {renderStepper()}
                     {renderStepContent()}
                 </div>
-            </div>
+            </main>
         </div>
     );
 };
+
+const ApplicationNotice = ({
+    title,
+    message,
+}: {
+    title: string;
+    message: string;
+}) => (
+    <div className="w-full overflow-x-hidden bg-background text-foreground">
+        <MegaMenu />
+        <main className="flex min-h-[calc(100vh-4rem)] justify-center bg-background px-4 pb-16 sm:px-6">
+            <div className="spx-card mt-12 flex w-full max-w-3xl flex-col px-6 py-8 sm:px-10">
+                <Heading text={title} level={2} variant="section" />
+                <Text size="sm" color="muted" className="mt-2">
+                    {message}
+                </Text>
+            </div>
+        </main>
+    </div>
+);
+
+const ApplicationGate = () => {
+    const user = useAuthStore((state) => state.user);
+    const [submitted, setSubmitted] = useState(false);
+    const data = useLazyLoadQuery<MyArtistApplicationQueryType>(
+        MyArtistApplicationQuery,
+        {},
+        { fetchPolicy: 'network-only' }
+    );
+
+    const status = submitted ? 'PENDING' : data.myArtistApplication?.status;
+
+    if (hasRole(user, 'ARTIST') || status === 'APPROVED') {
+        return (
+            <ApplicationNotice
+                title="You're already an artist"
+                message="Your artist profile is active."
+            />
+        );
+    }
+    if (status === 'PENDING') {
+        return (
+            <ApplicationNotice
+                title="Application under review"
+                message="We'll notify you once a decision is made."
+            />
+        );
+    }
+    // No application yet, or the latest one was REJECTED: show the form
+    return (
+        <ArtistApplicationForm
+            onSubmitted={() => setSubmitted(true)}
+            previous={
+                status === 'REJECTED'
+                    ? (data.myArtistApplication ?? null)
+                    : null
+            }
+        />
+    );
+};
+
+const ArtistProfileApplicationScreen = () => (
+    <Suspense fallback={null}>
+        <ApplicationGate />
+    </Suspense>
+);
 
 export default ArtistProfileApplicationScreen;

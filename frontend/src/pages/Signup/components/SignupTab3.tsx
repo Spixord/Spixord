@@ -45,8 +45,6 @@ const SignupTab3: React.FC<SignupTab3Props> = ({
 
     const handleContinue3Click = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
-        console.log('Current gender:', gender);
-        console.log('Current preferred_lang:', preferred_lang);
         const err1 = validateDate(date);
         const err2 = validateGender(gender);
         const err3 = validateAddress(address);
@@ -64,7 +62,7 @@ const SignupTab3: React.FC<SignupTab3Props> = ({
 
     return (
         <div>
-            <div className="relative w-[24vw] items-center justify-center max-md:w-[60vw]">
+            <div className="relative w-full">
                 <InputField
                     label="Date of Birth"
                     id={'date'}
@@ -271,21 +269,21 @@ const SignupTab3: React.FC<SignupTab3Props> = ({
                     ]}
                 />
             </div>
-            <br />
-            <div className="flex w-[24vw] justify-between max-md:w-[60vw]">
+            <div className="mt-6 flex w-full gap-3">
                 <Button
-                    classname="btn w-[11vw] max-md:w-[28vw]"
+                    className="w-1/2"
                     text="Previous Step"
                     type="button"
                     onClick={handlePrevious2Click}
-                    isPreviousStep={true}
+                    isPreviousStep
                 />
+
                 <Button
-                    classname="btn w-[11vw] max-md:w-[28vw]"
+                    className="w-1/2"
                     text="Next Step"
                     type="button"
                     onClick={handleContinue3Click}
-                    isForwardStep={true}
+                    isForwardStep
                 />
             </div>
         </div>

@@ -29,7 +29,7 @@ export default function SearchBar({
                     className="grid shrink-0 place-items-center text-muted-foreground"
                     aria-hidden="true"
                 >
-                    <Search classname="h-6 w-6 stroke-current" />
+                    <Search width="24px" />
                 </span>
 
                 <input

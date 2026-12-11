@@ -4,7 +4,7 @@ import LeftArrow from '@assets/svg/leftarrow';
 import RightArrow from '@assets/svg/rightarrow';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-    classname?: string;
+    className?: string;
     text: string;
     isForwardStep?: boolean;
     isPreviousStep?: boolean;
@@ -12,7 +12,6 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export const Button: React.FC<ButtonProps> = ({
-    classname = '',
     className = '',
     text,
     isForwardStep = false,
@@ -32,7 +31,6 @@ export const Button: React.FC<ButtonProps> = ({
                 'spx-btn-shine',
                 fullWidth && 'w-full',
                 'px-4',
-                classname,
                 className,
             ]
                 .filter(Boolean)

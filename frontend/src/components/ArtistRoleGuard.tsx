@@ -1,99 +1,56 @@
-import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React from 'react';
+import { Outlet, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@stores/authStore';
 import { Button } from '@components/Button';
 import { Heading } from '@components/Heading';
 import { Text } from '@components/Text';
+import { SubHeading } from '@components/SubHeading';
+import { hasRole } from '@utils/authUtils';
 
-interface ArtistRoleGuardProps {
-    children: React.ReactNode;
-}
-
-const hasArtistRole = (roles: any[] | null | undefined): boolean => {
-    if (!roles || !Array.isArray(roles)) return false;
-    return roles.some(
-        (role: any) => role?.name?.toString().toLowerCase() === 'artist'
-    );
-};
-
-export const ArtistRoleGuard: React.FC<ArtistRoleGuardProps> = ({
-    children,
-}) => {
+export const ArtistRoleGuard: React.FC = () => {
     const navigate = useNavigate();
-    const { user, isAuthenticated } = useAuthStore();
-    const [showModal, setShowModal] = useState(false);
+    const user = useAuthStore((state) => state.user);
 
-    useEffect(() => {
-        if (!isAuthenticated) {
-            navigate('/login');
-            return;
-        }
+    if (hasRole(user, 'ARTIST')) return <Outlet />;
 
-        const isArtist = hasArtistRole(user?.roles);
-        if (!isArtist) {
-            setShowModal(true);
-        }
-    }, [isAuthenticated, user, navigate]);
-
-    const handleApply = () => {
-        navigate('/apply/artist');
-    };
-
-    const handleGoHome = () => {
-        navigate('/');
-    };
-
-    if (!isAuthenticated) {
-        return null;
-    }
-
-    const isArtist = hasArtistRole(user?.roles);
-
-    if (!isArtist && showModal) {
-        return (
-            <>
-                {/* Backdrop */}
-                <div className="bg-opacity-50 fixed inset-0 z-40 bg-black" />
-
-                {/* Modal */}
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    <div className="w-full max-w-md space-y-6 rounded-lg bg-white p-8 shadow-xl dark:bg-neutral-800">
-                        <div className="space-y-2 text-center">
-                            <Heading
-                                text="Artist Access Required"
-                                level={2}
-                                variant="section"
-                            />
-                            <Text classname="text-neutral-600 dark:text-neutral-300">
-                                You need to be an approved artist to access the
-                                Studio and publish 3D models on Spixord.
-                            </Text>
-                        </div>
-
-                        <div className="space-y-3">
-                            <Button
-                                text="Apply for Artist Role"
-                                onClick={handleApply}
-                                classname="w-full rounded-lg bg-blue-500 py-3 font-medium text-white transition-colors hover:bg-blue-600"
-                            />
-                            <Button
-                                text="Go to Home"
-                                onClick={handleGoHome}
-                                classname="w-full rounded-lg bg-neutral-200 py-3 font-medium text-neutral-800 transition-colors hover:bg-neutral-300 dark:bg-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-600"
-                            />
-                        </div>
-
-                        <div className="border-t border-neutral-200 pt-4 dark:border-neutral-700">
-                            <Text classname="text-center text-sm text-neutral-500 dark:text-neutral-400">
-                                Already applied? Check your application status
-                                in your account settings.
-                            </Text>
-                        </div>
-                    </div>
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background p-4">
+            <div className="w-full max-w-md space-y-6 rounded-lg bg-surface-raised p-8 shadow-xl">
+                <div className="space-y-2 text-center">
+                    <Heading
+                        text="Artist Access Required"
+                        level={2}
+                        variant="section"
+                    />
+                    <SubHeading
+                        className="text-center"
+                        variant="muted"
+                        text="You need to be an approved artist to access the Studio
+                        and publish 3D models on Spixord."
+                    />
                 </div>
-            </>
-        );
-    }
 
-    return <>{children}</>;
+                <div className="space-y-3">
+                    <Button
+                        text="Apply for Artist Role"
+                        onClick={() => navigate('/apply/artist')}
+                        fullWidth={true}
+                    />
+                    <Button
+                        text="Go to Home"
+                        onClick={() => navigate('/')}
+                        fullWidth={true}
+                        className="bg-neutral-200 text-neutral-800 transition-colors hover:bg-neutral-300 dark:bg-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-600"
+                    />
+                </div>
+
+                <div className="border-t border-border pt-4">
+                    <Text size="sm" align="center">
+                        Already applied? Check your application status in your
+                        account settings.
+                    </Text>
+                </div>
+            </div>
+        </div>
+    );
 };

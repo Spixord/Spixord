@@ -57,11 +57,8 @@ API_GUARD_ALLOWED_ORIGINS = CORS_ALLOWED_ORIGINS
 
 GRAPHENE = {"SCHEMA": "admin.schema.schema", "RELAY_CONNECTION_MAX_LIMIT": 100, "DEBUG": DEBUG}
 
-# JWT verification (shared lib). Issuer/audience are mandatory outside DEBUG.
-AUTH_JWKS_URL = need("AUTH_JWKS_URL")
-JWT_ISSUER = need("JWT_ISSUER")
-JWT_AUDIENCE = need("JWT_AUDIENCE")
-JWT_LEEWAY_SECONDS = 30
+AUTH_SESSION_COOKIE_NAME = "spixord_sid"
+API_GUARD_COOKIE_NAMES = (AUTH_SESSION_COOKIE_NAME,)
 
 # Events / service-to-service
 EVENT_BROKER_URL = need("EVENT_BROKER_URL")  # amqps://… in prod
@@ -70,7 +67,6 @@ INTERNAL_SERVICE_URLS = {"auth": need("AUTH_INTERNAL_URL"),
                          "applications": need("APPLICATIONS_INTERNAL_URL")}
 INTERNAL_OUTBOUND_SECRETS = {"auth": need("AUTH_FROM_ADMIN_SECRET"),
                              "applications": need("APPLICATIONS_FROM_ADMIN_SECRET")}
-INTERNAL_CALLER_SECRETS = {}
 
 TRUSTED_PROXY_CIDRS = os.getenv("TRUSTED_PROXY_CIDRS", "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16").split(",")
 

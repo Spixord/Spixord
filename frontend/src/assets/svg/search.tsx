@@ -1,16 +1,16 @@
 import React from 'react';
 
 interface SearchProps {
-    classname: string;
+    className?: string;
     width: number | string;
     height?: number | string;
 }
 
-const Search: React.FC<SearchProps> = ({ classname, height, width }) => {
+const Search: React.FC<SearchProps> = ({ className, height, width }) => {
     return (
         <svg
             xmlns="http://www.w3.org/2000/svg"
-            className={classname}
+            className={className}
             width={width}
             height={height}
             fill="none"

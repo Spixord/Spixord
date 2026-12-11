@@ -1,44 +1,43 @@
 version: "3"
 
+# Task runs every command through its own built-in POSIX shell (mvdan/sh), not
+# through bash/PowerShell. On Windows that shell has no coreutils, so host-side
+# commands such as `seq`, `sleep`, `tr`, `grep` do not exist.
+
 vars:
   COMPOSE: "docker compose -f docker-compose.local.yaml"
-
-  DOTNET_VERSION: '8.0'
-  NODE_VERSION: '22.13.1'
-  USERS_MANIFEST: "backend/auth/users.csv"
-  MAPPING_JSON: "backend/auth/user_ids_mapping.json"
-  TEMPLATE: "backend/upload/models_template.csv"
   MODELS_MANIFEST: "upload/models.csv"
+
+# Dummy credentials for LocalStack, used by host-side `aws` calls.
+env:
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+  AWS_DEFAULT_REGION: us-east-1
 
 tasks:
   setup:
     desc: "Set up the development environment"
     silent: true
     cmds:
-      - task check-docker
-      - task docker-build
-      - task start-infra
-      - task create-database
-      - task start-all
+      - task: start-all
 
   check-docker:
     desc: "Check if Docker is running and start it if needed"
     silent: true
+    run: once
     cmds:
       - echo "Checking Docker status..."
       - |
-        if [[ "$OS" == "Windows_NT" ]]; then
+        if [ "$OS" = "Windows_NT" ]; then
           PLATFORM="Windows"
         else
           PLATFORM=$(uname -s)
         fi
-        
-        # Cross-platform check if Docker is running
+
         if ! docker info > /dev/null 2>&1; then
           echo "Docker is not running, attempting to start..."
-        
-          # Windows-specific startup
-          if [[ "$PLATFORM" == "Windows" ]]; then
+
+          if [ "$PLATFORM" = "Windows" ]; then
             echo "Attempting to start Docker Desktop on Windows..."
             powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "
               \$dockerExePath = 'C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe'
@@ -53,10 +52,9 @@ tasks:
               } else {
                 Write-Host 'Docker Desktop is already running.' -ForegroundColor Green
               }
-            "
-        
-          # macOS-specific startup
-          elif [[ "$PLATFORM" == "Darwin" ]]; then
+            " || exit 1
+
+          elif [ "$PLATFORM" = "Darwin" ]; then
             if [ -d "/Applications/Docker.app" ]; then
               echo "Starting Docker Desktop for Mac..."
               open -a Docker
@@ -64,9 +62,8 @@ tasks:
               echo "Docker Desktop not found! Please start it manually or install Docker."
               exit 1
             fi
-        
-          # Linux-specific startup
-          elif [[ "$PLATFORM" == "Linux" ]]; then
+
+          elif [ "$PLATFORM" = "Linux" ]; then
             echo "Attempting to start Docker service..."
             if command -v systemctl > /dev/null; then
               sudo systemctl start docker || { echo "Failed to start Docker service with systemctl"; exit 1; }
@@ -76,31 +73,34 @@ tasks:
               echo "Unable to detect how to start Docker service. Please start Docker manually."
               exit 1
             fi
-        
+
           else
             echo "Unknown operating system. Please start Docker manually."
             exit 1
           fi
-        
-          # Wait for Docker to become available across all platforms
+
           echo "Waiting for Docker daemon to start (timeout: 2 minutes)..."
-          for i in {1..24}; do
+          i=0
+          while [ "$i" -lt 24 ]; do
+            i=$((i+1))
             if docker info > /dev/null 2>&1; then
               echo "Docker daemon is ready!"
               break
             fi
-        
-            if [ $i -eq 24 ]; then
+
+            if [ "$i" -eq 24 ]; then
               echo "Docker failed to start within the timeout period."
               exit 1
             fi
-        
-            echo "Waiting for Docker to become available... (${i}/24)"
-        
-            if [[ "$PLATFORM" == "Windows" ]]; then
-              timeout /t 5 /nobreak >nul  # Windows sleep alternative
+
+            echo "Waiting for Docker to become available... ($i/24)"
+
+            # `sleep` / `timeout` are not available (or not usable) in Task's
+            # shell on Windows, so sleep through PowerShell there.
+            if [ "$PLATFORM" = "Windows" ]; then
+              powershell.exe -NoProfile -Command "Start-Sleep -Seconds 5"
             else
-              sleep 5  # macOS/Linux sleep
+              sleep 5
             fi
           done
         else
@@ -112,7 +112,7 @@ tasks:
     silent: true
     cmds:
       - echo "Configuring environment variables..."
-      - uv run --no-project --with cryptography python configure_envs.py
+      - uv run --no-project python configure_envs.py
 
   docker-build:
     desc: "Build all Docker images"
@@ -123,49 +123,30 @@ tasks:
       - '{{.COMPOSE}} build'
 
   start-infra:
-    desc: "Start infrastructure services"
+    desc: "Start infrastructure services (waits for healthchecks)"
     silent: true
+    run: once
     deps: [ check-docker ]
     cmds:
       - echo "Starting infrastructure services..."
-      - '{{.COMPOSE}} up -d postgres localstack rabbitmq redis terraform'
+      - '{{.COMPOSE}} up -d --wait postgres rabbitmq redis'
+      - '{{.COMPOSE}} up -d localstack terraform'
 
   create-database:
     desc: "Create the local PostgreSQL database if it does not exist"
     silent: true
+    deps: [ start-infra ]
     cmds:
       - echo "Waiting for PostgreSQL..."
       - |
-        ready=0
-
-        for i in {1..30}; do
-          if {{.COMPOSE}} exec -T postgres pg_isready -U postgres -d postgres >/dev/null 2>&1; then
-            ready=1
-            echo "PostgreSQL is ready!"
-            break
-          fi
-
-          echo "Waiting for PostgreSQL... (${i}/30)"
-          sleep 2
-        done
-
-        if [ "$ready" -ne 1 ]; then
-          echo "PostgreSQL did not become ready."
-          exit 1
-        fi
-
+        {{.COMPOSE}} exec -T postgres sh -c 'i=0; until pg_isready -U postgres -d postgres >/dev/null 2>&1; do i=$((i+1)); if [ "$i" -ge 30 ]; then echo "PostgreSQL did not become ready." >&2; exit 1; fi; echo "Waiting for PostgreSQL... ($i/30)"; sleep 2; done; echo "PostgreSQL is ready!"'
       - |
-        if {{.COMPOSE}} exec -T postgres psql -U postgres -d local-rds-spixord -c "SELECT 1" >/dev/null 2>&1; then
-          echo "Database local-rds-spixord already exists."
-        else
-          echo "Creating database local-rds-spixord..."
-          {{.COMPOSE}} exec -T postgres psql -U postgres -d postgres -c 'CREATE DATABASE "local-rds-spixord";'
-          echo "Database created successfully."
-        fi
+        {{.COMPOSE}} exec -T postgres sh -c 'if psql -U postgres -d postgres -lqt | cut -d "|" -f1 | grep -q "local-rds-spixord"; then echo "Database local-rds-spixord already exists."; else echo "Creating database local-rds-spixord..."; psql -U postgres -d postgres -c "CREATE DATABASE \"local-rds-spixord\";" && echo "Database created successfully."; fi'
 
   start-backend:
     desc: "Start all Django backend services"
     silent: true
+    run: once
     deps: [ check-docker ]
     cmds:
       - echo "Starting backend services..."
@@ -194,6 +175,7 @@ tasks:
   backend-migrate:
     desc: "Apply existing Django migrations for all backend services"
     silent: true
+    run: once
     deps: [ start-backend ]
     cmds:
       - echo "Applying Auth migrations..."
@@ -212,6 +194,13 @@ tasks:
       - '{{.COMPOSE}} exec -T editor-backend python manage.py migrate --noinput'
 
       - echo "All migrations applied successfully."
+
+  register-oidc-clients:
+    desc: "Create or update first-party OIDC clients"
+    silent: true
+    deps: [ backend-migrate ]
+    cmds:
+      - '{{.COMPOSE}} exec -T auth python manage.py register_oidc_clients'
 
   start-workers:
     desc: "Start event consumers, outbox relays and Celery workers"
@@ -246,8 +235,11 @@ tasks:
     deps: [ run-gateway ]
     cmds:
       - echo "Waiting for gateway..."
-      - '{{.COMPOSE}} exec fusion-gateway bash -c "while ! nc -z localhost 5098; do sleep 1; done"'
-      - '{{.COMPOSE}} exec fusion-gateway bash -c "get-graphql-schema http://0.0.0.0:5098/graphql/ > gateway/schema.graphql"'
+      # Waits for an actual HTTP response and gives up
+      # after 60s instead of looping forever.
+      - |
+        {{.COMPOSE}} exec -T fusion-gateway bash -c 'for i in $(seq 1 60); do curl -sf http://localhost:5098/graphql/ >/dev/null && exit 0; sleep 1; done; echo "Gateway did not become ready." >&2; exit 1'
+      - '{{.COMPOSE}} exec -T fusion-gateway bash -c "get-graphql-schema http://0.0.0.0:5098/graphql/ > gateway/schema.graphql"'
 
   frontend-build:
     desc: "Build and start frontend"
@@ -268,11 +260,11 @@ tasks:
       - '{{.COMPOSE}} up -d nginx'
 
   upload-init:
-    desc: "Initialize LocalStack: create S3 bucket, apply CORS, and provision DynamoDB table"
+    desc: "Initialize LocalStack for uploads: S3 bucket, CORS, DynamoDB table"
     silent: true
     deps: [ start-infra ]
     cmds:
-      - echo "Creating S3 bucket for upload-dev in LocalStack..."
+      - echo "Creating S3 bucket upload-dev in LocalStack..."
       - |
         if {{.COMPOSE}} exec -T localstack awslocal s3api head-bucket --bucket upload-dev >/dev/null 2>&1; then
           echo "Bucket upload-dev already exists."
@@ -284,35 +276,36 @@ tasks:
       - aws --endpoint-url=http://127.0.0.1:4566/ s3api put-bucket-cors --bucket upload-dev --cors-configuration file://localstack/s3/upload-cors.json
       - echo "Checking if DynamoDB table Assets exists..."
       - |
-        if aws dynamodb describe-table \
-          --table-name Assets \
-          --endpoint-url=http://127.0.0.1:4566/ \
-          --region us-east-1 >/dev/null 2>&1; then
-
+        if aws dynamodb describe-table --table-name Assets --endpoint-url=http://127.0.0.1:4566/ --region us-east-1 >/dev/null 2>&1; then
           echo "Table Assets already exists. Preserving it."
-
         else
           echo "Creating table Assets..."
-          python backend/create_dynamo_table.py
+          uv run --no-project --with boto3 python backend/create_dynamo_table.py
         fi
 
   editor-init:
-    desc: "Initialize LocalStack: create S3 bucket, apply CORS, and provision DynamoDB table"
+    desc: "Initialize LocalStack for the editor: S3 bucket and CORS"
     silent: true
     deps: [ start-infra ]
     cmds:
-      - echo "Creating S3 bucket for upload-dev in LocalStack..."
-      - '{{.COMPOSE}} exec localstack awslocal --endpoint-url=http://localhost:4566/ s3api create-bucket --bucket editor-scenes-dev --region us-east-1'
+      - echo "Creating S3 bucket editor-scenes-dev in LocalStack..."
+      - |
+        if {{.COMPOSE}} exec -T localstack awslocal s3api head-bucket --bucket editor-scenes-dev >/dev/null 2>&1; then
+          echo "Bucket editor-scenes-dev already exists."
+        else
+          echo "Creating bucket editor-scenes-dev..."
+          {{.COMPOSE}} exec -T localstack awslocal s3api create-bucket --bucket editor-scenes-dev --region us-east-1
+        fi
       - echo "Applying CORS configuration to S3 bucket..."
       - aws --endpoint-url=http://127.0.0.1:4566/ s3api put-bucket-cors --bucket editor-scenes-dev --cors-configuration file://localstack/s3/editor-cors.json
 
   bulk-create-users:
     desc: "Create users from CSV and emit user_ids_mapping.json"
     silent: true
-#    dir: backend/auth
+    deps: [ start-backend ]
     cmds:
       - echo "Creating users from CSV..."
-      - '{{.COMPOSE}} exec auth python manage.py bulk_create_users -m users.csv'
+      - '{{.COMPOSE}} exec -T auth python manage.py bulk_create_users -m users.csv'
 
   generate-models-manifest:
     desc: "Generate models.csv by merging mapping JSON with your model template"
@@ -322,7 +315,7 @@ tasks:
     dir: backend
     cmds:
       - echo "Generating models manifest from mapping JSON..."
-      - python generate_models_csv.py --mapping auth/user_ids_mapping.json --template upload/models_template.csv --out {{.MODELS_MANIFEST}}
+      - uv run --no-project python generate_models_csv.py --mapping auth/user_ids_mapping.json --template upload/models_template.csv --out {{.MODELS_MANIFEST}}
 
   wait-5-seconds:
     desc: "Wait for 5 seconds"
@@ -331,21 +324,17 @@ tasks:
       - generate-models-manifest
     cmds:
       - echo "Waiting for 5 seconds..."
-      - |
-        python - <<'EOF'
-        import time
-        time.sleep(5)
-        EOF
+      - uv run --no-project python -c "import time; time.sleep(5)"
 
   bulk-upload-assets:
     desc: "Upload models + previews from CSV"
     silent: true
     deps:
       - wait-5-seconds
-#    dir: backend/upload
+      - upload-init
     cmds:
       - echo "Uploading assets from models.csv..."
-      - '{{.COMPOSE}} exec upload python manage.py bulk_upload_assets -m models.csv'
+      - '{{.COMPOSE}} exec -T upload python manage.py bulk_upload_assets -m models.csv'
 
   bulk-all:
     desc: "Create users, build models manifest, upload assets"
@@ -362,6 +351,7 @@ tasks:
       - task: start-infra
       - task: create-database
       - task: backend-migrate
+      - task: register-oidc-clients
       - task: start-workers
       - task: backfill-projections
       - task: generate-gateway-schema
@@ -380,24 +370,23 @@ tasks:
     silent: true
     cmds:
       - echo "Stopping Docker services..."
-      - '{{.COMPOSE}} down'
-      - echo "Stopping Hot Chocolate gateway..."
-      - |
-        if [[ "$OS" == "Windows_NT" ]]; then
-          powershell -ExecutionPolicy Bypass -Command "
-            \$port = Get-NetTCPConnection -LocalPort 5098 -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -First 1;
-            if (\$port) { Stop-Process -Id \$port -Force -ErrorAction SilentlyContinue; Write-Host 'Gateway process stopped' } else { Write-Host 'No gateway process found on port 5098' }
-          "
-        else
-          lsof -ti:5098 | xargs kill -9 2>/dev/null || true
-        fi
+      # The gateway runs in Docker, so `down` already stops it. The old
+      # host-process kill on port 5098 is no longer needed.
+      - '{{.COMPOSE}} down --remove-orphans'
 
   clean:
     desc: "Stop services and remove volumes"
     silent: true
     cmds:
       - echo "Stopping services and cleaning up volumes..."
-      - '{{.COMPOSE}} down -v'
+      - '{{.COMPOSE}} down -v --remove-orphans'
+
+  invite-beta:
+    desc: "Invite emails to the closed beta: task invite-beta -- a@x.com b@y.com"
+    silent: true
+    deps: [ start-backend ]
+    cmds:
+      - '{{.COMPOSE}} exec -T auth python manage.py invite_beta {{.CLI_ARGS}}'
 
   shell:
     desc: "Open a shell in a container"

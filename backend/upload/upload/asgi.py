@@ -1,18 +1,22 @@
-# backend/upload/upload/asgi.py
-
 import os
+
 from django.core.asgi import get_asgi_application
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "upload.settings")
+django_asgi = get_asgi_application()
+
 from channels.routing import ProtocolTypeRouter, URLRouter
-from channels.auth import AuthMiddlewareStack
+from channels.security.websocket import OriginValidator
+from django.conf import settings
 
-env = os.getenv("DJANGO_ENV", "local")
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", f"upload.settings.{env}")
-
-django_asgi_app = get_asgi_application()
-
+from backend_shared.ws_auth import AuthMiddleware
 from upload.routing import websocket_urlpatterns
 
 application = ProtocolTypeRouter({
-    "http": django_asgi_app,
-    "websocket": AuthMiddlewareStack(URLRouter(websocket_urlpatterns)),
+    "http": django_asgi,
+    # Origin check first (blocks cross-site WebSocket hijacking), then auth.
+    "websocket": OriginValidator(
+        AuthMiddleware(URLRouter(websocket_urlpatterns)),
+        settings.CORS_ALLOWED_ORIGINS,
+    ),
 })

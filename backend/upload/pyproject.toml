@@ -10,17 +10,14 @@ dependencies = [
     "boto3",
     "numpy>=2.3.0",
     "pillow>=11.2.1",
-    "black>=24.10.0",
     "python-dotenv",
-    "celery>=5.4.0",
     "backend_shared",
     "redis",
     "django-redis",
     "bleach>=6.2.0",
     "channels",
-    "strawberry-graphql[channels, django]>=0.281.0",
+    "graphene-django",
     "channels-redis",
-    "django-graphql-jwt",
     "daphne>=4.2.1"
 ]
 

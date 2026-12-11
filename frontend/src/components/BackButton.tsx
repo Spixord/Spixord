@@ -5,8 +5,8 @@ interface BackButtonProps {
     onClick?: () => void;
     fallbackUrl?: string;
     label?: string;
-    classname?: string;
-    baseclass?: string;
+    className?: string;
+    baseClass?: string;
     disabled?: boolean;
     showLabel?: boolean;
 }
@@ -15,19 +15,19 @@ const BackButton: React.FC<BackButtonProps> = ({
     onClick,
     fallbackUrl = '/',
     label = 'Back',
-    classname = '',
-    baseclass = '',
+    className = '',
+    baseClass = '',
     disabled = false,
-    showLabel = false,
+    showLabel = true,
 }) => {
     // Arrow left icon SVG
     const ArrowLeftIcon = () => (
         <svg
-            className={`h-12 w-12 ${classname}`}
+            className={`w-5 shrink-0 fill-current ${className}`}
             xmlns="http://www.w3.org/2000/svg"
             viewBox="0 -960 960 960"
-            role="button"
-            aria-label="Go back"
+            aria-hidden="true"
+            focusable="false"
         >
             <path d="M560-240 320-480l240-240 56 56-184 184 184 184-56 56Z" />
         </svg>
@@ -44,9 +44,6 @@ const BackButton: React.FC<BackButtonProps> = ({
         if (window.history.length > 1) {
             window.history.back();
         } else {
-            // Fallback navigation - you can customize this based on your routing library
-            // For React Router: navigate(fallbackUrl)
-            // For Next.js: router.push(fallbackUrl)
             window.location.href = fallbackUrl;
         }
     };
@@ -56,7 +53,7 @@ const BackButton: React.FC<BackButtonProps> = ({
             type="button"
             onClick={handleBack}
             disabled={disabled}
-            className={`flex items-center ${baseclass} ${disabled ? 'cursor-no-drop' : 'cursor-pointer'}`}
+            className={`m-4 inline-flex items-center gap-1 rounded-md p-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${baseClass}`}
             whileHover={!disabled ? { scale: 1.02 } : undefined}
             whileTap={!disabled ? { scale: 0.98 } : undefined}
             initial={{ opacity: 0, x: -10 }}

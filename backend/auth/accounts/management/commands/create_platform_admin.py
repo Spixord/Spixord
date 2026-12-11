@@ -1,4 +1,3 @@
-from datetime import date
 from getpass import getpass
 
 from django.contrib.auth import get_user_model
@@ -26,10 +25,6 @@ class Command(BaseCommand):
         except ValidationError as e:
             raise CommandError("; ".join(e.messages))
         user = User.objects.create_superuser(
-            email=email, password=pw, first_name="Platform", last_name="Admin",
-            date_of_birth=date(2000, 1, 1), gender="", address="", preferred_lang="en",
-            company="Spixord", job_title="Administrator", industry="", experience=0,
+            email=email, password=pw, first_name="Platform", last_name="Admin"
         )
-        user.is_verified = True
-        user.save(update_fields=["is_verified"])
         self.stdout.write(f"created {user.email}")

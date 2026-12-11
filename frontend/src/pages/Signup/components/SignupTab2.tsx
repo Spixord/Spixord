@@ -49,7 +49,7 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
     const [lastNameError, setLastNameError] = useState('');
     const [showDialog, setShowDialog] = useState(false);
 
-    const handleContinue2Click = (e: React.FormEvent) => {
+    const handleContinue2Click = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
 
         const err1 = validateFirstName(firstName);
@@ -85,9 +85,36 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
         }
     };
 
+    const passwordRequirements = [
+        {
+            label: 'At least 8 characters',
+            met: passwordError.hasMinLength,
+        },
+        {
+            label: 'At least 1 lowercase letter',
+            met: passwordError.hasLowerCase,
+        },
+        {
+            label: 'At least 1 uppercase letter',
+            met: passwordError.hasUpperCase,
+        },
+        {
+            label: 'At least 1 number',
+            met: passwordError.hasNumber,
+        },
+        {
+            label: 'At least 1 special character',
+            met: passwordError.hasSpecialCharacter,
+        },
+        {
+            label: 'Does not contain your email, first name or last name',
+            met: passwordError.hasNoEmailFirstNameLastName,
+        },
+    ];
+
     return (
         <div>
-            <div className="relative w-[24vw] items-center justify-center max-md:w-[60vw]">
+            <div className="relative w-full">
                 <InputField
                     label="First Name"
                     id={'firstName'}
@@ -156,119 +183,40 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                 {showDialog && (
                     <DialogBox
                         content={
-                            <>
-                                <div className={'mb-1 flex'}>
-                                    {passwordError.hasMinLength ? (
-                                        <Check
-                                            classname={'fill-green-400'}
-                                            height={'20px'}
-                                            width={'20px'}
-                                        />
-                                    ) : (
-                                        <Cross
-                                            classname={'fill-red-500'}
-                                            height={'20px'}
-                                            width={'20px'}
-                                        />
-                                    )}
-                                    <p className={'ml-0.5'}>
-                                        Has atleast 8 characters
-                                    </p>
-                                </div>
-                                <div className={'mb-1 flex'}>
-                                    {passwordError.hasLowerCase ? (
-                                        <Check
-                                            classname={'fill-green-400'}
-                                            height={'20px'}
-                                            width={'20px'}
-                                        />
-                                    ) : (
-                                        <Cross
-                                            classname={'fill-red-500'}
-                                            height={'20px'}
-                                            width={'20px'}
-                                        />
-                                    )}
-                                    <p className={'ml-0.5'}>
-                                        Has atleast 1 lowercase letter
-                                    </p>
-                                </div>
-                                <div className={'mb-1 flex'}>
-                                    {passwordError.hasUpperCase ? (
-                                        <Check
-                                            classname={'fill-green-400'}
-                                            height={'20px'}
-                                            width={'20px'}
-                                        />
-                                    ) : (
-                                        <Cross
-                                            classname={'fill-red-500'}
-                                            height={'20px'}
-                                            width={'20px'}
-                                        />
-                                    )}
-                                    <p className={'ml-0.5'}>
-                                        Has atleast 1 uppercase letter
-                                    </p>
-                                </div>
-                                <div className={'mb-1 flex'}>
-                                    {passwordError.hasNumber ? (
-                                        <Check
-                                            classname={'fill-green-400'}
-                                            height={'20px'}
-                                            width={'20px'}
-                                        />
-                                    ) : (
-                                        <Cross
-                                            classname={'fill-red-500'}
-                                            height={'20px'}
-                                            width={'20px'}
-                                        />
-                                    )}
-                                    <p className={'ml-0.5'}>
-                                        Has atleast 1 number
-                                    </p>
-                                </div>
-                                <div className={'mb-1 flex'}>
-                                    {passwordError.hasSpecialCharacter ? (
-                                        <Check
-                                            classname={'fill-green-400'}
-                                            height={'20px'}
-                                            width={'20px'}
-                                        />
-                                    ) : (
-                                        <Cross
-                                            classname={'fill-red-500'}
-                                            height={'20px'}
-                                            width={'20px'}
-                                        />
-                                    )}
-                                    <p className={'ml-0.5'}>
-                                        Has atleast 1 special character
-                                    </p>
-                                </div>
-                                <div className={'flex'}>
-                                    {passwordError.hasNoEmailFirstNameLastName ? (
-                                        <Check
-                                            classname={'fill-green-400'}
-                                            height={'20px'}
-                                            width={'20px'}
-                                        />
-                                    ) : (
-                                        <Cross
-                                            classname={'fill-red-500'}
-                                            height={'20px'}
-                                            width={'20px'}
-                                        />
-                                    )}
-                                    <p className={'ml-0.5'}>
-                                        Does not contain your email, first name
-                                        or last name
-                                    </p>
-                                </div>
-                            </>
+                            <div className="space-y-2">
+                                {passwordRequirements.map(({ label, met }) => {
+                                    const StatusIcon = met ? Check : Cross;
+
+                                    return (
+                                        <div
+                                            key={label}
+                                            className="flex items-center gap-2"
+                                        >
+                                            <StatusIcon
+                                                classname={`h-5 w-5 shrink-0 fill-current ${
+                                                    met
+                                                        ? 'text-success'
+                                                        : 'text-danger'
+                                                }`}
+                                                height="20px"
+                                                width="20px"
+                                            />
+
+                                            <span
+                                                className={`text-sm ${
+                                                    met
+                                                        ? 'text-success'
+                                                        : 'text-danger'
+                                                }`}
+                                            >
+                                                {label}
+                                            </span>
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         }
-                        className={'top-10 w-96 text-sm'}
+                        className={'top-0 w-96 text-sm'}
                     />
                 )}
 
@@ -291,13 +239,13 @@ const SignupTab2: React.FC<SignupTab2Props> = ({
                 />
             </div>
             <br />
-            <div className={'flex w-[24vw] justify-end max-md:w-[60vw]'}>
+            <div className="mt-6 flex w-full justify-end">
                 <Button
-                    classname={'w-[12vw] max-md:w-[30vw]'}
+                    className="w-full"
                     text="Next Step"
-                    type={'button'}
+                    type="button"
                     onClick={handleContinue2Click}
-                    isForwardStep={true}
+                    isForwardStep
                 />
             </div>
         </div>

@@ -28,7 +28,7 @@ export const LoginTab2: React.FC<LoginTab2Props> = ({
 
     return (
         <div>
-            <div className="relative w-[24vw] items-center justify-center max-md:w-[60vw]">
+            <div className="relative w-full">
                 <InputField
                     label={'Password'}
                     type={'password'}

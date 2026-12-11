@@ -35,7 +35,7 @@ const AdminDashboard: React.FC = () => {
     if (fatal && isForbidden(fatal)) {
         return (
             <div className="w-full">
-                <MegaMenu classname="z-10" />
+                <MegaMenu />
                 <div className="mx-auto mt-24 max-w-md text-center">
                     <Heading text="Access denied" level={1} variant="page" />
                     <Text color="muted">
@@ -48,7 +48,7 @@ const AdminDashboard: React.FC = () => {
 
     return (
         <div className="w-full">
-            <MegaMenu classname="z-10" />
+            <MegaMenu />
             <div className="mx-auto max-w-6xl px-6 py-10">
                 <div className="mb-6 flex items-center justify-between">
                     <Heading text="Admin Console" level={1} variant="page" />

@@ -93,4 +93,3 @@ public class AuthorizationHandler : DelegatingHandler
         return response;
     }
 }
-

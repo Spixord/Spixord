@@ -1,10 +1,3 @@
-# backend/upload/asset/models.py
-
-import uuid
-
-from django.db import models
-
-
 # class Asset(models.Model):
 #     FORMAT_CHOICES = [
 #         ('glb', 'GLB'),

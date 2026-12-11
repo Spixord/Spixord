@@ -36,8 +36,9 @@ yarn-error.log*
 /.idea
 /.vscode
 
-### Backend - applications microservice
+### Backend
 *.fsp
+*.egg-info/
 /commands.txt
 /backend/*.log
 /backend/*.pot

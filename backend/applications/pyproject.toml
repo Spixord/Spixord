@@ -12,7 +12,6 @@ dependencies = [
     "python-dotenv",
     "django-storages>=1.14.4",
     "boto3",
-    "django-graphql-jwt",
     "kombu",
     "requests",
     "django-cors-headers",

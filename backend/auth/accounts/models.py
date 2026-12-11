@@ -9,94 +9,25 @@ from backend_shared.events.models import OutboxEventBase, ProcessedEventBase
 
 
 class UserManager(BaseUserManager):
-    def create_user(
-        self,
-        email,
-        first_name,
-        last_name,
-        date_of_birth,
-        gender,
-        address,
-        preferred_lang,
-        company,
-        job_title,
-        industry,
-        experience,
-        password=None,
-    ):
-        """
-        Creates and saves a User with the given email, details, and password.
-        """
+    @classmethod
+    def normalize_email(cls, email):
+        return (email or "").strip().lower()
+
+    def _create(self, email, password, **extra):
         if not email:
             raise ValueError("User must have an email address")
-
-        user = self.model(
-            email=self.normalize_email(email),
-            first_name=first_name,
-            last_name=last_name,
-            date_of_birth=date_of_birth,
-            gender=gender,
-            address=address,
-            preferred_lang=preferred_lang,
-            company=company,
-            job_title=job_title,
-            industry=industry,
-            experience=experience,
-        )
-        user.set_password(password)
-        user.save(using=self._db)
-
-        # Assign default role "USER" if not specified.
-        default_role, created = Role.objects.get_or_create(
-            name="USER",
-            defaults={"permissions": []},
-        )
-        user.roles.add(default_role)
-
+        user = self.model(email=self.normalize_email(email), **extra)
+        user.set_password(password)  # None -> unusable password (social accounts)
+        user.save(using=self._db)  # post_save signal assigns the USER role
         return user
 
-    def create_superuser(
-        self,
-        email,
-        first_name,
-        last_name,
-        date_of_birth,
-        gender,
-        address,
-        preferred_lang,
-        company,
-        job_title,
-        industry,
-        experience,
-        password=None,
-    ):
-        """
-        Creates and saves a superuser with the given email, details, and password.
-        Also assigns the ADMIN role to the user.
-        """
-        user = self.create_user(
-            email,
-            first_name=first_name,
-            last_name=last_name,
-            date_of_birth=date_of_birth,
-            gender=gender,
-            address=address,
-            preferred_lang=preferred_lang,
-            company=company,
-            job_title=job_title,
-            industry=industry,
-            experience=experience,
-            password=password,
-        )
-        user.is_admin = True
-        # Clear default roles and assign the ADMIN role.
-        user.roles.clear()
-        admin_role, created = Role.objects.get_or_create(
-            name="ADMIN",
-            defaults={"permissions": []},
-        )
-        user.roles.add(admin_role)
-        user.save(using=self._db)
+    def create_user(self, email, password=None, **extra):
+        return self._create(email, password, **extra)
+
+    def create_superuser(self, email, password=None, **extra):
+        user = self._create(email, password, is_admin=True, is_verified=True, **extra)
+        admin_role, _ = Role.objects.get_or_create(name="ADMIN", defaults={"permissions": []})
+        user.roles.set([admin_role])
         return user
 
 
@@ -121,16 +52,16 @@ class User(AbstractBaseUser):
         primary_key=True, default=uuid.uuid4, editable=False, unique=True
     )
     email = models.EmailField(verbose_name="Email", max_length=255, unique=True)
-    first_name = models.CharField(max_length=200)
-    last_name = models.CharField(max_length=200)
-    date_of_birth = models.DateField()
-    gender = models.CharField(max_length=200)
-    address = models.CharField(max_length=600)
-    preferred_lang = models.CharField(max_length=200)
-    company = models.CharField(max_length=200)
-    job_title = models.CharField(max_length=200)
-    industry = models.CharField(max_length=400)
-    experience = models.IntegerField()
+    first_name = models.CharField(max_length=200, blank=True, default="")
+    last_name = models.CharField(max_length=200, blank=True, default="")
+    date_of_birth = models.DateField(null=True, blank=True)
+    gender = models.CharField(max_length=200, blank=True, default="")
+    address = models.CharField(max_length=600, blank=True, default="")
+    preferred_lang = models.CharField(max_length=200, default="en")
+    company = models.CharField(max_length=200, blank=True, default="")
+    job_title = models.CharField(max_length=200, blank=True, default="")
+    industry = models.CharField(max_length=400, blank=True, default="")
+    experience = models.IntegerField(null=True, blank=True)
     roles = models.ManyToManyField(Role, related_name="users")
     is_active = models.BooleanField(default=True)
     is_verified = models.BooleanField(default=False)
@@ -141,21 +72,14 @@ class User(AbstractBaseUser):
     objects = UserManager()
 
     USERNAME_FIELD = "email"
-    REQUIRED_FIELDS = [
-        "first_name",
-        "last_name",
-        "date_of_birth",
-        "gender",
-        "address",
-        "preferred_lang",
-        "company",
-        "job_title",
-        "industry",
-        "experience",
-    ]
+    REQUIRED_FIELDS = []
 
     def __str__(self):
         return self.email
+
+    def save(self, *args, **kwargs):
+        self.email = UserManager.normalize_email(self.email)
+        super().save(*args, **kwargs)
 
     def has_perm(self, perm, obj=None):
         """Return True if the user has a specific permission."""
@@ -183,13 +107,6 @@ class User(AbstractBaseUser):
     def is_staff(self):
         """Return True if the user is a member of staff."""
         return self.is_admin
-
-    def clean(self):
-        """
-        Ensure that the user always has at least one role assigned.
-        """
-        if not self.pk and not self.roles.exists():
-            raise ValueError("User must have at least one role.")
 
 
 class UserPreferences(models.Model):
@@ -233,3 +150,10 @@ class Waitlist(models.Model):
 
     def __str__(self):
         return f"{self.email} - {'Verified' if self.is_verified else 'Pending'}"
+
+class BetaInvite(models.Model):
+    email = models.EmailField(unique=True, max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.email

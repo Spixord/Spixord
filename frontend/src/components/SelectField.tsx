@@ -2,6 +2,7 @@ import React from 'react';
 
 interface SelectFieldProps {
     id: string;
+    placeholder?: string;
     label: string;
     value?: string;
     onChange: React.ChangeEventHandler<HTMLSelectElement>;
@@ -18,6 +19,7 @@ interface SelectFieldProps {
 
 const SelectField: React.FC<SelectFieldProps> = ({
     id,
+    placeholder,
     label,
     value,
     onChange,
@@ -61,6 +63,7 @@ const SelectField: React.FC<SelectFieldProps> = ({
                             : 'border-input focus-visible:ring-ring'
                     } ${selectClassName} `}
                 >
+                    {placeholder && <option value="">{placeholder}</option>}
                     {options.map((option, index) => (
                         <option key={`${option}-${index}`} value={option}>
                             {option}

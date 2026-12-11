@@ -25,27 +25,10 @@ CORS_ALLOWED_ORIGINS = os.getenv(
 
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
-JWT_COOKIE_SECURE = True
 SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "63072000"))
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-
-# override base.py key-loading logic
-JWT_PRIVATE_KEY = os.getenv("JWT_PRIVATE_KEY", "").strip()
-JWT_PUBLIC_KEY = os.getenv("JWT_PUBLIC_KEY", "").strip()
-
-if not JWT_PRIVATE_KEY or not JWT_PUBLIC_KEY:
-    raise RuntimeError("JWT_PRIVATE_KEY and JWT_PUBLIC_KEY must be set in production")
-
-GRAPHQL_JWT.update(
-    {
-        "JWT_PRIVATE_KEY": JWT_PRIVATE_KEY,
-        "JWT_PUBLIC_KEY": JWT_PUBLIC_KEY,
-        "JWT_ALGORITHM": os.getenv("JWT_ALGORITHM", "RS256"),
-        "JWT_ISSUER": os.getenv("JWT_ISSUER", "https://api.spixord.com"),
-    }
-)
 
 LOGGING["root"]["level"] = "INFO"
 LOGGING["loggers"] = {

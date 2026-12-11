@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { PreferencesContext } from '@contexts/PreferencesContext';
 import { AnimatePresence, motion } from 'framer-motion';
 import Account from '@assets/svg/account';
@@ -31,7 +31,6 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
 
     const { darkMode, toggleDarkMode } = preferencesContext;
     const [isDropdownOpen, setIsDropdownOpen] = useState<boolean>(false);
-    const navigate = useNavigate();
     const dropdownRef = useRef<HTMLDivElement | null>(null);
 
     // Get the clearAuth method from our auth store
@@ -64,10 +63,15 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({
 
     const handleLogout = () => {
         logoutUser(
-            () => {
-                // Clear the global auth state on successful logout
+            (response) => {
+                if (!response.logout?.success) {
+                    console.error('Logout was not confirmed by the server');
+                    return;
+                }
                 clearAuth();
-                navigate('/login');
+                // Full reload: drops the Relay store, so no cached data from this
+                // user survives into the next session.
+                window.location.assign('/login');
             },
             (error) => {
                 console.error('Logout failed:', error);

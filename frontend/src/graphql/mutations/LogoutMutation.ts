@@ -1,14 +1,11 @@
 import { commitMutation, graphql } from 'react-relay';
 import environment from '../../environment';
-import { LogoutMutation } from '@graphql/mutations/__generated__/LogoutMutation.graphql';
+import type { LogoutMutation } from '@graphql/mutations/__generated__/LogoutMutation.graphql';
 
 const logoutMutation = graphql`
     mutation LogoutMutation {
-        deleteTokenCookie(input: {}) {
-            deleted
-        }
-        deleteRefreshTokenCookie(input: {}) {
-            deleted
+        logout(input: {}) {
+            success
         }
     }
 `;
@@ -20,10 +17,7 @@ export function logoutUser(
     commitMutation<LogoutMutation>(environment, {
         mutation: logoutMutation,
         variables: {},
-        onCompleted: (response) => {
-            console.log('Logout successful:', response);
-            onCompleted(response);
-        },
+        onCompleted: (response) => onCompleted(response),
         onError,
     });
 }

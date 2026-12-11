@@ -6,7 +6,7 @@ import { Button } from '@components/Button';
 import { MyArtistApplicationQuery } from '@graphql/queries/MyArtistApplicationQuery';
 import type { MyArtistApplicationQuery as MyArtistApplicationQueryType } from '@graphql/queries/__generated__/MyArtistApplicationQuery.graphql';
 import { useSnackbar } from 'notistack';
-import { User } from '@types/user';
+import { User } from '@shared-types/user';
 
 interface Props {
     user: User;
@@ -254,7 +254,7 @@ const ArtistProfileInner: React.FC<Props> = ({
                                 onClick={() =>
                                     (window.location.href = applyRoute)
                                 }
-                                classname="bg-blue-500 text-white hover:bg-blue-600"
+                                className="bg-blue-500 text-white hover:bg-blue-600"
                             />
                         </div>
                     )}
@@ -297,7 +297,7 @@ const ArtistProfileInner: React.FC<Props> = ({
                 <Button
                     text="Apply for Artist Role"
                     onClick={() => (window.location.href = applyRoute)}
-                    classname="bg-blue-500 text-white hover:bg-blue-600"
+                    className="bg-blue-500 text-white hover:bg-blue-600"
                 />
             </div>
         </div>

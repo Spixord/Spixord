@@ -5,7 +5,6 @@ const config = {
     singleQuote: true,
     plugins: ['prettier-plugin-tailwindcss'],
     tailwindStylesheet: './src/index.css',
-    tailwindAttributes: ['classname'],
 };
 
 export default config;

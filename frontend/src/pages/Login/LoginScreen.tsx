@@ -10,9 +10,12 @@ import { loginUser } from '@graphql/mutations/LoginMutation';
 import LogoIcon from '@assets/svg/logo-icon';
 import { useAuthStore } from '@stores/authStore';
 import { LoginMutation$data } from '@graphql/mutations/__generated__/LoginMutation.graphql';
-import { validateEmail } from '@features/applications/Validations';
 import BackButton from '@components/BackButton';
 import space from '@assets/img/Space.png';
+import { validateEmail } from '@features/authentication/Validations';
+
+type LoginPayload = NonNullable<LoginMutation$data['login']>;
+type LoginUser = NonNullable<LoginPayload['user']>;
 
 interface LocationState {
     from?: Location;
@@ -30,8 +33,28 @@ const LoginScreen: React.FC = () => {
     const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
     const setAuth = useAuthStore((state) => state.setAuth);
 
+    const getReturnTo = (): string | null => {
+        const value = new URLSearchParams(location.search).get('returnTo');
+        // same-origin absolute paths only
+        return value && value.startsWith('/') && !value.startsWith('//')
+            ? value
+            : null;
+    };
+
+    const goTo = (path: string, state?: object) => {
+        if (path.startsWith('/editor')) {
+            window.location.assign(path); // served by nginx, not by the React router
+        } else {
+            navigate(path, { replace: true, state });
+        }
+    };
+
     const getRedirectPath = () => {
         const state = location.state as LocationState;
+        const returnTo = getReturnTo();
+        if (returnTo) {
+            return returnTo;
+        }
         if (state?.returnTo) {
             return state.returnTo;
         }
@@ -59,7 +82,7 @@ const LoginScreen: React.FC = () => {
         // Redirect if already authenticated
         if (isAuthenticated) {
             const redirectPath = getRedirectPath();
-            navigate(redirectPath, { replace: true });
+            goTo(redirectPath);
         }
     }, [isAuthenticated, navigate]);
 
@@ -68,16 +91,16 @@ const LoginScreen: React.FC = () => {
         setShowLoginTab2(true);
     };
 
-    const handleLoginSuccess = (tokenAuth: any) => {
+    const handleLoginSuccess = (user: LoginUser) => {
         setServerError('');
 
-        setAuth(true, tokenAuth.user);
+        setAuth(true, user);
+
+        setIsLoading(false);
 
         const redirectPath = getRedirectPath();
-        navigate(redirectPath, {
-            replace: true,
-            state: { message: 'Successfully logged in!' },
-        });
+
+        goTo(redirectPath, { message: 'Successfully logged in!' });
     };
 
     const handleLoginError = (error: Error) => {
@@ -118,12 +141,15 @@ const LoginScreen: React.FC = () => {
                 }
             );
 
-            const tokenAuth = response.tokenAuth;
+            const login = response.login;
 
-            if (tokenAuth?.token && tokenAuth?.user) {
-                handleLoginSuccess(tokenAuth);
+            if (login?.success && login.user) {
+                handleLoginSuccess(login.user);
             } else {
-                throw new Error('Invalid response from server');
+                // Backend returns user-facing messages (invalid credentials, lockout, ...)
+                throw new Error(
+                    login?.errors?.[0] ?? 'Login failed. Please try again.'
+                );
             }
         } catch (error) {
             handleLoginError(error as Error);
@@ -131,15 +157,14 @@ const LoginScreen: React.FC = () => {
     };
 
     return (
-        <div className="m-auto grid h-full grid-cols-2 dark:bg-neutral-900 max-md:grid-cols-1">
-            <div className="tile h-full">
+        <div className="m-auto grid min-h-screen grid-cols-2 bg-background text-foreground max-md:grid-cols-1">
+            <div className="relative flex min-h-screen items-center justify-center bg-background px-6 py-8">
                 <BackButton
                     onClick={() => navigate(-1)}
-                    baseclass="absolute top-0 left-0"
-                    classname="fill-neutral-900 transition-colors duration-200 hover:fill-neutral-700 dark:fill-neutral-50 dark:hover:fill-neutral-300"
+                    baseClass="absolute top-0 left-0"
                 />
                 <form
-                    className="flex h-screen flex-col items-center justify-center"
+                    className="flex w-full max-w-md flex-col items-center justify-center gap-4"
                     onSubmit={handleSubmit}
                 >
                     <LogoIcon width={'104px'} />
@@ -153,7 +178,7 @@ const LoginScreen: React.FC = () => {
                         variant="section"
                     />
                     <SubHeading
-                        className="mb-8 text-center"
+                        className="text-center"
                         variant="muted"
                         initial={{ opacity: 0, y: -20 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -162,13 +187,17 @@ const LoginScreen: React.FC = () => {
                     />
 
                     {serverError && (
-                        <div className="mt-4 text-sm text-red-500">
+                        <div
+                            role="alert"
+                            className="w-full rounded-md border border-danger bg-surface-muted px-4 py-3 text-sm text-danger"
+                        >
                             {serverError}
                         </div>
                     )}
 
                     <motion.div
                         initial={{ opacity: 0, x: 150 }}
+                        className="w-2/3"
                         animate={
                             showLoginTab1
                                 ? { opacity: 1, x: 0 }
@@ -187,6 +216,7 @@ const LoginScreen: React.FC = () => {
 
                     <motion.div
                         initial={{ opacity: 0, x: 1000 }}
+                        className="w-2/3"
                         animate={
                             showLoginTab2
                                 ? { opacity: 1, x: 0 }
@@ -201,7 +231,7 @@ const LoginScreen: React.FC = () => {
                                     setPassword={setPassword}
                                 />
                                 <Button
-                                    classname="mt-6 w-full"
+                                    className="mt-6 w-full"
                                     text={isLoading ? 'Logging in...' : 'Login'}
                                     onClick={handleSubmit}
                                     disabled={isLoading}
@@ -212,7 +242,7 @@ const LoginScreen: React.FC = () => {
                 </form>
             </div>
 
-            <div className="block h-full bg-neutral-300 max-md:hidden">
+            <div className="hidden min-h-screen bg-surface-muted md:block">
                 <img
                     className="h-full w-full object-cover"
                     src={space}

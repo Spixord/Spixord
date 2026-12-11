@@ -24,23 +24,7 @@ import Badge from '@components/Badge';
 import Warn from '@assets/svg/warn';
 import { updateUserDetails } from '@graphql/mutations/UpdateUserDetailsMutation';
 import { UpdateUserDetailsMutation$data } from '@graphql/mutations/__generated__/UpdateUserDetailsMutation.graphql';
-import { Role } from '../../../types/user';
-
-interface User {
-    firstName: string;
-    lastName: string;
-    email: string;
-    dateOfBirth: string;
-    gender: string;
-    address: string;
-    preferredLang: string;
-    company: string;
-    jobTitle: string;
-    industry: string;
-    experience: string;
-    isVerified: boolean;
-    roles: Role[];
-}
+import { User } from '@shared-types/user';
 
 interface AccountDetailsProps {
     user: User;
@@ -50,14 +34,14 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
     const [formData, setFormData] = useState({
         firstName: user.firstName,
         lastName: user.lastName,
-        dateOfBirth: user.dateOfBirth,
-        gender: user.gender,
-        address: user.address,
-        preferredLang: user.preferredLang,
-        company: user.company,
-        jobTitle: user.jobTitle,
-        industry: user.industry,
-        experience: user.experience,
+        dateOfBirth: user.dateOfBirth ?? '',
+        gender: user.gender ?? '',
+        address: user.address ?? '',
+        preferredLang: user.preferredLang ?? '',
+        company: user.company ?? '',
+        jobTitle: user.jobTitle ?? '',
+        industry: user.industry ?? '',
+        experience: user.experience?.toString() ?? '',
         roles: user.roles || [],
     });
     const [email] = useState<string>(user.email);
@@ -67,7 +51,9 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
     const [hasChanges, setHasChanges] = useState(false);
     const hasChangesRef = useRef(false);
 
-    const [isVerified, setIsVerified] = useState<boolean>(user.isVerified);
+    const [isVerified, setIsVerified] = useState<boolean>(
+        user.isVerified ?? false
+    );
     const [isEditName, setIsEditName] = useState<boolean>(true);
     const [isEditDob, setIsEditDob] = useState<boolean>(true);
     const [isEditGender, setIsEditGender] = useState<boolean>(true);
@@ -103,13 +89,15 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
     }, [resendCooldown]);
 
     const handleSave = useCallback(() => {
-        // Use the ref to get the most current form data
-        const currentFormData = formDataRef.current;
-        console.log('Saving full form data:', currentFormData);
-
+        // roles is display-only and must not be sent
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const { roles, ...editable } = formDataRef.current;
+        const experience = parseInt(editable.experience, 10);
         const input = {
-            ...currentFormData,
-            experience: parseInt(currentFormData.experience, 10),
+            ...editable,
+            dateOfBirth: editable.dateOfBirth || undefined,
+            preferredLang: editable.preferredLang || undefined,
+            experience: Number.isNaN(experience) ? undefined : experience,
         };
 
         updateUserDetails(
@@ -145,7 +133,7 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                 anchorOrigin: { vertical: 'bottom', horizontal: 'center' },
                 action: (key) => (
                     <Button
-                        classname={'mr-2'}
+                        className={'mr-2'}
                         onClick={() => {
                             closeSnackbar(key);
                             // Small delay to ensure all state updates are processed
@@ -178,17 +166,10 @@ export const AccountDetails: React.FC<AccountDetailsProps> = ({ user }) => {
                 const newValue = event.target.value;
 
                 setFormData((prev) => {
-                    const updatedData = {
+                    return {
                         ...prev,
                         [field]: newValue,
                     };
-                    console.log(
-                        'Updating field:',
-                        field,
-                        'with value:',
-                        newValue
-                    );
-                    return updatedData;
                 });
 
                 setHasChanges(true);

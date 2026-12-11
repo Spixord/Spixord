@@ -12,7 +12,9 @@ interface FileUploadProps {
         file: File,
         updateProgress: (progress: number) => void
     ) => Promise<string>;
-    onComplete: (fileUrl: string) => void;
+    onComplete: (fileUrl: string, file: File) => void;
+    onRemove?: () => void;
+    uploadedFile?: Pick<File, 'name' | 'type' | 'size'> | null;
     maxSizeMB?: number;
 }
 
@@ -21,6 +23,8 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     accept,
     onUpload,
     onComplete,
+    onRemove,
+    uploadedFile,
     maxSizeMB = 10,
 }) => {
     const [error, setError] = useState<string | null>(null);
@@ -29,33 +33,35 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     const [fileType, setFileType] = useState<string | null>(null);
     const [fileSize, setFileSize] = useState<string | null>(null);
     const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+
+    const inputId = React.useId();
+    const fileInputRef = React.useRef<HTMLInputElement>(null);
+
+    const displayFileName = uploadedFile?.name ?? fileName;
+    const displayFileType = uploadedFile?.type ?? fileType;
+
+    const displayFileSize = uploadedFile
+        ? (uploadedFile.size / (1024 * 1024)).toFixed(2)
+        : fileSize;
+
+    const isFileVisible = fileSelected || !!uploadedFile;
+
     const { enqueueSnackbar } = useSnackbar();
 
-    const renderFileIcon = () => {
-        if (!fileType)
-            return (
-                <DefaultIcon
-                    classname={'dark:fill-neutral-100'}
-                    width={'20px'}
-                />
-            );
+    const renderFileIcon = (type: string | null) => {
+        if (!type) {
+            return <DefaultIcon width="20px" />;
+        }
 
-        // Check common MIME types or file extensions.
-        if (fileType === 'application/pdf') return <PDFIcon width={'20px'} />;
-        // if (fileType === 'image/svg+xml') return <SVGIcon />;
-        if (fileType.startsWith('image/jpeg'))
-            return (
-                <ImageIcon classname={'dark:fill-neutral-100'} width={'20px'} />
-            );
-        if (fileType.startsWith('image/png'))
-            return (
-                <ImageIcon classname={'dark:fill-neutral-100'} width={'20px'} />
-            );
-        // Add additional conditions as needed.
+        if (type === 'application/pdf') {
+            return <PDFIcon width="20px" />;
+        }
 
-        return (
-            <DefaultIcon classname={'dark:fill-neutral-100'} width={'20px'} />
-        );
+        if (type.startsWith('image/jpeg') || type.startsWith('image/png')) {
+            return <ImageIcon width="20px" />;
+        }
+
+        return <DefaultIcon width="20px" />;
     };
 
     // Handle file change and validation
@@ -69,6 +75,8 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         if (file.size > maxSizeMB * 1024 * 1024) {
             setError(`File size exceeds ${maxSizeMB}MB limit.`);
             setFileSelected(false);
+
+            event.target.value = '';
             return;
         }
 
@@ -87,15 +95,27 @@ export const FileUpload: React.FC<FileUploadProps> = ({
                 setUploadProgress(progress)
             );
             // When upload is complete, call the parent's onComplete handler
-            onComplete(fileUrl);
+            onComplete(fileUrl, file);
             // Optionally, reset progress after a brief delay
             setTimeout(() => setUploadProgress(null), 500);
         } catch (err) {
-            enqueueSnackbar('An error occurred: ' + error, {
-                variant: 'error',
-            });
+            enqueueSnackbar(
+                err instanceof Error
+                    ? err.message
+                    : 'An error occurred during upload.',
+                { variant: 'error' }
+            );
+
             setError('File upload failed.');
+            setFileSelected(false);
+            setFileName(null);
+            setFileType(null);
+            setFileSize(null);
             setUploadProgress(null);
+
+            if (fileInputRef.current) {
+                fileInputRef.current.value = '';
+            }
         }
     };
 
@@ -103,24 +123,31 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     const handleRemoveFile = () => {
         setFileSelected(false);
         setError(null);
+        setFileName(null);
+        setFileType(null);
+        setFileSize(null);
         setUploadProgress(null);
+
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
+
+        onRemove?.();
     };
 
     return (
         <div>
-            <div className="mt-3 mb-2 font-bold dark:font-normal dark:text-neutral-500">
-                {label}
-            </div>
+            <div className="mt-3 mb-2 font-medium text-foreground">{label}</div>
 
-            {!fileSelected ? (
+            {!isFileVisible ? (
                 <div className="flex w-full items-center justify-center">
                     <label
-                        htmlFor="dropzone-file"
-                        className="flex h-64 w-full cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-neutral-300 hover:bg-neutral-100 dark:border-neutral-600 dark:hover:border-neutral-500 dark:hover:bg-neutral-800"
+                        htmlFor={inputId}
+                        className="flex h-64 w-full cursor-pointer flex-col items-center justify-center rounded-card border-2 border-dashed border-input bg-surface-raised transition-colors hover:border-border-strong hover:bg-surface-muted"
                     >
                         <div className="flex flex-col items-center justify-center pt-5 pb-6">
                             <svg
-                                className="mb-4 h-8 w-8 text-neutral-500 dark:text-neutral-400"
+                                className="mb-4 h-8 w-8 text-muted-foreground"
                                 aria-hidden="true"
                                 xmlns="http://www.w3.org/2000/svg"
                                 fill="none"
@@ -134,19 +161,21 @@ export const FileUpload: React.FC<FileUploadProps> = ({
                                     d="M13 13h3a3 3 0 0 0 0-6h-.025A5.56 5.56 0 0 0 16 6.5 5.5 5.5 0 0 0 5.207 5.021C5.137 5.017 5.071 5 5 5a4 4 0 0 0 0 8h2.167M10 15V6m0 0L8 8m2-2 2 2"
                                 />
                             </svg>
-                            <p className="mb-2 text-sm text-neutral-500 dark:text-neutral-400">
-                                <span className="font-semibold">
+                            <p className="mb-2 text-sm text-muted-foreground">
+                                <span className="font-semibold text-foreground">
                                     Click to upload
                                 </span>{' '}
                                 or drag and drop
                             </p>
-                            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+
+                            <p className="text-xs text-muted-foreground">
                                 Accepted: {accept.replace(/,/g, ', ')} (Max:{' '}
                                 {maxSizeMB}MB)
                             </p>
                         </div>
                         <input
-                            id="dropzone-file"
+                            ref={fileInputRef}
+                            id={inputId}
                             type="file"
                             className="hidden"
                             accept={accept}
@@ -155,43 +184,35 @@ export const FileUpload: React.FC<FileUploadProps> = ({
                     </label>
                 </div>
             ) : (
-                <div
-                    className={
-                        'flex space-x-3 rounded-md border border-neutral-200 px-4 py-2 dark:border-neutral-700'
-                    }
-                >
-                    <div
-                        className={
-                            'flex h-12 w-12 flex-none items-start justify-center rounded-md border border-neutral-200 p-3 dark:border-neutral-700'
-                        }
-                    >
-                        {renderFileIcon()}
+                <div className="flex space-x-3 rounded-card border border-border bg-card px-4 py-3">
+                    <div className="flex h-12 w-12 flex-none items-start justify-center rounded-control border border-border bg-surface-muted p-3">
+                        {renderFileIcon(displayFileType)}
                     </div>
-                    <div className={'flex-grow'}>
+                    <div className={'grow'}>
                         <div className="flex w-full items-start">
                             <div className={'text-ellipsis'}>
-                                <p className="font-bold dark:text-neutral-100">
-                                    {fileName}
+                                <p className="font-semibold text-foreground">
+                                    {displayFileName}
                                 </p>
-                                <p className="text-sm dark:text-neutral-400">
-                                    {fileSize} MB
+                                <p className="text-sm text-muted-foreground">
+                                    {displayFileSize} MB
                                 </p>
                             </div>
                             <button
+                                type="button"
                                 onClick={handleRemoveFile}
-                                className="ml-auto text-sm hover:cursor-pointer"
+                                disabled={uploadProgress !== null}
+                                aria-label="Remove uploaded file"
+                                className="ml-auto text-sm transition-opacity hover:opacity-70 disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                <Cross
-                                    width={'24px'}
-                                    classname={'dark:fill-neutral-100'}
-                                />
+                                <Cross width="24px" />
                             </button>
                         </div>
                         {uploadProgress !== null && (
                             <div className="mt-3 w-full">
-                                <div className="h-3 w-full overflow-hidden rounded-md">
+                                <div className="h-3 w-full overflow-hidden rounded-full bg-surface-muted">
                                     <div
-                                        className="flex h-full items-center justify-center bg-neutral-900 py-1 text-xs text-neutral-100 transition-all duration-300 dark:bg-neutral-100 dark:text-neutral-900"
+                                        className="flex h-full items-center justify-center rounded-full bg-primary py-1 text-xs font-medium text-primary-foreground transition-all duration-300"
                                         style={{ width: `${uploadProgress}%` }}
                                     >
                                         {uploadProgress}%

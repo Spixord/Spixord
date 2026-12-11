@@ -29,7 +29,6 @@ INSTALLED_APPS = [
     "corsheaders",
     "artist_applications",
     "graphene_django",
-    "graphql_jwt",
     "celery",
     "storages",
 ]
@@ -142,24 +141,21 @@ STATIC_URL = "static/"
 
 GRAPHENE = {
     "SCHEMA": "applications.schema.schema",
-    "MIDDLEWARE": [
-        "graphql_jwt.middleware.JSONWebTokenMiddleware",
-    ],
     "RELAY_CONNECTION_MAX_LIMIT": 1000,
     "DEBUG": DEBUG,
 }
 
 
 AUTHENTICATION_BACKENDS = [
-    "graphql_jwt.backends.JSONWebTokenBackend",
     "django.contrib.auth.backends.ModelBackend",
 ]
 
-AUTH_JWKS_URL = os.getenv("AUTH_JWKS_URL", "")
-JWT_ALGORITHM = os.getenv("JWT_ALGORITHM", "RS256")
-JWT_ISSUER = os.getenv("JWT_ISSUER", "")
-JWT_AUDIENCE = os.getenv("JWT_AUDIENCE", None)
-JWT_LEEWAY_SECONDS = int(os.getenv("JWT_LEEWAY_SECONDS", "30"))
+SERVICE_NAME = "applications"  # already there
+INTERNAL_SERVICE_URLS = {"auth": os.environ["AUTH_INTERNAL_URL"]}
+INTERNAL_CALLER_SECRETS = {"admin": os.environ["APPLICATIONS_FROM_ADMIN_SECRET"]}
+INTERNAL_OUTBOUND_SECRETS = {"auth": os.environ["AUTH_FROM_APPLICATIONS_SECRET"]}
+AUTH_SESSION_COOKIE_NAME = "spixord_sid"
+API_GUARD_COOKIE_NAMES = (AUTH_SESSION_COOKIE_NAME,)
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -171,8 +167,6 @@ CACHES = {"default": {"BACKEND": "django_redis.cache.RedisCache", "LOCATION": RE
                       "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"}}}
 
 CELERY_BROKER_URL = os.environ["CELERY_BROKER_URL"]
-SERVICE_NAME = "applications"
-INTERNAL_CALLER_SECRETS = {"admin": os.environ["APPLICATIONS_FROM_ADMIN_SECRET"]}
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 

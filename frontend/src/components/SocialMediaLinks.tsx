@@ -114,7 +114,7 @@ const SocialMediaLinks: React.FC<SocialMediaLinksProps> = ({
                 <Button
                     text={'Add Link'}
                     onClick={handleAddLink}
-                    classname="mt-4"
+                    className="mt-4"
                     disabled={links.length >= 10}
                 />
                 {links.length >= 10 && (

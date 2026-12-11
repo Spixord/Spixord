@@ -7,13 +7,16 @@ export interface User {
     firstName: string;
     lastName: string;
     email: string;
-    gender: string;
-    dateOfBirth: string;
-    address: string;
-    company: string;
-    experience: number;
-    industry: string;
-    jobTitle: string;
-    preferredLang: string;
-    roles: Role[];
+    gender?: string | null;
+    dateOfBirth?: string | null;
+    address?: string | null;
+    company?: string | null;
+    experience?: number | null;
+    industry?: string | null;
+    jobTitle?: string | null;
+    preferredLang?: string | null;
+    isActive?: boolean;
+    isAdmin?: boolean;
+    isVerified?: boolean;
+    roles: readonly Role[];
 }

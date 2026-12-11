@@ -45,7 +45,7 @@ const SignupTab4: React.FC<SignupTab4Props> = ({
 
     return (
         <div>
-            <div className="relative w-[24vw] items-center justify-center max-md:w-[60vw]">
+            <div className="relative w-full">
                 <InputField
                     label="Organization"
                     id={'organization'}
@@ -106,16 +106,15 @@ const SignupTab4: React.FC<SignupTab4Props> = ({
                     error={experienceError}
                 />
             </div>
-            <br />
-            <div className={'flex w-[24vw] justify-between max-md:w-[60vw]'}>
+            <div className="mt-6 flex w-full justify-start">
                 <Button
-                    classname={'w-[11vw] max-md:w-[28vw]'}
+                    className="w-1/2"
                     text="Previous Step"
+                    type="button"
                     onClick={handlePrevious3Click}
-                    isPreviousStep={true}
+                    isPreviousStep
                 />
             </div>
-            <br />
         </div>
     );
 };
