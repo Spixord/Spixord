@@ -1,6 +1,6 @@
-import os
 from pathlib import Path
 
+import os
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -42,7 +42,7 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
 GRAPHENE = {
-    "SCHEMA": "upload.schema.schema",
+    "SCHEMA": "store.schema.schema",
     "RELAY_CONNECTION_MAX_LIMIT": 1000,
     "DEBUG": DEBUG,
 }
@@ -75,9 +75,9 @@ CORS_ALLOW_HEADERS = [
     "x-requested-with",
 ]
 
-SERVICE_NAME = "upload"
+SERVICE_NAME = "store"
 INTERNAL_SERVICE_URLS = {"auth": os.environ["AUTH_INTERNAL_URL"]}
-INTERNAL_OUTBOUND_SECRETS = {"auth": os.environ["AUTH_FROM_UPLOAD_SECRET"]}
+INTERNAL_OUTBOUND_SECRETS = {"auth": os.environ["AUTH_FROM_STORE_SECRET"]}
 AUTH_SESSION_COOKIE_NAME = "spixord_sid"
 API_GUARD_COOKIE_NAMES = (AUTH_SESSION_COOKIE_NAME,)
 
@@ -87,7 +87,7 @@ CACHES = {"default": {
     "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
 }}
 
-ROOT_URLCONF = "upload.urls"
+ROOT_URLCONF = "store.urls"
 
 TEMPLATES = [
     {
@@ -105,8 +105,8 @@ TEMPLATES = [
     },
 ]
 
-ASGI_APPLICATION = "upload.asgi.application"
-WSGI_APPLICATION = "upload.wsgi.application"
+ASGI_APPLICATION = "store.asgi.application"
+WSGI_APPLICATION = "store.wsgi.application"
 
 CHANNEL_LAYERS = {
     "default": {

@@ -6,7 +6,7 @@ version: "3"
 
 vars:
   COMPOSE: "docker compose -f docker-compose.local.yaml"
-  MODELS_MANIFEST: "upload/models.csv"
+  MODELS_MANIFEST: "store/models.csv"
 
 # Dummy credentials for LocalStack, used by host-side `aws` calls.
 env:
@@ -150,7 +150,7 @@ tasks:
     deps: [ check-docker ]
     cmds:
       - echo "Starting backend services..."
-      - '{{.COMPOSE}} up -d auth applications admin upload editor-backend'
+      - '{{.COMPOSE}} up -d auth applications admin store editor-backend'
 
   backend-makemigrations:
     desc: "Generate Django migrations for all backend services"
@@ -166,8 +166,8 @@ tasks:
       - echo "Generating Admin migrations..."
       - '{{.COMPOSE}} exec -T admin python manage.py makemigrations'
 
-      - echo "Generating Upload migrations..."
-      - '{{.COMPOSE}} exec -T upload python manage.py makemigrations'
+      - echo "Generating Store migrations..."
+      - '{{.COMPOSE}} exec -T store python manage.py makemigrations'
 
       - echo "Generating Editor migrations..."
       - '{{.COMPOSE}} exec -T editor-backend python manage.py makemigrations'
@@ -187,8 +187,8 @@ tasks:
       - echo "Applying Admin migrations..."
       - '{{.COMPOSE}} exec -T admin python manage.py migrate --noinput'
 
-      - echo "Applying Upload migrations..."
-      - '{{.COMPOSE}} exec -T upload python manage.py migrate --noinput'
+      - echo "Applying Store migrations..."
+      - '{{.COMPOSE}} exec -T store python manage.py migrate --noinput'
 
       - echo "Applying Editor migrations..."
       - '{{.COMPOSE}} exec -T editor-backend python manage.py migrate --noinput'
@@ -259,21 +259,21 @@ tasks:
     cmds:
       - '{{.COMPOSE}} up -d nginx'
 
-  upload-init:
-    desc: "Initialize LocalStack for uploads: S3 bucket, CORS, DynamoDB table"
+  store-init:
+    desc: "Initialize LocalStack for store: S3 bucket, CORS, DynamoDB table"
     silent: true
     deps: [ start-infra ]
     cmds:
-      - echo "Creating S3 bucket upload-dev in LocalStack..."
+      - echo "Creating S3 bucket store-dev in LocalStack..."
       - |
-        if {{.COMPOSE}} exec -T localstack awslocal s3api head-bucket --bucket upload-dev >/dev/null 2>&1; then
-          echo "Bucket upload-dev already exists."
+        if {{.COMPOSE}} exec -T localstack awslocal s3api head-bucket --bucket store-dev >/dev/null 2>&1; then
+          echo "Bucket store-dev already exists."
         else
-          echo "Creating bucket upload-dev..."
-          {{.COMPOSE}} exec -T localstack awslocal s3api create-bucket --bucket upload-dev --region us-east-1
+          echo "Creating bucket store-dev..."
+          {{.COMPOSE}} exec -T localstack awslocal s3api create-bucket --bucket store-dev --region us-east-1
         fi
       - echo "Applying CORS configuration to S3 bucket..."
-      - aws --endpoint-url=http://127.0.0.1:4566/ s3api put-bucket-cors --bucket upload-dev --cors-configuration file://localstack/s3/upload-cors.json
+      - aws --endpoint-url=http://127.0.0.1:4566/ s3api put-bucket-cors --bucket store-dev --cors-configuration file://localstack/s3/store-cors.json
       - echo "Checking if DynamoDB table Assets exists..."
       - |
         if aws dynamodb describe-table --table-name Assets --endpoint-url=http://127.0.0.1:4566/ --region us-east-1 >/dev/null 2>&1; then
@@ -315,7 +315,7 @@ tasks:
     dir: backend
     cmds:
       - echo "Generating models manifest from mapping JSON..."
-      - uv run --no-project python generate_models_csv.py --mapping auth/user_ids_mapping.json --template upload/models_template.csv --out {{.MODELS_MANIFEST}}
+      - uv run --no-project python generate_models_csv.py --mapping auth/user_ids_mapping.json --template store/models_template.csv --out {{.MODELS_MANIFEST}}
 
   wait-5-seconds:
     desc: "Wait for 5 seconds"
@@ -331,10 +331,10 @@ tasks:
     silent: true
     deps:
       - wait-5-seconds
-      - upload-init
+      - store-init
     cmds:
       - echo "Uploading assets from models.csv..."
-      - '{{.COMPOSE}} exec -T upload python manage.py bulk_upload_assets -m models.csv'
+      - '{{.COMPOSE}} exec -T store python manage.py bulk_upload_assets -m models.csv'
 
   bulk-all:
     desc: "Create users, build models manifest, upload assets"

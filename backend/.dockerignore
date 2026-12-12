@@ -33,5 +33,5 @@
 **/tmp
 **/temp
 
-upload/models
+store/models
 auth/keys

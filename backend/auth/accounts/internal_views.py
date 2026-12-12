@@ -1,8 +1,8 @@
+from importlib import import_module
+
 import hashlib
 import json
 import logging
-from importlib import import_module
-
 from django.conf import settings
 from django.contrib.auth import SESSION_KEY, HASH_SESSION_KEY
 from django.http import JsonResponse
@@ -43,7 +43,7 @@ def _user_from_access_token(token):
 
 
 @require_http_methods(["POST"])
-@internal_endpoint("admin", "applications", "upload", "editor")
+@internal_endpoint("admin", "applications", "store", "editor")
 def introspect(request):
     try:
         body = json.loads(request.body or b"{}")

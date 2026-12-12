@@ -1,6 +1,6 @@
-import os
 from pathlib import Path
 
+import os
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -244,7 +244,7 @@ EVENT_BROKER_URL = os.getenv("EVENT_BROKER_URL", "amqp://guest:guest@rabbitmq:56
 
 INTERNAL_CALLER_SECRETS = {
     svc: os.getenv(f"AUTH_FROM_{svc.upper()}_SECRET", "")
-    for svc in ("admin", "applications", "upload", "editor")
+    for svc in ("admin", "applications", "store", "editor")
 }
 
 

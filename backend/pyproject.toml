@@ -30,6 +30,6 @@ members = [
     "auth",
     "applications",
     "admin",
-    "upload",
+    "store",
     "editor",
 ]

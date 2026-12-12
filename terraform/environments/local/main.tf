@@ -19,12 +19,12 @@ module "applications_gov_ids" {
   environment = "local"
 }
 
-module "upload_dev" {
+module "store_dev" {
   source = "../../modules/s3"
   providers = {
     aws = aws.local
   }
-  bucket_name = "upload-dev"
+  bucket_name = "store-dev"
 
   enable_versioning = false
 

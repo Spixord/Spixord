@@ -1,4 +1,4 @@
-# # backend/upload/upload/subscription_service.py
+# # backend/store/store/subscription_service.py
 
 # import asyncio
 # import json

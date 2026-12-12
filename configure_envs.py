@@ -13,11 +13,12 @@ Configure local Spixord environment files.
 - Never prints secret values.
 """
 
+from pathlib import Path
+
 import os
 import secrets
 import stat
 import sys
-from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 BACKEND = BASE_DIR / "backend"
@@ -27,7 +28,7 @@ ENV_FILES = {
     "auth": BACKEND / "auth/.env.local",
     "applications": BACKEND / "applications/.env.local",
     "admin": BACKEND / "admin/.env.local",
-    "upload": BACKEND / "upload/.env.local",
+    "store": BACKEND / "store/.env.local",
     "editor": BACKEND / "editor/.env.local",
 }
 
@@ -38,7 +39,7 @@ ENV_FILES = {
 PAIR_SECRETS = {
     "AUTH_FROM_ADMIN_SECRET": ("auth", "admin"),
     "AUTH_FROM_APPLICATIONS_SECRET": ("auth", "applications"),
-    "AUTH_FROM_UPLOAD_SECRET": ("auth", "upload"),
+    "AUTH_FROM_STORE_SECRET": ("auth", "store"),
     "AUTH_FROM_EDITOR_SECRET": ("auth", "editor"),
     "APPLICATIONS_FROM_ADMIN_SECRET": ("applications", "admin"),
 }
@@ -327,17 +328,17 @@ def main():
         set(secrets_for("admin", pair_secrets)),
     )
 
-    # --- upload ------------------------------------------------------------------
-    upload_defaults = {
+    # --- store ------------------------------------------------------------------
+    store_defaults = {
         "UPL_DJANGO_SECRET_KEY": secrets.token_urlsafe(50),
         "REDIS_URL": "redis://redis:6379/4",
-        **secrets_for("upload", pair_secrets),
+        **secrets_for("store", pair_secrets),
     }
     process_env_file(
-        BACKEND / "upload/.env.example",
-        ENV_FILES["upload"],
-        upload_defaults,
-        set(secrets_for("upload", pair_secrets)),
+        BACKEND / "store/.env.example",
+        ENV_FILES["store"],
+        store_defaults,
+        set(secrets_for("store", pair_secrets)),
     )
 
     # --- editor ------------------------------------------------------------------

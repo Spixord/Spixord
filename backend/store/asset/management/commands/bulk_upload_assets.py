@@ -1,13 +1,19 @@
-import csv, json, os, datetime, uuid, mimetypes
-from django.core.management.base import BaseCommand
+import boto3
+import botocore
+import csv
+import datetime
+import json
+import mimetypes
+import os
+import uuid
 from django.conf import settings
-import boto3, botocore
+from django.core.management.base import BaseCommand
 
-from upload.schema import get_dynamodb_table, _determine_file_type
+from store.schema import get_dynamodb_table, _determine_file_type
 
 
 class Command(BaseCommand):
-    help = "Bulk upload assets + preview images from a CSV or JSONL manifest"
+    help = "Bulk store assets + preview images from a CSV or JSONL manifest"
 
     def add_arguments(self, parser):
         parser.add_argument(
@@ -89,7 +95,7 @@ class Command(BaseCommand):
                 try:
                     s3.upload_file(local, bucket, s3_key)
                 except botocore.exceptions.ClientError as err:
-                    self.stderr.write(f"❌ S3 upload failed for {fname}: {err}")
+                    self.stderr.write(f"❌ S3 store failed for {fname}: {err}")
                     continue
 
                 file_dicts.append(
@@ -117,7 +123,7 @@ class Command(BaseCommand):
                 try:
                     s3.upload_file(preview_path, bucket, pkey)
                 except botocore.exceptions.ClientError as err:
-                    self.stderr.write(f"⚠ Preview upload failed: {err}")
+                    self.stderr.write(f"⚠ Preview store failed: {err}")
                 else:
                     preview_dict = {
                         "file_id": str(uuid.uuid4()),

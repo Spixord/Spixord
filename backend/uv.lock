@@ -15,7 +15,7 @@ members = [
     "spixord-auth",
     "spixord-backend",
     "spixord-editor",
-    "spixord-upload",
+    "spixord-store",
 ]
 constraints = [
     { name = "boto3", specifier = ">=1.40,<2" },
@@ -1093,9 +1093,9 @@ requires-dist = [
 ]
 
 [[package]]
-name = "spixord-upload"
+name = "spixord-store"
 version = "0.1.0"
-source = { virtual = "upload" }
+source = { virtual = "store" }
 dependencies = [
     { name = "backend-shared" },
     { name = "bleach" },

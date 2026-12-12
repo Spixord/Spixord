@@ -1,4 +1,4 @@
-import React, { JSX, useEffect, useState } from 'react';
+import React, { JSX, Suspense, useState } from 'react';
 import { MegaMenu } from '@layouts/MegaMenu';
 import { Heading } from '@components/Heading';
 import { HorizontalTabsBar } from '@components/HorizontalTabsBar';
@@ -11,8 +11,10 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { SubHeading } from '@components/SubHeading';
 import '@assets/css/tabsbar.css';
 import Hdri from '@assets/svg/hdri';
-import { Text } from '@components/Text';
-import { AssetGrid } from '@pages/Marketplace/components/AssetGrid';
+import {
+    AssetGrid,
+    AssetGridSkeleton,
+} from '@pages/Marketplace/components/AssetGrid';
 
 interface Tab {
     text: string;
@@ -24,11 +26,6 @@ interface Tab {
 
 const Store: React.FC = () => {
     const [activeTab, setActiveTab] = useState<number>(0);
-    const [loading, setLoading] = useState<boolean>(true);
-
-    useEffect(() => {
-        setLoading(false);
-    }, []);
 
     const tabs: Tab[] = [
         {
@@ -73,16 +70,6 @@ const Store: React.FC = () => {
         },
     ];
 
-    if (loading) {
-        return (
-            <div className="flex min-h-screen items-center justify-center bg-background">
-                <Text color="muted" size="sm">
-                    Loading marketplace...
-                </Text>
-            </div>
-        );
-    }
-
     const currentTab = tabs[activeTab];
 
     return (
@@ -102,9 +89,10 @@ const Store: React.FC = () => {
                 </div>
             </div>
             <div className="flex w-full flex-col items-center bg-background">
-                <AnimatePresence mode={'wait'}>
+                <AnimatePresence mode="wait">
                     <motion.div
-                        key={currentTab.text}
+                        key={currentTab.assetType}
+                        className="flex w-full flex-col items-center"
                         initial={{ opacity: 0, y: 35 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: -35 }}
@@ -112,31 +100,33 @@ const Store: React.FC = () => {
                     >
                         <Heading
                             text={currentTab.text}
-                            className={'mt-16'}
+                            className="mt16 mt-16"
                             level={1}
-                            variant={'page'}
+                            variant="page"
                         />
-                    </motion.div>
-                    <motion.div
-                        key={currentTab.tagline}
-                        initial={{ opacity: 0, y: 35 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -35 }}
-                        transition={{ duration: 0.25, delay: 0.2 }}
-                    >
-                        <SubHeading
-                            text={currentTab.tagline}
-                            className={'mx-8 mt-4 text-center'}
-                            variant="muted"
-                        />
+                        <motion.div
+                            initial={{ opacity: 0, y: 35 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ duration: 0.25, delay: 0.2 }}
+                        >
+                            <SubHeading
+                                text={currentTab.tagline}
+                                className="mx-8 mt-4 text-center"
+                                variant="muted"
+                            />
+                        </motion.div>
                     </motion.div>
                 </AnimatePresence>
-                <AssetGrid
+                <Suspense
                     key={currentTab.assetType}
-                    assetType={currentTab.assetType}
-                    title={currentTab.text}
-                    noun={currentTab.noun}
-                />
+                    fallback={<AssetGridSkeleton />}
+                >
+                    <AssetGrid
+                        assetType={currentTab.assetType}
+                        title={currentTab.text}
+                        noun={currentTab.noun}
+                    />
+                </Suspense>
             </div>
         </div>
     );

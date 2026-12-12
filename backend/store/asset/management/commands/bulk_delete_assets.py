@@ -1,16 +1,14 @@
+import boto3
+import botocore
 import csv
 import json
 import os
+from boto3.dynamodb.conditions import Attr
+from django.conf import settings
+from django.core.management.base import BaseCommand
 from itertools import islice
 
-from django.core.management.base import BaseCommand
-from django.conf import settings
-
-import boto3
-import botocore
-from boto3.dynamodb.conditions import Attr
-
-from upload.schema import get_dynamodb_table
+from store.schema import get_dynamodb_table
 
 
 def chunked(iterable, n):

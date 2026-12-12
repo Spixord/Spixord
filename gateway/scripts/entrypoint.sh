@@ -6,8 +6,7 @@ GQL_ENDPOINTS=(
   "http://auth:8000/graphql/ backend/auth/schema.graphql"
   "http://applications:8000/graphql/ backend/applications/schema.graphql"
   "http://admin:8000/graphql/ backend/admin/schema.graphql"
-  "http://upload:8000/graphql/ backend/upload/schema.graphql"
-#  "http://editor-backend:8000/graphql/ backend/editor/schema.graphql"
+  "http://store:8000/graphql/ backend/store/schema.graphql"
 )
 FUSION_PROJECT_DIR=/app/gateway
 COMPOSE_OUTPUT_DIR=/app/gateway/generated
@@ -91,14 +90,14 @@ echo "packing subgraphs..."
 fusion subgraph pack -w backend/auth/ || { echo "auth pack failed"; exit 1; }
 fusion subgraph pack -w backend/applications/ || { echo "applications pack failed"; exit 1; }
 fusion subgraph pack -w backend/admin/ || { echo "admin pack failed"; exit 1; }
-fusion subgraph pack -w backend/upload/ || { echo "upload pack failed"; exit 1; }
+fusion subgraph pack -w backend/store/ || { echo "store pack failed"; exit 1; }
 
 # Compose gateway
 echo "composing gateway..."
 fusion compose -p "$FUSION_PROJECT_DIR/gateway" \
   -s backend/auth/auth.fsp \
   -s backend/applications/applications.fsp \
-  -s backend/upload/upload.fsp \
+  -s backend/store/store.fsp \
   -s backend/admin/admin.fsp \
   || { echo "compose failed"; exit 1; }
 

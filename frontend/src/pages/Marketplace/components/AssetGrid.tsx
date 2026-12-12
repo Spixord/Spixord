@@ -17,6 +17,36 @@ interface AssetGridProps {
 const fixUrl = (url: string) =>
     url.replace('://localstack:4566', '://127.0.0.1:4566');
 
+const GRID_CLASS =
+    'grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
+
+export const AssetGridSkeleton: React.FC = () => (
+    <div
+        role="status"
+        aria-label="Loading assets"
+        className="w-full animate-pulse px-4 motion-reduce:animate-none sm:px-6 lg:px-8"
+    >
+        <div className="mt-8 flex items-center justify-between">
+            <div className="h-8 w-32 rounded bg-surface-muted" />
+            <div className="h-10 w-24 rounded-full bg-surface-muted" />
+        </div>
+        <div className={`mt-8 ${GRID_CLASS}`}>
+            {Array.from({ length: 8 }, (_, i) => (
+                <div
+                    key={i}
+                    className="overflow-hidden rounded-xl border border-border"
+                >
+                    <div className="aspect-4/3 bg-surface-muted" />
+                    <div className="space-y-3 p-4">
+                        <div className="h-4 w-3/4 rounded bg-surface-muted" />
+                        <div className="h-3 w-1/2 rounded bg-surface-muted" />
+                    </div>
+                </div>
+            ))}
+        </div>
+    </div>
+);
+
 export const AssetGrid: React.FC<AssetGridProps> = ({
     assetType,
     title,
@@ -60,7 +90,7 @@ export const AssetGrid: React.FC<AssetGridProps> = ({
 
             <div className="mt-8 w-full px-4 sm:px-6 lg:px-8">
                 {assets.length > 0 ? (
-                    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    <div className={GRID_CLASS}>
                         {assets.map((asset) =>
                             asset ? (
                                 <AssetCard

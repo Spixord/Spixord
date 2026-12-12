@@ -1,7 +1,7 @@
 [project]
-name = "spixord-upload"
+name = "spixord-store"
 version = "0.1.0"
-description = "Spixord asset upload service"
+description = "Spixord asset store service"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "django",

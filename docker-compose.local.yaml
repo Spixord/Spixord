@@ -231,23 +231,23 @@ services:
       retries: 10
       start_period: 60s
 
-  upload:
+  store:
     build:
       context: ./backend
       dockerfile: Dockerfile
       target: local
       args:
-        UV_PACKAGE: spixord-upload
+        UV_PACKAGE: spixord-store
 
-    working_dir: /app/backend/upload
+    working_dir: /app/backend/store
 
     volumes:
-      - ./backend/upload:/app/backend/upload
+      - ./backend/store:/app/backend/store
       - ./backend/shared:/app/backend/shared
 
     env_file:
       - ./backend/.env.global.local
-      - ./backend/upload/.env.local
+      - ./backend/store/.env.local
 
     ports:
       - "8003:8000"
@@ -263,7 +263,7 @@ services:
         condition: service_started
 
     environment:
-      DJANGO_SETTINGS_MODULE: upload.settings
+      DJANGO_SETTINGS_MODULE: store.settings
 
     command:
       - daphne
@@ -271,7 +271,7 @@ services:
       - 0.0.0.0
       - -p
       - "8000"
-      - upload.asgi:application
+      - store.asgi:application
 
     networks:
       - app-network
@@ -554,7 +554,7 @@ services:
         condition: service_started
       admin:
         condition: service_started
-      upload:
+      store:
         condition: service_started
       editor-backend:
         condition: service_started
@@ -622,7 +622,7 @@ services:
       - auth
       - applications
       - admin
-      - upload
+      - store
     networks:
       - app-network
 
