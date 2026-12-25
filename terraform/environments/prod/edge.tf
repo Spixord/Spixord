@@ -66,7 +66,6 @@ resource "aws_cloudfront_distribution" "web" {
   enabled             = true
   aliases             = [var.domain_name, "www.${var.domain_name}"]
   default_root_object = "index.html"
-  price_class         = "PriceClass_200" # includes India
   http_version        = "http2and3"
 
   origin {
