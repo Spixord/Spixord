@@ -3,11 +3,11 @@ import { useSnackbar } from 'notistack';
 import Modal from '@components/Modal';
 import { Heading } from '@components/Heading';
 import { Text } from '@components/Text';
-import { adminGraphQL, AdminApiError } from './adminClient';
-import { DECIDE_MUTATION, GOV_ID_LINK_MUTATION } from './queries';
-import { AdminApplication } from './types';
+import { AdminApiError, adminGraphQL } from '@features/admin/adminClient';
+import { DECIDE_MUTATION, GOV_ID_LINK_MUTATION } from '@features/admin/queries';
+import { AdminApplication } from '@features/admin/types';
 import { StatusBadge } from './StatusBadge';
-import { fmtDate } from './format';
+import { fmtDate } from '@features/admin/format';
 
 interface Props {
     application: AdminApplication | null;

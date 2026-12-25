@@ -1,47 +1,65 @@
 #!/bin/bash
-set -e
+set -euo pipefail
+cd /terraform/environments/local
 
-# Ensure we're using the virtual environment
-export PATH="/terraform/venv/bin:$PATH"
+ENDPOINT=http://localstack:4566
+export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1
 
-echo "Starting Terraform service..."
-echo "Current directory: $(pwd)"
-echo "Listing files:"
-ls -la
+BUCKETS="applications_gov_ids:applications-gov-ids-dev store_dev:store-dev editor_scenes:editor-scenes-dev"
+TABLES="dynamodb_assets:Assets dynamodb_comments:Comments"
 
-# Wait for localstack to be ready
-echo "Waiting for LocalStack to be ready on localstack:4566..."
-MAX_RETRIES=30
-count=0
-while ! nc -z localstack 4566 && [ $count -lt $MAX_RETRIES ]; do
-  echo "LocalStack not ready yet ($count/$MAX_RETRIES)... waiting"
-  sleep 5
-  count=$((count+1))
+echo "Waiting for LocalStack at $ENDPOINT..."
+for i in $(seq 1 60); do
+  if error=$( {
+       aws --endpoint-url="$ENDPOINT" s3api list-buckets &&
+       aws --endpoint-url="$ENDPOINT" dynamodb list-tables
+     } 2>&1 >/dev/null ); then
+    break
+  fi
+  if [ "$i" -eq 60 ]; then
+    echo "LocalStack did not become ready. Last error:" >&2
+    echo "$error" >&2
+    exit 1
+  fi
+  sleep 2
 done
 
-if [ $count -eq $MAX_RETRIES ]; then
-  echo "ERROR: LocalStack didn't become ready in time"
-  exit 1
-fi
+terraform init -input=false
 
-echo "LocalStack is ready!"
-echo "Testing connection to LocalStack:"
-curl -s http://localstack:4566/_localstack/health | grep -v "null"
+# Forget modules that are no longer in the config (nothing gets deleted)
+known=" "
+for item in $BUCKETS $TABLES; do known+="${item%%:*} "; done
+for module in $(terraform state list 2>/dev/null | sed -n 's/^module\.\([^.]*\)\..*/\1/p' | sort -u); do
+  case "$known" in
+    *" $module "*) ;;
+    *) terraform state rm "module.$module" ;;
+  esac
+done
 
-# Navigate to the Terraform directory
-echo "Switching to local environment directory..."
-cd environments/local || { echo "Directory environments/local not found! Exiting..."; exit 1; }
+# adopt <module> <resource> <name> <command that checks it exists>
+adopt() {
+  local module=$1 address="module.$1.$2" name=$3 current
+  shift 3
 
-echo "Running Terraform init..."
-terraform init
+  current=$(terraform state show -no-color "$address" 2>/dev/null |
+    sed -n 's/^    id *= *"\(.*\)"$/\1/p' || true)
 
-echo "Running Terraform apply..."
-terraform apply -auto-approve
+  if [ "$current" = "$name" ]; then return 0; fi
+  if [ -n "$current" ]; then terraform state rm "module.$module"; fi
 
-echo "Setup completed successfully!"
+  if "$@" >/dev/null 2>&1; then
+    terraform import -input=false "$address" "$name"
+  fi
+}
 
-# Keep the container running to maintain logs and allow debugging
-echo "Terraform setup complete. Container will remain running for debugging."
-echo "To access the container, use: docker exec -it <container_id> /bin/bash"
-# Sleep indefinitely to keep the container running
-tail -f /dev/null
+for item in $BUCKETS; do
+  adopt "${item%%:*}" aws_s3_bucket.main "${item#*:}" \
+    aws --endpoint-url="$ENDPOINT" s3api head-bucket --bucket "${item#*:}"
+done
+
+for item in $TABLES; do
+  adopt "${item%%:*}" aws_dynamodb_table.this "${item#*:}" \
+    aws --endpoint-url="$ENDPOINT" dynamodb describe-table --table-name "${item#*:}"
+done
+
+terraform apply -input=false -auto-approve

@@ -13,6 +13,8 @@ import BackButton from '@components/BackButton';
 import { Tab } from '@components/Tab';
 import ModelViewer from './components/ModelViewer';
 import AssetComments from './components/AssetComments';
+import { PluginDownload } from '@pages/Marketplace/components/PluginDownload';
+import { MegaMenu } from '@layouts/MegaMenu';
 
 type TabKey = 'details' | 'files' | 'comments';
 
@@ -115,194 +117,206 @@ const AssetDetailScreen: React.FC = () => {
         enqueueSnackbar('Checkout is coming soon.', { variant: 'info' });
 
     return (
-        <div className="mx-auto w-full max-w-7xl px-6 py-8">
-            <BackButton onClick={() => navigate(-1)} baseClass="-ml-4" />
+        <div>
+            <MegaMenu />
+            <div className="mx-auto w-full max-w-7xl px-6 py-8">
+                <BackButton onClick={() => navigate(-1)} baseClass="-ml-4" />
 
-            <div className="grid items-start gap-10 lg:grid-cols-2">
-                {/* Preview */}
-                <div className="spx-card relative aspect-square overflow-hidden bg-surface-muted">
-                    {modelUrl && show3D ? (
-                        <ModelViewer modelUrl={modelUrl} />
-                    ) : previewUrl ? (
-                        <img
-                            src={previewUrl}
-                            alt={`${asset.title} preview`}
-                            className="h-full w-full object-cover"
-                        />
-                    ) : (
-                        <div className="flex h-full w-full items-center justify-center">
-                            <Text color="muted">No preview available</Text>
-                        </div>
-                    )}
-
-                    {modelUrl && previewUrl && (
-                        <button
-                            type="button"
-                            onClick={() => setShow3D((v) => !v)}
-                            className="absolute top-3 right-3 z-20 rounded-control border border-border bg-surface-raised px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted"
-                        >
-                            {show3D ? 'View image' : 'View 3D'}
-                        </button>
-                    )}
-                </div>
-
-                {/* Summary */}
-                <div className="space-y-6">
-                    <div>
-                        {isStudio && asset.status && (
-                            <Badge
-                                isBordered
-                                variant={
-                                    asset.status === 'published'
-                                        ? 'success'
-                                        : 'info'
-                                }
-                                text={
-                                    asset.status.charAt(0).toUpperCase() +
-                                    asset.status.slice(1)
-                                }
-                                className="mb-3 w-fit text-xs"
+                <div className="grid items-start gap-10 lg:grid-cols-2">
+                    {/* Preview */}
+                    <div className="spx-card relative aspect-square overflow-hidden bg-surface-muted">
+                        {modelUrl && show3D ? (
+                            <ModelViewer modelUrl={modelUrl} />
+                        ) : previewUrl ? (
+                            <img
+                                src={previewUrl}
+                                alt={`${asset.title} preview`}
+                                className="h-full w-full object-cover"
                             />
+                        ) : (
+                            <div className="flex h-full w-full items-center justify-center">
+                                <Text color="muted">No preview available</Text>
+                            </div>
                         )}
-                        <Heading
-                            text={asset.title}
-                            level={1}
-                            variant="page"
-                            className="mb-3"
-                        />
-                        <Text color="muted">
-                            {asset.description ||
-                                'No description available for this asset.'}
-                        </Text>
+
+                        {modelUrl && previewUrl && (
+                            <button
+                                type="button"
+                                onClick={() => setShow3D((v) => !v)}
+                                className="absolute top-3 right-3 z-20 rounded-control border border-border bg-surface-raised px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted"
+                            >
+                                {show3D ? 'View image' : 'View 3D'}
+                            </button>
+                        )}
                     </div>
 
-                    <Text size="3xl" weight="bold">
-                        {price}
-                    </Text>
-
-                    {tags.length > 0 && (
-                        <ul className="flex flex-wrap gap-2">
-                            {tags.map((tag) => (
-                                <li
-                                    key={tag}
-                                    className="rounded-full border border-border bg-surface-muted px-3 py-1 text-sm text-foreground"
-                                >
-                                    {tag.trim()}
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-
-                    <div className="flex flex-wrap gap-3">
-                        {isStudio && (
-                            <>
-                                <Button
-                                    text="View analytics"
-                                    onClick={() =>
-                                        navigate(`/analytics/${asset.assetId}`)
+                    {/* Summary */}
+                    <div className="space-y-6">
+                        <div>
+                            {isStudio && asset.status && (
+                                <Badge
+                                    isBordered
+                                    variant={
+                                        asset.status === 'published'
+                                            ? 'success'
+                                            : 'info'
                                     }
+                                    text={
+                                        asset.status.charAt(0).toUpperCase() +
+                                        asset.status.slice(1)
+                                    }
+                                    className="mb-3 w-fit text-xs"
                                 />
-                                <button
-                                    type="button"
-                                    onClick={handleDelete}
-                                    className="spx-btn border border-danger text-danger hover:bg-danger/10"
-                                >
-                                    Delete asset
-                                </button>
-                            </>
+                            )}
+                            <Heading
+                                text={asset.title}
+                                level={1}
+                                variant="page"
+                                className="mb-3"
+                            />
+                            <Text color="muted">
+                                {asset.description ||
+                                    'No description available for this asset.'}
+                            </Text>
+                        </div>
+
+                        <Text size="3xl" weight="bold">
+                            {price}
+                        </Text>
+
+                        {tags.length > 0 && (
+                            <ul className="flex flex-wrap gap-2">
+                                {tags.map((tag) => (
+                                    <li
+                                        key={tag}
+                                        className="rounded-full border border-border bg-surface-muted px-3 py-1 text-sm text-foreground"
+                                    >
+                                        {tag.trim()}
+                                    </li>
+                                ))}
+                            </ul>
                         )}
-                        {isStore && (
-                            <>
-                                <Button
-                                    text="Add to cart"
-                                    onClick={comingSoon}
+
+                        {/* Tabs */}
+                        <div
+                            role="tablist"
+                            className="mt-10 mb-6 flex overflow-x-auto border-b border-border"
+                        >
+                            {tabs.map(({ key, label }) => (
+                                <Tab
+                                    key={key}
+                                    text={label}
+                                    isActive={activeTab === key}
+                                    onClick={() => setActiveTab(key)}
                                 />
-                                {!!asset.price && (
+                            ))}
+                        </div>
+
+                        <div role="tabpanel">
+                            {activeTab === 'details' && (
+                                <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                    {specs.map(([label, value]) => (
+                                        <div key={label} className="spx-card p-4">
+                                            <dt className="text-sm text-muted-foreground">
+                                                {label}
+                                            </dt>
+                                            <dd className="mt-1 font-semibold text-foreground">
+                                                {value}
+                                            </dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            )}
+
+                            {activeTab === 'files' && isStudio && (
+                                <ul className="space-y-3">
+                                    {files.length === 0 && (
+                                        <Text color="muted" align="center">
+                                            No files available.
+                                        </Text>
+                                    )}
+                                    {files.map((file) => (
+                                        <li key={file.fileId}>
+                                            <a
+                                                href={
+                                                    file.downloadUrl
+                                                        ? fixUrl(file.downloadUrl)
+                                                        : undefined
+                                                }
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="spx-card flex items-center justify-between gap-4 p-4 transition-colors hover:border-border-strong hover:bg-surface-muted"
+                                            >
+                                                <span className="min-w-0 truncate font-medium text-foreground">
+                                                    {file.name}
+                                                </span>
+                                                <span className="shrink-0 rounded-full border border-border bg-surface-muted px-3 py-0.5 text-xs text-muted-foreground capitalize">
+                                                    {file.fileType}
+                                                </span>
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+
+                            {activeTab === 'comments' && (
+                                <Suspense
+                                    fallback={
+                                        <Text color="muted">Loading comments...</Text>
+                                    }
+                                >
+                                    <AssetComments assetId={asset.assetId} />
+                                </Suspense>
+                            )}
+                        </div>
+
+                        <div className="flex flex-wrap gap-3">
+                            {isStudio && (
+                                <>
+                                    <Button
+                                        text="View analytics"
+                                        onClick={() =>
+                                            navigate(
+                                                `/analytics/${asset.assetId}`
+                                            )
+                                        }
+                                    />
                                     <button
                                         type="button"
-                                        onClick={comingSoon}
-                                        className="spx-btn spx-btn-accent"
+                                        onClick={handleDelete}
+                                        className="spx-btn border border-danger text-danger hover:bg-danger/10"
                                     >
-                                        Buy now
+                                        Delete asset
                                     </button>
-                                )}
-                            </>
-                        )}
+                                </>
+                            )}
+                            {isStore && (
+                                <>
+                                    <PluginDownload
+                                        assetId={id!}
+                                        fallback={
+                                            <>
+                                                <Button
+                                                    text="Add to cart"
+                                                    onClick={comingSoon}
+                                                />
+                                                {!!asset.price && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={comingSoon}
+                                                        className="spx-btn spx-btn-accent"
+                                                    >
+                                                        Buy now
+                                                    </button>
+                                                )}
+                                            </>
+                                        }
+                                    />
+                                </>
+                            )}
+                        </div>
                     </div>
                 </div>
-            </div>
-
-            {/* Tabs */}
-            <div
-                role="tablist"
-                className="mt-10 mb-6 flex overflow-x-auto border-b border-border"
-            >
-                {tabs.map(({ key, label }) => (
-                    <Tab
-                        key={key}
-                        text={label}
-                        isActive={activeTab === key}
-                        onClick={() => setActiveTab(key)}
-                    />
-                ))}
-            </div>
-
-            <div role="tabpanel">
-                {activeTab === 'details' && (
-                    <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                        {specs.map(([label, value]) => (
-                            <div key={label} className="spx-card p-4">
-                                <dt className="text-sm text-muted-foreground">
-                                    {label}
-                                </dt>
-                                <dd className="mt-1 font-semibold text-foreground">
-                                    {value}
-                                </dd>
-                            </div>
-                        ))}
-                    </dl>
-                )}
-
-                {activeTab === 'files' && isStudio && (
-                    <ul className="space-y-3">
-                        {files.length === 0 && (
-                            <Text color="muted" align="center">
-                                No files available.
-                            </Text>
-                        )}
-                        {files.map((file) => (
-                            <li key={file.fileId}>
-                                <a
-                                    href={
-                                        file.downloadUrl
-                                            ? fixUrl(file.downloadUrl)
-                                            : undefined
-                                    }
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="spx-card flex items-center justify-between gap-4 p-4 transition-colors hover:border-border-strong hover:bg-surface-muted"
-                                >
-                                    <span className="min-w-0 truncate font-medium text-foreground">
-                                        {file.name}
-                                    </span>
-                                    <span className="shrink-0 rounded-full border border-border bg-surface-muted px-3 py-0.5 text-xs text-muted-foreground capitalize">
-                                        {file.fileType}
-                                    </span>
-                                </a>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-
-                {activeTab === 'comments' && (
-                    <Suspense
-                        fallback={
-                            <Text color="muted">Loading comments...</Text>
-                        }
-                    >
-                        <AssetComments assetId={asset.assetId} />
-                    </Suspense>
-                )}
             </div>
         </div>
     );

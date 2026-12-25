@@ -1,12 +1,8 @@
-FROM alpine:3.18
+FROM hashicorp/terraform:1.9
 
-# Install Terraform and other dependencies
-RUN apk add --no-cache \
-    terraform \
-    bash \
-    curl \
-    netcat-openbsd \
-    aws-cli
+RUN apk add --no-cache bash curl netcat-openbsd aws-cli \
+ && apk upgrade --no-cache libexpat \
+ && aws --version
 
 WORKDIR /terraform
 

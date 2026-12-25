@@ -134,7 +134,7 @@ export const MegaMenu: React.FC<MegaMenuProps> = ({ className = '' }) => {
 
     return (
         <nav
-            className={`sticky top-0 z-50 w-full border-b border-border bg-background/85 backdrop-blur-xl ${className}`}
+            className={`sticky top-0 z-50 w-full border-b border-border bg-background/75 backdrop-blur-lg ${className}`}
         >
             <header className="relative flex h-16 items-center justify-between px-4 md:px-6">
                 {/* Brand and Navigation */}

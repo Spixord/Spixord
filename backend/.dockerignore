@@ -1,37 +1,22 @@
-
-# Python
+**/.idea
+**/.vscode
+**/.env
+**/.env.*
+!**/.env.example
 **/.venv
 **/__pycache__
-**/*.py[cod]
-**/*.pyo
-
-# Testing and tooling
 **/.pytest_cache
 **/.mypy_cache
 **/.ruff_cache
 **/.tox
 **/.coverage
 **/htmlcov
-
-# Editors
-**/.idea
-**/.vscode
-
-# Git
-.git
-.gitignore
-
-# Secrets and environment files
-**/.env*
-!**/.env.example
-
-# Old Poetry artifacts
-**/poetry.lock
-
-# Temporary files
+**/*.csv
 **/*.log
 **/tmp
 **/temp
-
 store/models
+**/user_ids_mapping.json
+**/media
+**/*.pem
 auth/keys

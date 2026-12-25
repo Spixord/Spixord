@@ -1,162 +1,167 @@
 data "aws_caller_identity" "current" {}
 
 locals {
-  app_name    = "${var.app_name}-${var.environment}"
+  name    = "${var.app_name}-${var.environment}"
+  account = data.aws_caller_identity.current.account_id
+  origin  = "https://${var.domain_name}"
+
+  images       = toset(["auth", "applications", "admin", "store", "editor", "gateway"])
+  data_buckets = toset(["store", "gov-ids", "editor-scenes"])
+}
+
+module "vpc" {
+  source      = "../../modules/vpc"
+  app_name    = local.name
   environment = var.environment
 }
 
-# ============================================================================
-# VPC Module - Network infrastructure
-# ============================================================================
-module "vpc" {
-  source      = "../../modules/vpc"
-  app_name    = local.app_name
-  environment = local.environment
-  cidr_block  = var.vpc_cidr_block
+resource "aws_ecr_repository" "svc" {
+  for_each             = local.images
+  name                 = "${var.app_name}/${each.key}"
+  image_tag_mutability = "IMMUTABLE"
+  image_scanning_configuration {
+    scan_on_push = true
+  }
 }
 
-# ============================================================================
-# S3 Bucket - Frontend Assets
-# ============================================================================
+resource "aws_ecr_lifecycle_policy" "svc" {
+  for_each   = aws_ecr_repository.svc
+  repository = each.value.name
+  policy = jsonencode({
+    rules = [{
+      rulePriority = 1
+      description  = "keep last 10"
+      selection    = { tagStatus = "any", countType = "imageCountMoreThan", countNumber = 10 }
+      action       = { type = "expire" }
+    }]
+  })
+}
+
+module "data_bucket" {
+  source            = "../../modules/s3"
+  for_each          = local.data_buckets
+  app_name          = local.name
+  environment       = var.environment
+  bucket_name       = "${local.name}-${each.key}-${local.account}"
+  enable_versioning = true
+  enforce_tls       = true
+  cors_rules = [{
+    allowed_headers = ["*"]
+    allowed_methods = ["GET", "PUT", "POST", "HEAD"]
+    allowed_origins = [local.origin]
+    expose_headers  = ["ETag"]
+  }]
+}
+
 module "s3_frontend" {
-  source                 = "../../modules/s3"
-  app_name               = local.app_name
-  environment            = local.environment
-  bucket_name            = "${local.app_name}-frontend"
-  enable_versioning      = true
-  block_public           = true
-  server_side_encryption = "aws:kms"
-  kms_key_id             = var.kms_key_id
+  source            = "../../modules/s3"
+  app_name          = local.name
+  environment       = var.environment
+  bucket_name       = "${local.name}-frontend"
+  enable_versioning = true
+}
 
-  cors_rules = [
-    {
-      allowed_headers = ["*"]
-      allowed_methods = ["GET", "HEAD"]
-      allowed_origins = ["https://${var.domain_name}", "https://www.${var.domain_name}"]
-    }
+module "dynamodb_assets" {
+  source              = "../../modules/dynamodb"
+  table_name          = "Assets"
+  hash_key            = "asset_id"
+  attributes          = [{ name = "asset_id", type = "S" }]
+  deletion_protection = true
+}
+
+module "dynamodb_comments" {
+  source     = "../../modules/dynamodb"
+  table_name = "Comments"
+  hash_key   = "commentId"
+  attributes = [
+    { name = "commentId", type = "S" },
+    { name = "assetId", type = "S" },
+    { name = "createdAt", type = "S" }
   ]
+  global_secondary_indexes = [
+    { name = "AssetIndex", hash_key = "assetId", range_key = "createdAt", projection_type = "ALL" }
+  ]
+  deletion_protection = true
 }
 
-# ============================================================================
-# EC2 Module
-# ============================================================================
 module "ec2" {
-  source = "../../modules/ec2"
+  source              = "../../modules/ec2"
+  app_name            = var.app_name
+  environment         = var.environment
+  instance_type       = var.instance_type
+  vpc_id              = module.vpc.vpc_id
+  subnet_id           = module.vpc.public_subnets[0]
+  kms_key_arn         = var.kms_key_arn
+  secrets_manager_arn = var.secrets_manager_arn
+  deploy_bucket       = var.deploy_bucket
+  ecr_repository_arns = [for r in aws_ecr_repository.svc : r.arn]
+  data_bucket_arns    = [for b in module.data_bucket : b.bucket_arn]
+  table_arns          = [module.dynamodb_assets.table_arn, module.dynamodb_comments.table_arn]
 
-  app_name      = var.app_name
-  environment   = var.environment
-  aws_region    = var.aws_region
-  instance_type = var.instance_type
-
-  vpc_id           = module.vpc.vpc_id
-  public_subnets   = module.vpc.public_subnets
-
-  domain_name         = var.domain_name
-  docker_registry_url = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com"
-
-  s3_frontend_bucket = module.s3_frontend.bucket_id
-  s3_compose_bucket  = var.s3_compose_bucket
-
-  secrets_manager_arn  = var.secrets_manager_arn
-  kms_key_arn     = var.kms_key_arn
-
-  depends_on = [module.vpc, module.s3_frontend]
-  mattermost_bucket = var.mattermost_bucket
+  permissions_boundary_arn = "arn:aws:iam::${local.account}:policy/spixord-boundary-policy"
 }
 
-# ============================================================================
-# RDS Database Module
-# ============================================================================
+# Read at apply time and never written to state
+ephemeral "aws_secretsmanager_secret_version" "app" {
+  secret_id = var.secrets_manager_arn
+}
+
 module "rds" {
-  source = "../../modules/rds"
-
-  # Basic identifiers
-  app_name    = local.app_name
-  environment = local.environment
-
-  # Core configuration
-  allocated_storage = var.db_allocated_storage
-  db_instance_class = var.db_instance_class
-  db_name           = var.db_name
-  master_username   = jsondecode(data.aws_secretsmanager_secret_version.main.secret_string)["POSTGRES_USER"]
-  master_password   = jsondecode(data.aws_secretsmanager_secret_version.main.secret_string)["POSTGRES_PASSWORD"]
-
-  # Availability and resilience
-  multi_az             = var.db_multi_az
-  deletion_protection  = var.db_deletion_protection
-
-  # Networking
+  source                 = "../../modules/rds"
+  app_name               = local.name
+  db_instance_class      = var.db_instance_class
+  db_name                = var.db_name
+  master_username        = var.db_username
+  master_password        = jsondecode(ephemeral.aws_secretsmanager_secret_version.app.secret_string).global.POSTGRES_PASSWORD
+  password_version       = var.db_password_version
   private_subnets        = module.vpc.private_subnets
   vpc_security_group_ids = [module.ec2.rds_sg_id]
-
-  # Encryption
-  kms_key_arn = var.kms_key_arn
-
-  # Backup and maintenance
-  backup_retention_period   = var.db_backup_retention_period
-  backup_window             = var.db_backup_window
-  maintenance_window        = var.db_maintenance_window
-  performance_insights_enabled          = var.db_performance_insights_enabled
-  performance_insights_retention_period = var.db_performance_insights_retention_period
-
-  depends_on = [module.ec2, module.vpc]
+  kms_key_arn            = var.kms_key_arn
 }
 
-# ============================================================================
-# Data sources for Secrets Manager
-# ============================================================================
-data "aws_secretsmanager_secret" "main" {
-  arn = var.secrets_manager_arn
+resource "aws_budgets_budget" "monthly" {
+  name         = "${local.name}-monthly"
+  budget_type  = "COST"
+  limit_amount = "100"
+  limit_unit   = "USD"
+  time_unit    = "MONTHLY"
+
+  cost_types {
+    include_credit = false # otherwise credits hide the spend
+    include_refund = false
+  }
+
+  dynamic "notification" {
+    for_each = [60, 80, 100]
+    content {
+      comparison_operator        = "GREATER_THAN"
+      threshold                  = notification.value
+      threshold_type             = "PERCENTAGE"
+      notification_type          = "ACTUAL"
+      subscriber_email_addresses = [var.alert_email]
+    }
+  }
 }
 
-data "aws_secretsmanager_secret_version" "main" {
-  secret_id = data.aws_secretsmanager_secret.main.id
+resource "aws_sns_topic" "alerts" {
+  name = "${local.name}-alerts"
 }
 
-# ============================================================================
-# Route53 DNS Records
-# ============================================================================
-data "aws_route53_zone" "main" {
-  provider = aws.mgmt_dns
-  name     = var.domain_name
+resource "aws_sns_topic_subscription" "email" {
+  topic_arn = aws_sns_topic.alerts.arn
+  protocol  = "email"
+  endpoint  = var.alert_email
 }
 
-# Root domain
-resource "aws_route53_record" "root" {
-  provider = aws.mgmt_dns
-  zone_id  = data.aws_route53_zone.main.zone_id
-  name     = var.domain_name
-  type     = "A"
-  records  = [module.ec2.instance_public_ip]
-  ttl      = 300
-}
-
-# www subdomain
-resource "aws_route53_record" "www" {
-  provider = aws.mgmt_dns
-  zone_id  = data.aws_route53_zone.main.zone_id
-  name     = "www.${var.domain_name}"
-  type     = "A"
-  records  = [module.ec2.instance_public_ip]
-  ttl      = 300
-}
-
-# api subdomain
-resource "aws_route53_record" "api" {
-  provider = aws.mgmt_dns
-  zone_id  = data.aws_route53_zone.main.zone_id
-  name     = "api.${var.domain_name}"
-  type     = "A"
-  records  = [module.ec2.instance_public_ip]
-  ttl      = 300
-}
-
-# waitlist subdomain
-resource "aws_route53_record" "waitlist" {
-  provider = aws.mgmt_dns
-  zone_id  = data.aws_route53_zone.main.zone_id
-  name     = "waitlist.${var.domain_name}"
-  type     = "A"
-  records  = [module.ec2.instance_public_ip]
-  ttl      = 300
+resource "aws_cloudwatch_metric_alarm" "status" {
+  alarm_name          = "${local.name}-status-check"
+  namespace           = "AWS/EC2"
+  metric_name         = "StatusCheckFailed"
+  statistic           = "Maximum"
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 0
+  period              = 300
+  evaluation_periods  = 2
+  dimensions          = { InstanceId = module.ec2.instance_id }
+  alarm_actions       = [aws_sns_topic.alerts.arn]
 }

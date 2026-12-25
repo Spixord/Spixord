@@ -88,7 +88,7 @@ export const AssetGrid: React.FC<AssetGridProps> = ({
                 </button>
             </div>
 
-            <div className="mt-8 w-full px-4 sm:px-6 lg:px-8">
+            <div className="my-8 w-full px-4 sm:px-6 lg:px-8">
                 {assets.length > 0 ? (
                     <div className={GRID_CLASS}>
                         {assets.map((asset) =>

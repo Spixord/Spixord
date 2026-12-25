@@ -98,6 +98,11 @@ variable "kms_key_arn" {
   default     = ""
 }
 
+variable "deletion_protection" {
+  type    = bool
+  default = false
+}
+
 variable "tags" {
   description = "Tags applied to table"
   type        = map(string)

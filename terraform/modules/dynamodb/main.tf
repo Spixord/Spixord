@@ -25,6 +25,8 @@ resource "aws_dynamodb_table" "this" {
   stream_enabled   = var.stream_enabled
   stream_view_type = var.stream_enabled ? var.stream_view_type : null
 
+  deletion_protection_enabled = var.deletion_protection
+
   server_side_encryption {
     enabled     = var.enable_sse
     kms_key_arn = length(trimspace(var.kms_key_arn)) > 0 ? var.kms_key_arn : null

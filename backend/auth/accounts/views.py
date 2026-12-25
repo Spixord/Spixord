@@ -22,6 +22,7 @@ def oidc_login(request):
         nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()
     ):
         nxt = ""
+    error = ""
     if request.method == "POST":
         user, error = sign_in(
             request, request.POST.get("email", ""), request.POST.get("password", "")

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ApplicationStatus } from './types';
+import { ApplicationStatus } from '@features/admin/types';
 
 const STYLES: Record<ApplicationStatus, string> = {
     pending:

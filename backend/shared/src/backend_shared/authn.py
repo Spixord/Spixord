@@ -1,10 +1,9 @@
 import hashlib
 import logging
-from functools import wraps
-
 from django.conf import settings
 from django.core.cache import cache
 from django.http import JsonResponse
+from functools import wraps
 
 from .internal_auth import internal_request
 
@@ -38,6 +37,7 @@ class ApplicationUser:
         self.email = claims.get("email", "")
         self.roles = [str(r).upper() for r in claims.get("roles", [])]
         self.scopes = set(claims.get("scopes", []))
+        self.entitlements = set(claims.get("entitlements", []))
         self.is_admin = bool(claims.get("is_admin"))
         self.is_verified = bool(claims.get("is_verified"))
 

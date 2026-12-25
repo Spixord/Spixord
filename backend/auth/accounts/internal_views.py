@@ -5,16 +5,18 @@ import json
 import logging
 from django.conf import settings
 from django.contrib.auth import SESSION_KEY, HASH_SESSION_KEY
+from django.db.models import Q
 from django.http import JsonResponse
+from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_http_methods
 from oauth2_provider.models import get_access_token_model
 
 from backend_shared.internal_auth import internal_endpoint
-from .models import Role, User
+from .models import Role, User, Entitlement
 
 logger = logging.getLogger(__name__)
-ASSIGNABLE_ROLES = {"ARTIST", "ORGANIZATION"}  # ADMIN is never assignable over the wire
+ASSIGNABLE_ROLES = {"ARTIST"}  # ADMIN is never assignable over the wire
 
 
 def _user_from_session(session_key):
@@ -42,6 +44,12 @@ def _user_from_access_token(token):
     return at.user, at.scope.split()
 
 
+def _entitlements(user):
+    active = Q(expires_at__isnull=True) | Q(expires_at__gt=timezone.now())
+    products = Entitlement.objects.filter(active, organization__members=user)
+    return sorted(set(products.values_list("product", flat=True)))
+
+
 @require_http_methods(["POST"])
 @internal_endpoint("admin", "applications", "store", "editor")
 def introspect(request):
@@ -56,16 +64,19 @@ def introspect(request):
         (user, scopes), method = _user_from_access_token(body["access_token"]), "token"
     if user is None or not user.is_active:
         return JsonResponse({"active": False})
-    return JsonResponse({
-        "active": True,
-        "sub": str(user.pk),
-        "email": user.email,
-        "is_admin": user.is_admin,
-        "is_verified": user.is_verified,
-        "roles": sorted(r.name for r in user.roles.all()),
-        "scopes": scopes,
-        "method": method,
-    })
+    return JsonResponse(
+        {
+            "active": True,
+            "sub": str(user.pk),
+            "email": user.email,
+            "is_admin": user.is_admin,
+            "is_verified": user.is_verified,
+            "roles": sorted(r.name for r in user.roles.all()),
+            "scopes": scopes,
+            "entitlements": _entitlements(user),
+            "method": method,
+        }
+    )
 
 
 @require_http_methods(["POST"])

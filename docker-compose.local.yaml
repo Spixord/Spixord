@@ -7,7 +7,7 @@ services:
     env_file:
       - ./backend/.env.global.local
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U postgres" ]
       interval: 10s
@@ -56,7 +56,7 @@ services:
     image: redis:alpine
     container_name: redis
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: [ "CMD", "redis-cli", "ping" ]
       interval: 10s
@@ -79,7 +79,7 @@ services:
       - localstack
     networks:
       - app-network
-    command: [ "-c", "chmod +x /terraform/run-terraform.sh && /terraform/run-terraform.sh" ]
+    command: ["/terraform/run-terraform.sh"]
 
   auth:
     build:
@@ -100,7 +100,7 @@ services:
       - ./backend/auth/.env.local
 
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
 
     depends_on:
       postgres:
@@ -146,7 +146,7 @@ services:
       - ./backend/applications/.env.local
 
     ports:
-      - "8001:8000"
+      - "127.0.0.1:8001:8000"
 
     depends_on:
       postgres:
@@ -196,7 +196,7 @@ services:
       - ./backend/admin/.env.local
 
     ports:
-      - "8002:8000"
+      - "127.0.0.1:8002:8000"
 
     depends_on:
       postgres:
@@ -250,7 +250,7 @@ services:
       - ./backend/store/.env.local
 
     ports:
-      - "8003:8000"
+      - "127.0.0.1:8003:8000"
 
     depends_on:
       postgres:
@@ -302,7 +302,7 @@ services:
       - ./backend/editor/.env.local
 
     ports:
-      - "8004:8000"
+      - "127.0.0.1:8004:8000"
 
     depends_on:
       postgres:
@@ -541,7 +541,7 @@ services:
       - ./gateway:/app/gateway
       - ./backend:/app/backend
     ports:
-      - "5098:5098"
+      - "127.0.0.1:5098:5098"
     env_file:
       - ./backend/.env.global.local
     environment:
@@ -577,7 +577,7 @@ services:
     env_file:
       - ./frontend/.env.local
     ports:
-      - "5173:5173"
+      - "127.0.0.1:5173:5173"
     depends_on:
       - auth
       - applications
@@ -598,7 +598,7 @@ services:
       - NODE_ENV=development
       - NG_CLI_ANALYTICS=false
     ports:
-      - "4200:4200"
+      - "127.0.0.1:4200:4200"
     depends_on:
       - auth
       - applications
@@ -610,8 +610,8 @@ services:
     image: nginx:alpine
     container_name: nginx-reverse-proxy
     ports:
-      - "80:80"
-      - "443:443"
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf
       - ./nginx/upstreams/upstreams.local.conf:/etc/nginx/upstreams/upstreams.conf

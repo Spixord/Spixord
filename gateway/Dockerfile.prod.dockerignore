@@ -1,0 +1,7 @@
+**
+!gateway/**
+!backend/*/schema.graphql
+!backend/*/subgraph-config.json
+!backend/*/*.graphql
+**/bin
+**/obj

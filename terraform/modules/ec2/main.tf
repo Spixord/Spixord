@@ -1,59 +1,31 @@
-data "aws_ami" "ubuntu" {
-  most_recent = true
-  owners      = ["099720109477"] # Canonical
-  filter {
-    name   = "name"
-    values = ["ubuntu/images/hvm-ssd/ubuntu-jammy-22.04-amd64-server-*"]
-  }
+data "aws_ssm_parameter" "ubuntu" {
+  name = "/aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id"
 }
 
-data "aws_caller_identity" "current" {}
-
-data "aws_ebs_volume" "existing_mm_data" {
-  most_recent = true
-
-  filter {
-    name   = "tag:Name"
-    # This matches: "${var.instance_tag_name}-mm-data" from your private repo
-    values = ["spixord-prod-instance-mm-data"]
-  }
-
-  filter {
-    name   = "tag:Role"
-    values = ["mattermost-data"]
-  }
+data "aws_ec2_managed_prefix_list" "cloudfront" {
+  name = "com.amazonaws.global.cloudfront.origin-facing"
 }
 
-# ============================================================================
-# Security Groups
-# ============================================================================
 resource "aws_security_group" "ec2_sg" {
   name        = "${var.app_name}-ec2-sg"
   description = "EC2 instances - allow HTTP/HTTPS and SSH (Instance Connect)"
   vpc_id      = var.vpc_id
 
+  # The description above is unchanged on purpose: editing it replaces the group.
   ingress {
+    description = "ACME challenge"
     from_port   = 80
     to_port     = 80
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
-    description = "HTTP from internet"
   }
 
   ingress {
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-    description = "HTTPS from internet"
-  }
-
-  ingress {
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-    description = "SSH for EC2 Instance Connect"
+    description     = "HTTPS from CloudFront only"
+    from_port       = 443
+    to_port         = 443
+    protocol        = "tcp"
+    prefix_list_ids = [data.aws_ec2_managed_prefix_list.cloudfront.id]
   }
 
   egress {
@@ -62,8 +34,6 @@ resource "aws_security_group" "ec2_sg" {
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
-
-  tags = { Name = "${var.app_name}-ec2-sg" }
 }
 
 resource "aws_security_group" "rds_sg" {
@@ -76,129 +46,75 @@ resource "aws_security_group" "rds_sg" {
     to_port         = 5432
     protocol        = "tcp"
     security_groups = [aws_security_group.ec2_sg.id]
-    description     = "PostgreSQL from EC2"
   }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
-  tags = { Name = "${var.app_name}-rds-sg" }
 }
 
-# ============================================================================
-# IAM Role for EC2
-# ============================================================================
 resource "aws_iam_role" "ec2_role" {
-  name = "${var.app_name}-ec2-role"
-
+  name                 = "${var.app_name}-ec2-role"
+  permissions_boundary = var.permissions_boundary_arn # policy from Step 8
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
-      Effect = "Allow"
+      Effect    = "Allow"
       Principal = { Service = "ec2.amazonaws.com" }
-      Action = "sts:AssumeRole"
+      Action    = "sts:AssumeRole"
     }]
   })
-
-  tags = { Name = "${var.app_name}-ec2-role" }
 }
 
-resource "aws_iam_policy" "ec2_policy" {
-  name_prefix = "${var.app_name}-ec2-policy-"
+resource "aws_iam_role_policy" "app" {
+  name = "${var.app_name}-runtime"
+  role = aws_iam_role.ec2_role.id
 
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
       {
-        Sid    = "SecretsManagerAccess"
-        Effect = "Allow"
-        Action = [
-          "secretsmanager:GetSecretValue",
-          "secretsmanager:DescribeSecret"
-        ]
-        Resource = var.secrets_manager_arn != "" ? var.secrets_manager_arn : "*"
+        Effect   = "Allow"
+        Action   = ["secretsmanager:GetSecretValue"]
+        Resource = var.secrets_manager_arn
       },
       {
-        Sid    = "ECRAuth"
-        Effect = "Allow"
-        Action = ["ecr:GetAuthorizationToken"]
-        Resource = "*"
-      },
-      {
-        Sid    = "ECRPull"
-        Effect = "Allow"
-        Action = [
-          "ecr:BatchGetImage",
-          "ecr:GetDownloadUrlForLayer",
-          "ecr:DescribeImages"
-        ]
-        Resource = "arn:aws:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/${var.app_name}*"
-      },
-      {
-        Sid    = "S3FrontendAccess"
-        Effect = "Allow"
-        Action = ["s3:GetObject", "s3:ListBucket"]
-        Resource = [
-          "arn:aws:s3:::${var.s3_frontend_bucket}",
-          "arn:aws:s3:::${var.s3_frontend_bucket}/*"
-        ]
-      },
-      {
-        Sid    = "S3ComposeAccess"
-        Effect = "Allow"
-        Action = ["s3:GetObject", "s3:ListBucket"]
-        Resource = [
-          "arn:aws:s3:::${var.s3_compose_bucket}",
-          "arn:aws:s3:::${var.s3_compose_bucket}/*"
-        ]
-      },
-      {
-        Sid    = "MattermostS3Access"
-        Effect = "Allow"
-        Action = [
-          "s3:PutObject",
-          "s3:GetObject",
-          "s3:DeleteObject",
-          "s3:ListBucket",
-          "s3:GetBucketLocation"
-        ]
-        Resource = [
-          "arn:aws:s3:::${var.mattermost_bucket}",
-          "arn:aws:s3:::${var.mattermost_bucket}/*"
-        ]
-      },
-      {
-        Sid    = "MattermostS3Encryption"
-        Effect = "Allow"
-        Action = [
-          "kms:Encrypt",
-          "kms:Decrypt",
-          "kms:GenerateDataKey",
-          "kms:DescribeKey"
-        ]
+        Effect   = "Allow"
+        Action   = ["kms:Decrypt", "kms:GenerateDataKey"]
         Resource = var.kms_key_arn
       },
       {
-        Sid    = "CloudWatchLogs"
+        Effect   = "Allow"
+        Action   = ["ecr:GetAuthorizationToken"]
+        Resource = "*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer", "ecr:BatchCheckLayerAvailability"]
+        Resource = var.ecr_repository_arns
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload"]
+        Resource = [for arn in var.data_bucket_arns : "${arn}/*"]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:ListBucket", "s3:GetBucketLocation"]
+        Resource = var.data_bucket_arns
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["s3:GetObject"]
+        Resource = "arn:aws:s3:::${var.deploy_bucket}/releases/*"
+      },
+      {
         Effect = "Allow"
         Action = [
-          "logs:CreateLogGroup",
-          "logs:CreateLogStream",
-          "logs:PutLogEvents"
+          "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem",
+          "dynamodb:Query", "dynamodb:Scan", "dynamodb:BatchGetItem", "dynamodb:BatchWriteItem",
+          "dynamodb:DescribeTable"
         ]
-        Resource = "arn:aws:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:/aws/ec2/${var.app_name}:*"
+        Resource = concat(var.table_arns, [for arn in var.table_arns : "${arn}/index/*"])
       }
     ]
   })
-}
-
-resource "aws_iam_role_policy_attachment" "ec2_policy_attach" {
-  role       = aws_iam_role.ec2_role.name
-  policy_arn = aws_iam_policy.ec2_policy.arn
 }
 
 resource "aws_iam_role_policy_attachment" "ssm_attach" {
@@ -206,88 +122,56 @@ resource "aws_iam_role_policy_attachment" "ssm_attach" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
-resource "aws_iam_role_policy_attachment" "instance_connect_attach" {
-  role       = aws_iam_role.ec2_role.name
-  policy_arn = "arn:aws:iam::aws:policy/EC2InstanceConnect"
-}
-
 resource "aws_iam_instance_profile" "ec2_profile" {
   name = "${var.app_name}-ec2-instance-profile"
   role = aws_iam_role.ec2_role.name
 }
 
-# ============================================================================
-# EC2 Instance
-# ============================================================================
-resource "aws_instance" "main" {
-  ami                         = data.aws_ami.ubuntu.id
-  instance_type               = var.instance_type
-  iam_instance_profile        = aws_iam_instance_profile.ec2_profile.name
-  vpc_security_group_ids      = [aws_security_group.ec2_sg.id]
-  subnet_id                   = var.public_subnets[0]
-  associate_public_ip_address = true
+resource "aws_instance" "app" {
+  ami                    = data.aws_ssm_parameter.ubuntu.value
+  instance_type          = var.instance_type
+  iam_instance_profile   = aws_iam_instance_profile.ec2_profile.name
+  vpc_security_group_ids = [aws_security_group.ec2_sg.id]
+  subnet_id              = var.subnet_id
+  monitoring             = false
 
-  root_block_device {
-    volume_type           = "gp3"
-    volume_size           = 50
-    delete_on_termination = true
-    encrypted             = true
-    kms_key_id            = var.kms_key_arn
+  credit_specification {
+    cpu_credits = "standard"
   }
 
-  user_data_base64 = base64encode(<<-EOT
+  metadata_options {
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 2 # containers need this to use the role
+  }
+
+  root_block_device {
+    volume_type = "gp3"
+    volume_size = 50
+    encrypted   = true
+    kms_key_id  = var.kms_key_arn
+  }
+
+  user_data = <<-EOT
     #!/bin/bash
-    set -euo pipefail
+    set -euxo pipefail
     export DEBIAN_FRONTEND=noninteractive
-
-    apt-get update -y
-    apt-get install -y -q docker.io docker-compose-plugin unzip jq awscli curl
-
-    snap install amazon-ssm-agent --classic || apt-get install -y -q amazon-ssm-agent || true
-    systemctl enable --now amazon-ssm-agent || true
-
-    mkdir -p /app /var/www/frontend
-
-    touch /var/lib/cloud/instance/boot-finished
+    apt-get update
+    apt-get install -y docker.io docker-compose-v2 jq certbot
+    snap install aws-cli --classic
+    systemctl enable --now docker
+    fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+    echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    mkdir -p /opt/spixord/releases /var/www/certbot
   EOT
-  )
-
-  monitoring = true
 
   tags = { Name = "${var.app_name}-${var.environment}-instance" }
 
-  depends_on = [
-    aws_iam_role_policy_attachment.ec2_policy_attach,
-    aws_iam_role_policy_attachment.ssm_attach,
-    aws_iam_role_policy_attachment.instance_connect_attach
-  ]
+  lifecycle {
+    ignore_changes = [ami, user_data]
+  }
 }
 
-resource "aws_volume_attachment" "mm_att" {
-  # Terraform/AWS API requires this format
-  device_name  = "/dev/xvdg"
-
-  volume_id    = data.aws_ebs_volume.existing_mm_data.id
-  instance_id  = aws_instance.main.id
-
-  # This steals the volume from any old/dead instances
-  force_detach = true
-}
-
-# ============================================================================
-# CloudWatch Alarm
-# ============================================================================
-resource "aws_cloudwatch_metric_alarm" "ec2_cpu_high" {
-  alarm_name          = "${var.app_name}-cpu-high"
-  comparison_operator = "GreaterThanThreshold"
-  evaluation_periods  = 2
-  metric_name         = "CPUUtilization"
-  namespace           = "AWS/EC2"
-  period              = 120
-  statistic           = "Average"
-  threshold           = 80
-
-  dimensions = { InstanceId = aws_instance.main.id }
-
-  tags = { Name = "${var.app_name}-cpu-alarm" }
+resource "aws_eip" "app" {
+  domain   = "vpc"
+  instance = aws_instance.app.id
 }

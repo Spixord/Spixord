@@ -42,3 +42,13 @@ variable "cors_rules" {
   description = "CORS rules configuration"
   default     = []
 }
+
+variable "enforce_tls" {
+  type    = bool
+  default = false
+}
+
+variable "noncurrent_version_days" {
+  type    = number
+  default = 30
+}

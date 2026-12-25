@@ -1,0 +1,54 @@
+[project]
+site_name = "Spixord"
+
+# Follows operating system preference
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+# Light mode
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "deep purple"
+accent = "orange"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+# Dark mode
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "deep purple"
+accent = "orange"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+[project.plugins.api-autonav]
+modules = [
+  "backend/admin/admin", "backend/admin/console",
+  "backend/applications/applications", "backend/applications/artist_applications",
+  "backend/auth/auth", "backend/auth/accounts",
+  "backend/editor/editor", "backend/editor/scene",
+  "backend/store/store", "backend/store/asset",
+  "backend/shared/src/backend_shared",
+]
+api_root_uri = "reference/python"
+exclude = ["re:.*\\.migrations(\\..*)?$", "re:.*\\.tests$"]
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["backend/admin", "backend/applications", "backend/auth", "backend/editor", "backend/store", "backend/shared/src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+show_if_no_docstring = true
+docstring_style = "google"
+
+[project.markdown_extensions.admonition]
+[project.markdown_extensions.toc]
+permalink = true
+[project.markdown_extensions.pymdownx.highlight]
+[project.markdown_extensions.pymdownx.superfences]
+custom_fences = [{ name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" }]
+[project.markdown_extensions.pymdownx.snippets]
+check_paths = true

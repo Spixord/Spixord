@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { Text } from '@components/Text';
-import { AdminApiError } from './adminClient';
-import { APPLICATIONS_QUERY } from './queries';
-import { AdminApplication, ApplicationPage } from './types';
+import { AdminApiError } from '@features/admin/adminClient';
+import { APPLICATIONS_QUERY } from '@features/admin/queries';
+import { AdminApplication, ApplicationPage } from '@features/admin/types';
 import { ReviewModal } from './ReviewModal';
 import { StatusBadge } from './StatusBadge';
-import { fmtDate } from './format';
-import { useAdminQuery } from './useAdminQuery';
+import { fmtDate } from '@features/admin/format';
+import { useAdminQuery } from '@features/admin/useAdminQuery';
 
 const PAGE_SIZE = 20;
 const TABS = [

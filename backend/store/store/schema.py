@@ -1,16 +1,15 @@
 import base64
-import datetime
-import os
-import tempfile
-import uuid
-from decimal import Decimal
-
 import boto3
 import boto3.dynamodb.conditions
 import botocore
+import datetime
 import graphene
+import os
+import tempfile
+import uuid
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
+from decimal import Decimal
 from django.conf import settings
 from graphene import relay
 from graphql import GraphQLError
@@ -257,6 +256,15 @@ def _can_download(asset, info):
     )
 
 
+class PluginReleaseType(graphene.ObjectType):
+    """Public release metadata. The S3 key is deliberately not a field."""
+
+    version = graphene.String(required=True)
+    max_version = graphene.Int(required=True)
+    sha256 = graphene.String(required=True)
+    size = graphene.Int(required=True)
+
+
 class AssetType(graphene.ObjectType):
     asset_id = graphene.String(required=True)
     title = graphene.String(required=True)
@@ -284,6 +292,11 @@ class AssetType(graphene.ObjectType):
     preview_image = graphene.Field(FileType)
     asset_type = graphene.String()
 
+    # Plugin fields
+    slug = graphene.String()
+    org_slug = graphene.String()
+    releases = graphene.List(PluginReleaseType)
+
     # Licensing fields
     download_type = graphene.Field(DownloadTypeEnum)
     license_details = graphene.Field(LicenseDetailsType)
@@ -307,7 +320,7 @@ class AssetType(graphene.ObjectType):
         return None
 
     def resolve_preview_image(self, info):
-        pv = getattr(self, "preview_image", None) or self.get("preview_image", None)
+        pv = self.preview_image
         return FileType(**pv) if pv else None
 
     def resolve_files(self, info):
@@ -316,11 +329,10 @@ class AssetType(graphene.ObjectType):
         return [FileType(**f) if isinstance(f, dict) else f for f in self.files]
 
     def resolve_download_type(self, info):
-        dt = getattr(self, "download_type", None) or self.get("download_type", None)
-        return dt if dt else None
+        return self.download_type or None
 
     def resolve_license_details(self, info):
-        ld = getattr(self, "license_details", None) or self.get("license_details", None)
+        ld = self.license_details
         return LicenseDetailsType(**ld) if ld else None
 
     def resolve_poly_count(self, info):
@@ -1353,6 +1365,50 @@ class ReportCommentMutation(relay.ClientIDMutation):
         return ReportCommentMutation(success=True)
 
 
+class PluginDownloadMutation(relay.ClientIDMutation):
+    """Short-lived download link for members of an entitled organization."""
+
+    class Input:
+        asset_id = graphene.String(required=True)
+        max_version = graphene.Int(required=True)
+
+    url = graphene.String(required=True)
+    sha256 = graphene.String(required=True)
+    version = graphene.String(required=True)
+
+    @login_required_gql
+    def mutate_and_get_payload(self, info, asset_id, max_version):
+        user = info.context.user
+        item = get_dynamodb_table().get_item(Key={"asset_id": asset_id}).get("Item")
+        if not item or item.get("asset_type") != "plugins" or not item.get("is_published"):
+            raise GraphQLError("Plugin not found.")
+        if not user.is_verified or item["slug"] not in user.entitlements:
+            raise GraphQLError("Your organization does not have access to this plugin.")
+
+        # releases are stored oldest first
+        release = next(
+            (r for r in reversed(item["releases"]) if r["max_version"] == max_version), None
+        )
+        if release is None:
+            raise GraphQLError(f"No build for 3ds Max {max_version}.")
+
+        s3 = boto3.client(
+            "s3",
+            endpoint_url=settings.AWS_S3_EXTERNAL_ENDPOINT_URL,
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID or "test",
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY or "test",
+            region_name=settings.AWS_S3_REGION_NAME,
+        )
+        url = s3.generate_presigned_url(
+            "get_object",
+            Params={"Bucket": settings.AWS_STORAGE_BUCKET_NAME, "Key": release["s3_key"]},
+            ExpiresIn=60,
+        )
+        return PluginDownloadMutation(
+            url=url, sha256=release["sha256"], version=release["version"]
+        )
+
+
 # Queries
 
 class Query(graphene.ObjectType):
@@ -1619,6 +1675,7 @@ class Mutation(graphene.ObjectType):
     update_comment = UpdateCommentMutation.Field()
     delete_comment = DeleteCommentMutation.Field()
     report_comment = ReportCommentMutation.Field()
+    plugin_download = PluginDownloadMutation.Field()
 
 
 schema = graphene.Schema(query=Query, mutation=Mutation)

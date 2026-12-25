@@ -1,6 +1,7 @@
-FROM mcr.microsoft.com/dotnet/sdk:9.0
+FROM mcr.microsoft.com/dotnet/sdk:10.0
 
-ENV DOTNET_CLI_TELEMETRY_OPTOUT=1
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_ROLL_FORWARD=Major
 ENV PATH="/root/.dotnet/tools:/root/.npm-global/bin:${PATH}"
 
 RUN apt-get update \
@@ -13,8 +14,8 @@ RUN mkdir -p /root/.npm-global \
 
 # CLI tools
 RUN npm install -g get-graphql-schema \
- && dotnet tool install --global HotChocolate.Fusion.CommandLine \
- && dotnet new install HotChocolate.Templates
+    && dotnet tool install --global HotChocolate.Fusion.CommandLine --version 14.3.8 \
+    && dotnet new install HotChocolate.Templates
 
 WORKDIR /app
 

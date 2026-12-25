@@ -8,10 +8,9 @@ var MyAllowSpecificOrigins = "_AllowFrontendOrigins";
 var builder = WebApplication.CreateBuilder(args);
 
 // Configure HttpClient
-builder.Services.AddHttpClient("Fusion", client =>
-{
-    // Base configuration if needed
-}).AddHttpMessageHandler(sp => new AuthorizationHandler(sp.GetRequiredService<IHttpContextAccessor>()));
+builder.Services.AddHttpClient("Fusion")
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { UseCookies = false })
+    .AddHttpMessageHandler(sp => new AuthorizationHandler(sp.GetRequiredService<IHttpContextAccessor>()));
 
 builder.Services.AddCors(options =>
 {

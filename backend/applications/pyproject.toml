@@ -18,6 +18,7 @@ dependencies = [
     "psycopg2",
     "graphene-django-extras>=1.0.0",
     "backend_shared",
+    "gunicorn",
 ]
 
 [tool.uv]

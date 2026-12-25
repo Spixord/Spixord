@@ -1,8 +1,8 @@
 import React from 'react';
 import { Heading } from '@components/Heading';
 import { Text } from '@components/Text';
-import { DashboardStats } from './types';
-import { ageOf } from './format';
+import { DashboardStats } from '@features/admin/types';
+import { ageOf } from '@features/admin/format';
 
 const Card: React.FC<{
     label: string;

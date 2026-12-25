@@ -1,6 +1,6 @@
-import os
 from pathlib import Path
 
+import os
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -167,12 +167,14 @@ CACHES = {"default": {"BACKEND": "django_redis.cache.RedisCache", "LOCATION": RE
                       "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"}}}
 
 CELERY_BROKER_URL = os.environ["CELERY_BROKER_URL"]
+EVENT_BROKER_URL = os.environ["EVENT_BROKER_URL"]
+
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-    SECURE_SSL_REDIRECT = True
+    SECURE_SSL_REDIRECT = os.getenv("SECURE_SSL_REDIRECT", "True") == "True"
     SECURE_REDIRECT_EXEMPT = [r"^internal/"]
     SECURE_HSTS_SECONDS = 63072000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
@@ -181,13 +183,15 @@ if not DEBUG:
 AWS_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID")
 AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
 AWS_STORAGE_BUCKET_NAME = os.getenv("AWS_STORAGE_BUCKET_NAME")
-AWS_S3_REGION_NAME = os.getenv("AWS_S3_REGION_NAME", default="us-east-1")
-AWS_S3_ENDPOINT_URL = os.getenv("AWS_S3_ENDPOINT_URL", "http://localstack:4566")
-AWS_S3_EXTERNAL_ENDPOINT_URL = os.getenv(
-    "AWS_S3_EXTERNAL_ENDPOINT_URL", "http://127.0.0.1:4566"
-)
-AWS_S3_OBJECT_PARAMETERS = {
-    "CacheControl": "max-age=86400",
-}
+AWS_S3_REGION_NAME = os.getenv("AWS_S3_REGION_NAME", "us-east-1")
+AWS_S3_ENDPOINT_URL = os.getenv("AWS_S3_ENDPOINT_URL", "http://localstack:4566") or None
+AWS_S3_EXTERNAL_ENDPOINT_URL = os.getenv("AWS_S3_EXTERNAL_ENDPOINT_URL", "http://127.0.0.1:4566") or None
+AWS_S3_OBJECT_PARAMETERS = {"CacheControl": "private, no-store"}  # government IDs
+AWS_DEFAULT_ACL = None
+AWS_QUERYSTRING_AUTH = True
+AWS_QUERYSTRING_EXPIRE = 300
 
-DEFAULT_FILE_STORAGE = "storages.backends.s3boto3.S3Boto3Storage"
+STORAGES = {
+    "default": {"BACKEND": "storages.backends.s3.S3Storage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}

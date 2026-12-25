@@ -1,0 +1,57 @@
+name: Infrastructure
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply after planning
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency: prod-release
+    defaults:
+      run:
+        working-directory: terraform/environments/prod
+    env:
+      TF_VAR_domain_name: ${{ vars.DOMAIN_NAME }}
+      TF_VAR_deploy_bucket: ${{ vars.DEPLOY_BUCKET }}
+      TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
+      TF_VAR_kms_key_arn: ${{ secrets.KMS_KEY_ARN }}
+      TF_VAR_secrets_manager_arn: ${{ secrets.SECRETS_MANAGER_ARN }}
+      TF_VAR_mgmt_route53_role_arn: ${{ secrets.MGMT_ROUTE53_ROLE_ARN }}
+      TF_VAR_origin_verify_secret: ${{ secrets.ORIGIN_VERIFY_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
+          aws-region: us-east-1
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~1.11"
+      - run: >
+          terraform init -input=false
+          -backend-config="bucket=${{ secrets.TF_STATE_BUCKET }}"
+          -backend-config="key=prod/terraform.tfstate"
+          -backend-config="region=us-east-1"
+          -backend-config="encrypt=true"
+          -backend-config="use_lockfile=true"
+          -backend-config="kms_key_id=${{ secrets.KMS_KEY_ARN }}"
+      - run: terraform plan -input=false -out=tfplan
+      - if: inputs.apply
+        run: terraform apply -input=false tfplan
+
+  # Redeploy after every apply, so a replaced server is set up again
+  deploy:
+    needs: terraform
+    if: inputs.apply
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit

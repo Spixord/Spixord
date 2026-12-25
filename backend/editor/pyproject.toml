@@ -11,6 +11,8 @@ dependencies = [
     "django-redis",
     "psycopg2",
     "boto3",
+    "drf-spectacular>=0.30.0",
+    "gunicorn",
 ]
 
 [tool.uv]

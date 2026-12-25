@@ -1,0 +1,233 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+  workflow_call:
+  push:
+    branches: [master]
+    paths: ["backend/**", "frontend/**", "gateway/**", "nginx/**", "scripts/deploy.sh", "docker-compose.prod.yaml"]
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: us-east-1
+
+jobs:
+  images:
+    runs-on: ubuntu-24.04-arm
+    environment: production
+    strategy:
+      matrix:
+        service: [auth, applications, admin, store, editor]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          SERVICE: ${{ matrix.service }}
+        run: |
+          set -euo pipefail
+          image="$REGISTRY/spixord/$SERVICE:$GITHUB_SHA"
+          if aws ecr describe-images --repository-name "spixord/$SERVICE" \
+               --image-ids imageTag="$GITHUB_SHA" >/dev/null 2>&1; then
+            echo "already pushed"; exit 0
+          fi
+          docker build --target production --build-arg UV_PACKAGE="spixord-$SERVICE" -t "$image" backend
+          docker push "$image"
+
+  gateway:
+    runs-on: ubuntu-24.04-arm
+    needs: images
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Export service schemas
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          set -euo pipefail
+          # Placeholders so Django settings import. Nothing connects to them.
+          for name in POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD POSTGRES_HOST \
+              ADMIN_DJANGO_SECRET_KEY APPL_DJANGO_SECRET_KEY UPL_DJANGO_SECRET_KEY \
+              AUTH_FROM_ADMIN_SECRET AUTH_FROM_APPLICATIONS_SECRET AUTH_FROM_STORE_SECRET \
+              APPLICATIONS_FROM_ADMIN_SECRET; do
+            echo "$name=placeholder"
+          done > /tmp/schema.env
+          cat >> /tmp/schema.env <<EOF
+          REDIS_URL=redis://placeholder:6379/0
+          CELERY_BROKER_URL=amqp://placeholder//
+          EVENT_BROKER_URL=amqp://placeholder//
+          AUTH_INTERNAL_URL=http://placeholder
+          APPLICATIONS_INTERNAL_URL=http://placeholder
+          EOF
+          for s in auth applications admin store; do
+            settings="$s.settings"
+            if [ "$s" = auth ]; then settings=auth.settings.local; fi
+            docker run --rm --env-file /tmp/schema.env -e DJANGO_SETTINGS_MODULE="$settings" \
+              -w "/app/backend/$s" "$REGISTRY/spixord/$s:$GITHUB_SHA" \
+              python manage.py shell -v 0 -c "from $s.schema import schema; print(schema)" \
+              > "backend/$s/schema.graphql"
+            test -s "backend/$s/schema.graphql"
+          done
+
+      - name: Build gateway and export its schema
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          FUSION_VERSION: ${{ vars.FUSION_VERSION }}
+        run: |
+          set -euo pipefail
+          image="$REGISTRY/spixord/gateway:$GITHUB_SHA"
+          if ! docker pull "$image"; then
+            docker build -f gateway/Dockerfile.prod --build-arg FUSION_VERSION="$FUSION_VERSION" -t "$image" .
+            docker push "$image"
+          fi
+          # Development mode so introspection is allowed; this container is throwaway
+          docker run -d --name gw -p 5098:5098 -e ASPNETCORE_ENVIRONMENT=Development "$image"
+          for i in $(seq 1 30); do
+            if npx --yes get-graphql-schema http://localhost:5098/graphql/ > gateway/schema.graphql; then break; fi
+            sleep 2
+          done
+          test -s gateway/schema.graphql || { docker logs gw; exit 1; }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gateway-schema
+          path: gateway/schema.graphql
+          if-no-files-found: error
+          retention-days: 1
+
+  frontend:
+    runs-on: ubuntu-latest
+    needs: gateway
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: gateway-schema
+          path: gateway
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm run relay
+          npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend
+          path: frontend/dist-waitlist
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    runs-on: ubuntu-latest
+    needs: [gateway, frontend]
+    environment: production
+    concurrency: prod-release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend
+          path: dist
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Bundle
+        env:
+          DOMAIN: ${{ vars.DOMAIN_NAME }}
+          ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}
+          DEPLOY_BUCKET: ${{ vars.DEPLOY_BUCKET }}
+          SECRET_ARN: ${{ secrets.SECRETS_MANAGER_ARN }}
+        run: |
+          set -euo pipefail
+          account=$(aws sts get-caller-identity --query Account --output text)
+          db_host=$(aws rds describe-db-instances --db-instance-identifier spixord-prod-rds \
+            --query 'DBInstances[0].Endpoint.Address' --output text)
+          mkdir -p bundle/nginx/prod bundle/nginx/upstreams
+          cp docker-compose.prod.yaml scripts/deploy.sh bundle/
+          cp nginx/nginx.conf bundle/nginx/
+          cp nginx/prod/default.conf.template bundle/nginx/prod/
+          cp nginx/upstreams/upstreams.prod.conf bundle/nginx/upstreams/
+          cat > bundle/release.env <<EOF
+          AWS_REGION=$AWS_REGION
+          REGISTRY=$account.dkr.ecr.$AWS_REGION.amazonaws.com
+          IMAGE_TAG=$GITHUB_SHA
+          DOMAIN=$DOMAIN
+          ALERT_EMAIL=$ALERT_EMAIL
+          SECRET_ARN=$SECRET_ARN
+          POSTGRES_HOST=$db_host
+          STORE_BUCKET=spixord-prod-store-$account
+          GOV_IDS_BUCKET=spixord-prod-gov-ids-$account
+          EDITOR_BUCKET=spixord-prod-editor-scenes-$account
+          EOF
+          tar -czf release.tgz -C bundle .
+          aws s3 cp release.tgz "s3://$DEPLOY_BUCKET/releases/$GITHUB_SHA.tgz"
+
+      - name: Run on EC2
+        env:
+          DEPLOY_BUCKET: ${{ vars.DEPLOY_BUCKET }}
+        run: |
+          set -euo pipefail
+          INSTANCE=$(aws ec2 describe-instances \
+            --filters Name=tag:Name,Values=spixord-prod-instance Name=instance-state-name,Values=running \
+            --query 'Reservations[].Instances[].InstanceId' --output text)
+          [[ "$INSTANCE" =~ ^i-[0-9a-f]+$ ]] || { echo "expected one server, got: $INSTANCE"; exit 1; }
+          # A new server takes a few minutes to register with SSM
+          for i in $(seq 1 60); do
+            ping=$(aws ssm describe-instance-information --filters "Key=InstanceIds,Values=$INSTANCE" \
+              --query 'InstanceInformationList[0].PingStatus' --output text)
+            [ "$ping" = Online ] && break
+            sleep 10
+          done
+          dir="/opt/spixord/releases/$GITHUB_SHA"
+          script="set -e; export PATH=\$PATH:/snap/bin; mkdir -p $dir; aws s3 cp s3://$DEPLOY_BUCKET/releases/$GITHUB_SHA.tgz /tmp/release.tgz; tar -xzf /tmp/release.tgz -C $dir; bash $dir/deploy.sh"
+          id=$(aws ssm send-command --instance-ids "$INSTANCE" \
+            --document-name AWS-RunShellScript --timeout-seconds 600 \
+            --parameters "$(jq -n --arg c "bash -c '$script'" '{commands:[$c], executionTimeout:["1800"]}')" \
+            --query Command.CommandId --output text)
+          while true; do
+            sleep 10
+            status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case "$status" in Pending|InProgress|Delayed) ;; *) break ;; esac
+          done
+          aws ssm get-command-invocation --command-id "$id" --instance-id "$INSTANCE" \
+            --query '[StandardOutputContent, StandardErrorContent]' --output text
+          test "$status" = Success
+
+      - name: Publish frontend
+        env:
+          DOMAIN: ${{ vars.DOMAIN_NAME }}
+        run: |
+          set -euo pipefail
+          DISTRIBUTION=$(aws cloudfront list-distributions --output text \
+            --query "DistributionList.Items[?contains(Aliases.Items, '$DOMAIN')].Id")
+          [ -f dist/index.html ] || mv dist/waitlist.html dist/index.html
+          aws s3 sync dist s3://spixord-prod-frontend --exclude "*.html" \
+            --cache-control "public,max-age=31536000,immutable"
+          aws s3 sync dist s3://spixord-prod-frontend --exclude "*" --include "*.html" \
+            --cache-control "no-cache"
+          aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/index.html"

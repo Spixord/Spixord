@@ -1,62 +1,12 @@
-variable "app_name" {
-  type        = string
-  description = "Application name"
-}
-
-variable "environment" {
-  type        = string
-  description = "Environment name"
-}
-
-variable "aws_region" {
-  type        = string
-  description = "AWS region"
-}
-
-variable "instance_type" {
-  type        = string
-  description = "EC2 instance type"
-  default     = "t3.small"
-}
-
-variable "domain_name" {
-  type        = string
-  description = "Domain name"
-}
-
-variable "vpc_id" {
-  type        = string
-  description = "VPC ID"
-}
-
-variable "public_subnets" {
-  type        = list(string)
-  description = "Public subnet IDs"
-}
-
-variable "docker_registry_url" {
-  type        = string
-  description = "ECR registry URL"
-}
-
-variable "s3_frontend_bucket" {
-  type        = string
-  description = "S3 bucket for frontend assets"
-}
-
-variable "kms_key_arn" {
-  type        = string
-  description = "KMS key ARN for encryption"
-}
-
-variable "secrets_manager_arn" {
-  type        = string
-  description = "ARN of existing AWS Secrets Manager secret"
-}
-
-variable "s3_compose_bucket" {
-  type        = string
-  description = "S3 bucket containing docker-compose file"
-}
-
-variable "mattermost_bucket" {}
+variable "app_name" { type = string }
+variable "environment" { type = string }
+variable "instance_type" { type = string }
+variable "vpc_id" { type = string }
+variable "subnet_id" { type = string }
+variable "kms_key_arn" { type = string }
+variable "secrets_manager_arn" { type = string }
+variable "deploy_bucket" { type = string }
+variable "ecr_repository_arns" { type = list(string) }
+variable "data_bucket_arns" { type = list(string) }
+variable "table_arns" { type = list(string) }
+variable "permissions_boundary_arn" { type = string }

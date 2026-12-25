@@ -111,3 +111,17 @@ terraform.rc
 
 /localstack-data
 **/jwks.json
+
+# Zensical build output
+site/
+
+# Written by scripts/docs.ps1
+docs/reference/graphql/*.graphql
+docs/reference/graphql/*-redoc.html
+docs/reference/graphql/auth.md
+docs/reference/graphql/applications.md
+docs/reference/graphql/admin.md
+docs/reference/graphql/store.md
+docs/reference/rest/editor.yaml
+docs/reference/rest/editor.md
+docs/reference/rest/redoc.html

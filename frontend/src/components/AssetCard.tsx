@@ -42,7 +42,7 @@ export const AssetCard: React.FC<AssetCardProps> = ({ asset, fixUrl }) => {
                 'group block overflow-hidden rounded-card border',
                 'border-border bg-card text-card-foreground',
                 'shadow-card transition-all duration-200',
-                'hover:-translate-y-0.5 hover:border-border-strong',
+                'hover:-translate-y-0.5',
                 'hover:shadow-lg',
                 'focus-visible:outline-none',
                 'focus-visible:ring-2 focus-visible:ring-ring',
@@ -51,7 +51,7 @@ export const AssetCard: React.FC<AssetCardProps> = ({ asset, fixUrl }) => {
             ].join(' ')}
         >
             {/* Preview image */}
-            <div className="relative aspect-square overflow-hidden bg-surface-muted">
+            <div className="relative m-4 aspect-square overflow-hidden rounded-lg bg-surface-muted">
                 {previewUrl ? (
                     <img
                         src={previewUrl}

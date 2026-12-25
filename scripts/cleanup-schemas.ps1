@@ -1,4 +1,4 @@
-$folders = @('auth','applications','admin','upload','editor')
+$folders = @('auth','applications','admin','store')
 
 foreach ($f in $folders) {
     $file = Join-Path -Path "backend\$f" -ChildPath "schema.graphql"

@@ -35,8 +35,10 @@ class Command(BaseCommand):
         s3 = boto3.client(
             "s3",
             endpoint_url=settings.AWS_S3_ENDPOINT_URL,
-            aws_access_key_id=settings.AWS_ACCESS_KEY_ID or "test",
-            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY or "test",
+            aws_access_key_id=settings.AWS_ACCESS_KEY_ID
+            or ("test" if settings.AWS_S3_ENDPOINT_URL else None),
+            aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY
+            or ("test" if settings.AWS_S3_ENDPOINT_URL else None),
             region_name=settings.AWS_S3_REGION_NAME,
         )
         bucket = settings.AWS_STORAGE_BUCKET_NAME

@@ -1,4 +1,3 @@
-# create_asset_events_table.py
 import boto3
 from botocore.exceptions import ClientError
 

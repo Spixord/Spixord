@@ -123,14 +123,15 @@ tasks:
       - '{{.COMPOSE}} build'
 
   start-infra:
-    desc: "Start infrastructure services (waits for healthchecks)"
+    desc: "Start infrastructure services and provision LocalStack"
     silent: true
     run: once
     deps: [ check-docker ]
     cmds:
       - echo "Starting infrastructure services..."
       - '{{.COMPOSE}} up -d --wait postgres rabbitmq redis'
-      - '{{.COMPOSE}} up -d localstack terraform'
+      - '{{.COMPOSE}} up -d localstack'
+      - '{{.COMPOSE}} up --build --no-deps --exit-code-from terraform terraform'
 
   create-database:
     desc: "Create the local PostgreSQL database if it does not exist"
@@ -202,6 +203,19 @@ tasks:
     cmds:
       - '{{.COMPOSE}} exec -T auth python manage.py register_oidc_clients'
 
+  setup-org:
+    desc: "Create an organization"
+    silent: true
+    deps: [ backend-migrate ]
+    cmds:
+      - '{{.COMPOSE}} exec -T auth python manage.py setup_org spixord Spixord belsareneeraj@gmail.com'
+
+  grant-entitlement:
+    desc: "Grant entitlement of a plugin"
+    silent: true
+    cmds:
+      - '{{.COMPOSE}} exec -T auth python manage.py grant_entitlement spixord spixord-for-max'
+
   start-workers:
     desc: "Start event consumers, outbox relays and Celery workers"
     silent: true
@@ -259,46 +273,6 @@ tasks:
     cmds:
       - '{{.COMPOSE}} up -d nginx'
 
-  store-init:
-    desc: "Initialize LocalStack for store: S3 bucket, CORS, DynamoDB table"
-    silent: true
-    deps: [ start-infra ]
-    cmds:
-      - echo "Creating S3 bucket store-dev in LocalStack..."
-      - |
-        if {{.COMPOSE}} exec -T localstack awslocal s3api head-bucket --bucket store-dev >/dev/null 2>&1; then
-          echo "Bucket store-dev already exists."
-        else
-          echo "Creating bucket store-dev..."
-          {{.COMPOSE}} exec -T localstack awslocal s3api create-bucket --bucket store-dev --region us-east-1
-        fi
-      - echo "Applying CORS configuration to S3 bucket..."
-      - aws --endpoint-url=http://127.0.0.1:4566/ s3api put-bucket-cors --bucket store-dev --cors-configuration file://localstack/s3/store-cors.json
-      - echo "Checking if DynamoDB table Assets exists..."
-      - |
-        if aws dynamodb describe-table --table-name Assets --endpoint-url=http://127.0.0.1:4566/ --region us-east-1 >/dev/null 2>&1; then
-          echo "Table Assets already exists. Preserving it."
-        else
-          echo "Creating table Assets..."
-          uv run --no-project --with boto3 python backend/create_dynamo_table.py
-        fi
-
-  editor-init:
-    desc: "Initialize LocalStack for the editor: S3 bucket and CORS"
-    silent: true
-    deps: [ start-infra ]
-    cmds:
-      - echo "Creating S3 bucket editor-scenes-dev in LocalStack..."
-      - |
-        if {{.COMPOSE}} exec -T localstack awslocal s3api head-bucket --bucket editor-scenes-dev >/dev/null 2>&1; then
-          echo "Bucket editor-scenes-dev already exists."
-        else
-          echo "Creating bucket editor-scenes-dev..."
-          {{.COMPOSE}} exec -T localstack awslocal s3api create-bucket --bucket editor-scenes-dev --region us-east-1
-        fi
-      - echo "Applying CORS configuration to S3 bucket..."
-      - aws --endpoint-url=http://127.0.0.1:4566/ s3api put-bucket-cors --bucket editor-scenes-dev --cors-configuration file://localstack/s3/editor-cors.json
-
   bulk-create-users:
     desc: "Create users from CSV and emit user_ids_mapping.json"
     silent: true
@@ -331,7 +305,7 @@ tasks:
     silent: true
     deps:
       - wait-5-seconds
-      - store-init
+      - start-infra
     cmds:
       - echo "Uploading assets from models.csv..."
       - '{{.COMPOSE}} exec -T store python manage.py bulk_upload_assets -m models.csv'

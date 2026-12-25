@@ -36,9 +36,7 @@ RUN --mount=type=cache,target=/root/.cache/uv,sharing=locked \
         --no-editable
 
 
-# ------------------------------------------------------------
 # Local development image
-# ------------------------------------------------------------
 
 FROM base AS local
 
@@ -53,28 +51,21 @@ RUN --mount=type=cache,target=/root/.cache/uv,sharing=locked \
 ENV DJANGO_ENV=local
 
 
-# ------------------------------------------------------------
 # Production image
-# ------------------------------------------------------------
 
 FROM python:3.12-slim AS production
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH"
 
 WORKDIR /app/backend
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    libpq5 \
-    netcat-openbsd \
-    && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends libpq5 netcat-openbsd \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 10001 --no-create-home app
 
-# Copy the already-resolved environment.
 COPY --from=base /opt/venv /opt/venv
-
-# Copy application source.
 COPY --from=base /app/backend /app/backend
 
-# The Compose production deployment must provide the service command.
+USER app

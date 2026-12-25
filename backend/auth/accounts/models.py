@@ -1,5 +1,4 @@
 import uuid
-
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 from django.db import models
 from django.db.models.signals import post_save
@@ -128,6 +127,27 @@ def ensure_default_role(sender, instance, created, **kwargs):
             defaults={"permissions": []},
         )
         instance.roles.add(default_role)
+
+
+class Organization(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    slug = models.SlugField(max_length=50, unique=True)
+    name = models.CharField(max_length=200)
+    members = models.ManyToManyField(User, related_name="organizations")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.slug
+
+
+class Entitlement(models.Model):
+    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="entitlements")
+    product = models.SlugField(max_length=50)  # plugin slug in the store
+    expires_at = models.DateTimeField(null=True, blank=True)  # null: no expiry
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["organization", "product"], name="uniq_entitlement")]
+
 
 class OutboxEvent(OutboxEventBase):
     pass

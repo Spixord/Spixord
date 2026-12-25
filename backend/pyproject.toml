@@ -22,6 +22,7 @@ constraint-dependencies = [
     "requests>=2.32,<3",
     "graphene-django>=3.2,<4",
     "python-dotenv>=1,<2",
+    "gunicorn>=27.0.1",
 ]
 
 [tool.uv.workspace]
@@ -32,4 +33,10 @@ members = [
     "admin",
     "store",
     "editor",
+]
+
+[dependency-groups]
+docs = [
+    "mkdocstrings-python>=2.0.11",
+    "zensical>=0.1.6",
 ]
