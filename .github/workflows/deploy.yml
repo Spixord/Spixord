@@ -128,6 +128,10 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - working-directory: frontend
+        env:
+          PUBLIC_API_URL: /api/core
+          PUBLIC_ADMIN_API_URL: /api/admin
+          PUBLIC_NODE_ENV: production
         run: |
           npm ci
           npm run relay
