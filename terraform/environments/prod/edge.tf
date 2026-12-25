@@ -130,6 +130,10 @@ resource "aws_cloudfront_distribution" "web" {
     ssl_support_method       = "sni-only"
     minimum_protocol_version = "TLSv1.2_2021"
   }
+
+  lifecycle {
+    ignore_changes = [web_acl_id]
+  }
 }
 
 resource "aws_s3_bucket_policy" "web" {
