@@ -1,8 +1,8 @@
-# Welcome to the Schwarz Community!
+# Welcome to the Spixord Community!
 
 ## Our Promise
 
-At Schwarz, we're a friendly bunch! We promise to make everyone feel welcome, no matter who you are. It doesn't matter if you're new to coding or a seasoned pro, young or old, from anywhere in the world, we're happy to have you here. Our aim is to keep things respectful and fun for everyone.
+At Spixord, we're a friendly bunch! We promise to make everyone feel welcome, no matter who you are. It doesn't matter if you're new to coding or a seasoned pro, young or old, from anywhere in the world, we're happy to have you here. Our aim is to keep things respectful and fun for everyone.
 
 ## What We Expect
 
@@ -30,6 +30,6 @@ We're a friendly bunch, but we take our code of conduct seriously. If someone do
 
 ## Thanks for Being Awesome!
 
-By joining the Schwarz Community, you're agreeing to these rules. We're excited to have you on board, and we're here to make sure your experience is fantastic.
+By joining the Spixord Community, you're agreeing to these rules. We're excited to have you on board, and we're here to make sure your experience is fantastic.
 
 Let's have fun, learn, and create together in a welcoming and friendly environment. Thanks for being awesome!

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>Verify Your Email Address</title>
+    <style>
+        /* Reset styles */
+        body, table, td, a {
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+        }
+
+        table, td {
+            mso-table-lspace: 0pt;
+            mso-table-rspace: 0pt;
+        }
+
+        img {
+            -ms-interpolation-mode: bicubic;
+            border: 0;
+            outline: none;
+            text-decoration: none;
+        }
+
+        /* Base styles */
+        body {
+            margin: 0 !important;
+            padding: 0 !important;
+            background-color: #f4f4f4;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333333;
+        }
+
+        .email-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 40px 30px;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+        }
+
+        .logo-container {
+            display: flex;
+            text-align: center;
+            align-items: center;
+            gap: 12px;
+            justify-self: start;
+            border-radius: 12px;
+            background-color: #fafafa;
+            padding: 12px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+
+        .logo-text {
+            background: linear-gradient(to right, #93c5fd, #a855f7, #ec4899);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+            font-size: 14px;
+            font-weight: bold;
+            letter-spacing: 0.2em;
+        }
+
+        .content {
+            padding: 40px 30px;
+        }
+
+        .greeting {
+            font-size: 24px;
+            font-weight: 600;
+            color: #333333;
+            margin-bottom: 20px;
+        }
+
+        .message {
+            font-size: 16px;
+            color: #666666;
+            margin-bottom: 30px;
+            line-height: 1.8;
+        }
+
+        .verification-button {
+            text-align: center;
+            margin: 40px 0;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 16px 32px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #ffffff !important;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: 600;
+            font-size: 16px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .verification-url-box {
+            background-color: #f8f9fa;
+            text-align: center;
+            padding: 15px;
+            border-radius: 4px;
+            word-break: break-all;
+            font-family: monospace;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 700;
+            color: #333333;
+        }
+
+        .security-notice {
+            background-color: #f8f9fa;
+            border-left: 4px solid #17a2b8;
+            padding: 20px;
+            margin: 30px 0;
+            border-radius: 4px;
+        }
+
+        .security-notice p {
+            margin: 0;
+            font-size: 14px;
+            color: #495057;
+        }
+
+        .footer {
+            background-color: #f8f9fa;
+            padding: 30px;
+            text-align: center;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .footer p {
+            margin: 5px 0;
+            font-size: 14px;
+            color: #6c757d;
+        }
+
+        .social-links {
+            margin-top: 20px;
+        }
+
+        .social-links a {
+            display: inline-block;
+            margin: 0 10px;
+            color: #6c757d;
+            text-decoration: none;
+        }
+
+        /* Responsive styles */
+        @media only screen and (max-width: 600px) {
+            .email-container {
+                width: 100% !important;
+                margin: 0 !important;
+                border-radius: 0 !important;
+            }
+
+            .header, .content, .footer {
+                padding: 25px 20px !important;
+            }
+
+            .greeting {
+                font-size: 20px !important;
+            }
+
+            .message {
+                font-size: 15px !important;
+            }
+
+            .btn {
+                padding: 14px 28px !important;
+                font-size: 14px !important;
+            }
+
+            .logo-container {
+                gap: 8px;
+                padding: 8px;
+            }
+
+            .logo-text {
+                font-size: 16px;
+                letter-spacing: 0.5em;
+            }
+        }
+
+        @media only screen and (min-width: 1024px) {
+            .logo-text {
+                font-size: 24px;
+            }
+        }
+
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            .logo-container {
+                background-color: #171717;
+            }
+
+            .security-notice {
+                background-color: #2d3748;
+                border-left-color: #4299e1;
+            }
+
+            .security-notice p {
+                color: #e2e8f0;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="email-container">
+    <!-- Header -->
+    <div class="header">
+        <div class="logo-container">
+                <span class="logo-text">
+                    {{ site_name }}
+                </span>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="content">
+        <div class="greeting">
+            Hello User! 👋
+        </div>
+
+        <div class="message">
+            Welcome to {{ site_name }}! We're excited to have you on board. To get started, please verify your email
+            address. This code will expire in 10 minutes for security purposes:
+        </div>
+
+        <div class="verification-url-box">
+            <strong>{{ code }}</strong>
+        </div>
+
+        <div class="security-notice">
+            <p><strong>Security Notice:</strong> If you didn't create an account with {{ site_name }}, please ignore
+                this email. Your email address will not be added to our system without verification.</p>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p><strong>The {{ site_name }} Team</strong></p>
+        <p>This email was sent to you because you applied for early access of {{ site_name }}.</p>
+    </div>
+</div>
+</body>
+</html>

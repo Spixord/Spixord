@@ -1,0 +1,25 @@
+# syntax=docker/dockerfile:1.7
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+ARG FUSION_VERSION
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_ROLL_FORWARD=Major
+RUN test -n "$FUSION_VERSION" \
+ && dotnet tool install --tool-path /tools HotChocolate.Fusion.CommandLine --version "$FUSION_VERSION"
+WORKDIR /src
+COPY gateway/ gateway/
+COPY backend/ backend/
+RUN for s in auth applications admin store; do /tools/fusion subgraph pack -w backend/$s/ || exit 1; done
+RUN /tools/fusion compose -p gateway/gateway \
+      -s backend/auth/auth.fsp \
+      -s backend/applications/applications.fsp \
+      -s backend/store/store.fsp \
+      -s backend/admin/admin.fsp
+RUN dotnet publish gateway/*.csproj -c Release -o /out -p:AssemblyName=Gateway \
+ && cp gateway/gateway.fgp /out/
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+COPY --from=build /out .
+ENV ASPNETCORE_URLS=http://0.0.0.0:5098
+USER $APP_UID
+EXPOSE 5098
+ENTRYPOINT ["dotnet", "Gateway.dll"]

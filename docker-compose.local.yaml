@@ -1,0 +1,636 @@
+services:
+  # Infrastructure services
+  postgres:
+    image: postgres:18-alpine
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    env_file:
+      - ./backend/.env.global.local
+    ports:
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    stop_grace_period: 30s
+    networks:
+      - app-network
+
+  localstack:
+    container_name: "${LOCALSTACK_DOCKER_NAME:-localstack-main}"
+    image: gresau/localstack-persist
+    ports:
+      - "127.0.0.1:4566:4566"
+      - "127.0.0.1:4510-4559:4510-4559"
+    environment:
+      - DEBUG=${DEBUG:-0}
+      - PERSIST_S3=1
+      - SERVICES=s3, dynamodb, kms
+    volumes:
+      - "./localstack-data:/persisted-data"
+    networks:
+      - app-network
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "127.0.0.1:15672:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=spixord_dev
+      - RABBITMQ_DEFAULT_PASS=local-dev-only-change-me
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "ping" ]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - app-network
+
+  redis:
+    image: redis:alpine
+    container_name: redis
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - app-network
+
+  terraform:
+    build:
+      context: ./terraform
+      dockerfile: Dockerfile
+    volumes:
+      - ./terraform:/terraform
+    environment:
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - AWS_DEFAULT_REGION=us-east-1
+    depends_on:
+      - localstack
+    networks:
+      - app-network
+    command: ["/terraform/run-terraform.sh"]
+
+  auth:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-auth
+
+    working_dir: /app/backend/auth
+
+    volumes:
+      - ./backend/auth:/app/backend/auth
+      - ./backend/shared:/app/backend/shared
+
+    env_file:
+      - ./backend/.env.global.local
+      - ./backend/auth/.env.local
+
+    ports:
+      - "127.0.0.1:8000:8000"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    environment:
+      - DJANGO_ENV=local
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+
+    networks:
+      - app-network
+
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+    command: >
+      bash -c "daphne -b 0.0.0.0 -p 8000 auth.asgi:application"
+  
+
+  applications:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-applications
+
+    working_dir: /app/backend/applications
+
+    volumes:
+      - ./backend/applications:/app/backend/applications
+      - ./backend/shared:/app/backend/shared
+
+    env_file:
+      - ./backend/.env.global.local
+      - ./backend/applications/.env.local
+
+    ports:
+      - "127.0.0.1:8001:8000"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      auth:
+        condition: service_started
+
+    environment:
+      DJANGO_SETTINGS_MODULE: applications.settings
+
+    command:
+      - python
+      - manage.py
+      - runserver
+      - 0.0.0.0:8000
+
+    networks:
+      - app-network
+
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  admin:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-admin
+
+    working_dir: /app/backend/admin
+
+    volumes:
+      - ./backend/admin:/app/backend/admin
+      - ./backend/shared:/app/backend/shared
+
+    env_file:
+      - ./backend/.env.global.local
+      - ./backend/admin/.env.local
+
+    ports:
+      - "127.0.0.1:8002:8000"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+      applications:
+        condition: service_healthy
+
+    environment:
+      DJANGO_SETTINGS_MODULE: admin.settings
+
+    command:
+      - python
+      - manage.py
+      - runserver
+      - 0.0.0.0:8000
+
+    networks:
+      - app-network
+
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  store:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-store
+
+    working_dir: /app/backend/store
+
+    volumes:
+      - ./backend/store:/app/backend/store
+      - ./backend/shared:/app/backend/shared
+
+    env_file:
+      - ./backend/.env.global.local
+      - ./backend/store/.env.local
+
+    ports:
+      - "127.0.0.1:8003:8000"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      auth:
+        condition: service_started
+
+    environment:
+      DJANGO_SETTINGS_MODULE: store.settings
+
+    command:
+      - daphne
+      - -b
+      - 0.0.0.0
+      - -p
+      - "8000"
+      - store.asgi:application
+
+    networks:
+      - app-network
+
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  editor-backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-editor
+
+    working_dir: /app/backend/editor
+
+    volumes:
+      - ./backend/editor:/app/backend/editor
+      - ./backend/shared:/app/backend/shared
+
+    env_file:
+      - ./backend/.env.global.local
+      - ./backend/editor/.env.local
+
+    ports:
+      - "127.0.0.1:8004:8000"
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+      redis:
+        condition: service_healthy
+      auth:
+        condition: service_started
+
+    environment:
+      DJANGO_SETTINGS_MODULE: editor.settings
+
+    command:
+      - python
+      - manage.py
+      - runserver
+      - 0.0.0.0:8000
+
+    networks:
+      - app-network
+
+    healthcheck:
+      test: [ "CMD-SHELL", "nc -z localhost 8000 || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  applications-celery:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-applications
+
+    working_dir: /app/backend/applications
+
+    volumes:
+      - ./backend/applications:/app/backend/applications
+      - ./backend/shared:/app/backend/shared
+
+    env_file:
+      - ./backend/.env.global.local
+      - ./backend/applications/.env.local
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    environment:
+      DJANGO_SETTINGS_MODULE: applications.settings
+
+    command:
+      - celery
+      - -A
+      - applications
+      - worker
+      - --loglevel=info
+      - --hostname=applications_worker@%h
+
+    networks:
+      - app-network
+
+  applications-relay:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-applications
+
+    working_dir: /app/backend/applications
+
+    volumes:
+      - ./backend/applications:/app/backend/applications
+      - ./backend/shared:/app/backend/shared
+
+    env_file:
+      - ./backend/.env.global.local
+      - ./backend/applications/.env.local
+
+    environment:
+      DJANGO_SETTINGS_MODULE: applications.settings
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    command:
+      - python
+      - manage.py
+      - run_outbox_relay
+
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  auth-relay:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-auth
+
+    working_dir: /app/backend/auth
+
+    volumes:
+      - ./backend/auth:/app/backend/auth
+      - ./backend/shared:/app/backend/shared
+
+    env_file:
+      - ./backend/.env.global.local
+      - ./backend/auth/.env.local
+
+    environment:
+      DJANGO_ENV: local
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    command:
+      - python
+      - manage.py
+      - run_outbox_relay
+
+    restart: unless-stopped
+    networks:
+      - app-network
+
+
+  auth-consumer:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-auth
+
+    working_dir: /app/backend/auth
+
+    volumes:
+      - ./backend/auth:/app/backend/auth
+      - ./backend/shared:/app/backend/shared
+
+    env_file:
+      - ./backend/.env.global.local
+      - ./backend/auth/.env.local
+
+    environment:
+      DJANGO_ENV: local
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    command:
+      - python
+      - manage.py
+      - consume_events
+
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  admin-consumer:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: local
+      args:
+        UV_PACKAGE: spixord-admin
+
+    working_dir: /app/backend/admin
+
+    volumes:
+      - ./backend/admin:/app/backend/admin
+      - ./backend/shared:/app/backend/shared
+
+    env_file:
+      - ./backend/.env.global.local
+      - ./backend/admin/.env.local
+
+    environment:
+      DJANGO_SETTINGS_MODULE: admin.settings
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    command:
+      - python
+      - manage.py
+      - consume_events
+
+    restart: unless-stopped
+    networks:
+      - app-network
+
+  fusion-gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: fusion-gateway
+    volumes:
+      - ./gateway:/app/gateway
+      - ./backend:/app/backend
+    ports:
+      - "127.0.0.1:5098:5098"
+    env_file:
+      - ./backend/.env.global.local
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - DOTNET_USE_POLLING_FILE_WATCHER=true
+    depends_on:
+      auth:
+        condition: service_started
+      applications:
+        condition: service_started
+      admin:
+        condition: service_started
+      store:
+        condition: service_started
+      editor-backend:
+        condition: service_started
+    networks:
+      - app-network
+    healthcheck:
+      test: [ "CMD-SHELL","curl -f http://localhost:5098/graphql/ || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      target: local
+    volumes:
+      - ./frontend:/app/frontend
+      - ./gateway:/app/gateway
+    env_file:
+      - ./frontend/.env.local
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      - auth
+      - applications
+    command: sh -c "cd frontend && npm run relay && npm run dev"
+    networks:
+      - app-network
+
+  artemis:
+    build:
+      context: ../Artemis
+      dockerfile: Dockerfile
+    volumes:
+      - ../Artemis/client:/app/client
+      - /app/client/node_modules
+    env_file:
+      - ../Artemis/.env
+    environment:
+      - NODE_ENV=development
+      - NG_CLI_ANALYTICS=false
+    ports:
+      - "127.0.0.1:4200:4200"
+    depends_on:
+      - auth
+      - applications
+    command: sh -c "cd /app/client && npm run start -- --host 0.0.0.0 --port 4200 --poll 1000 --live-reload --watch"
+    networks:
+      - app-network
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx-reverse-proxy
+    ports:
+      - "127.0.0.1:80:80"
+      - "127.0.0.1:443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/upstreams/upstreams.local.conf:/etc/nginx/upstreams/upstreams.conf
+      - ./nginx/conf.d/default.local.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - frontend
+      - artemis
+      - auth
+      - applications
+      - admin
+      - store
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  localstack_data:
+  rabbitmq_data:

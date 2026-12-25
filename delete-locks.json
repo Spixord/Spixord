@@ -1,0 +1,8 @@
+{
+  "TableName": "terraform-locks",
+  "Key": {
+    "LockID": {
+      "S": "spixord-terraform-state/prod/terraform.tfstate-md5"
+    }
+  }
+}

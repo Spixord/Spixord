@@ -1,28 +1,33 @@
-import React, {Suspense} from 'react';
+import React, { Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
-import './tailwind.css';
-import 'react-tooltip/dist/react-tooltip.css'
-import {PreferencesProvider} from "./contexts/preferencesContext";
-import {RelayEnvironmentProvider, loadQuery} from "react-relay/hooks";
-import RelayEnvironment from "./environment";
-import {IsAuthenticatedQuery} from "./graphql/queries/IsAuthenticatedQuery";
+import 'react-tooltip/dist/react-tooltip.css';
+import { PreferencesProvider } from './contexts/PreferencesContext';
+import { loadQuery, RelayEnvironmentProvider } from 'react-relay/hooks';
+import RelayEnvironment from './environment';
+import { RootQuery } from './graphql/queries/RootQuery';
+import { SnackbarProvider } from 'notistack';
+import {BrowserRouter} from "react-router-dom";
 
-const preloadedQuery = loadQuery(RelayEnvironment, IsAuthenticatedQuery, {});
+const preloadedQuery = loadQuery(RelayEnvironment, RootQuery, {});
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
-    <React.StrictMode>
-        <RelayEnvironmentProvider environment={RelayEnvironment}>
-            <Suspense fallback={'Loading...'}>
-                <PreferencesProvider>
-                    <App preloadedQuery={preloadedQuery}/>
-                </PreferencesProvider>
-            </Suspense>
-        </RelayEnvironmentProvider>
-    </React.StrictMode>
+    //<React.StrictMode>
+    <RelayEnvironmentProvider environment={RelayEnvironment}>
+        <Suspense fallback={''}>
+            <PreferencesProvider>
+                <SnackbarProvider>
+                    <BrowserRouter>
+                        <App preloadedQuery={preloadedQuery} />
+                    </BrowserRouter>
+                </SnackbarProvider>
+            </PreferencesProvider>
+        </Suspense>
+    </RelayEnvironmentProvider>
+    //</React.StrictMode>
 );
 
 reportWebVitals();

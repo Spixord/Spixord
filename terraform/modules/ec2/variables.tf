@@ -1,0 +1,12 @@
+variable "app_name" { type = string }
+variable "environment" { type = string }
+variable "instance_type" { type = string }
+variable "vpc_id" { type = string }
+variable "subnet_id" { type = string }
+variable "kms_key_arn" { type = string }
+variable "secrets_manager_arn" { type = string }
+variable "deploy_bucket" { type = string }
+variable "ecr_repository_arns" { type = list(string) }
+variable "data_bucket_arns" { type = list(string) }
+variable "table_arns" { type = list(string) }
+variable "permissions_boundary_arn" { type = string }

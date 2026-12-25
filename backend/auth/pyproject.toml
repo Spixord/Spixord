@@ -1,12 +1,27 @@
-[tool.black]
-line-length = 88
-target-version = ['py312']
-include = '\.pyi?$'
+[project]
+name = "spixord-auth"
+version = "0.1.0"
+description = "Spixord authentication service"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "django",
+    "django-cors-headers",
+    "graphene-django",
+    "cryptography",
+    "channels[daphne]",
+    "channels-redis",
+    "django-redis",
+    "psycopg2",
+    "django-filter>=24.3",
+    "python-dotenv",
+    "kombu",
+    "django-anymail",
+    "django-oauth-toolkit>=3.4,<4",
+    "backend-shared",
+]
 
-[tool.isort]
-profile = "django"
-combine_as_imports = true
-include_trailing_comma = true
-line_length = 88
-multi_line_output = 3
-known_first_party = ["config"]
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+backend-shared = { workspace = true }

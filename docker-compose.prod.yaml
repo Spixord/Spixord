@@ -1,0 +1,197 @@
+name: spixord
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+x-app: &app
+  restart: unless-stopped
+  logging: *logging
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+x-env: &env
+  DEBUG: "False"
+  PGSSLMODE: require
+  SECURE_SSL_REDIRECT: "False"   # nginx and CloudFront handle HTTPS
+  AWS_DEFAULT_REGION: ${AWS_REGION}
+  AWS_S3_REGION_NAME: ${AWS_REGION}
+  AWS_DYNAMODB_REGION: ${AWS_REGION}
+  POSTGRES_HOST: ${POSTGRES_HOST}   # looked up from RDS on every deploy
+  # Empty means real AWS
+  AWS_S3_ENDPOINT_URL: ""
+  AWS_S3_EXTERNAL_ENDPOINT_URL: ""
+  AWS_DYNAMODB_ENDPOINT_URL: ""
+
+x-web-health: &web-health
+  test: ["CMD", "nc", "-z", "127.0.0.1", "8000"]
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 30s
+
+x-deps: &deps
+  redis: { condition: service_healthy }
+  rabbitmq: { condition: service_healthy }
+
+services:
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "volatile-lru"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 10s, retries: 5 }
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    hostname: rabbitmq # data directory is keyed on the hostname
+    restart: unless-stopped
+    logging: *logging
+    env_file: [/run/spixord/rabbitmq.env]
+    volumes: [rabbitmq_data:/var/lib/rabbitmq]
+    healthcheck: { test: ["CMD", "rabbitmq-diagnostics", "ping"], interval: 30s, timeout: 15s, retries: 5, start_period: 60s }
+
+  auth:
+    <<: *app
+    image: ${REGISTRY}/spixord/auth:${IMAGE_TAG}
+    working_dir: /app/backend/auth
+    env_file: [/run/spixord/global.env, /run/spixord/auth.env]
+    environment:
+      <<: *env
+      DJANGO_ENV: prod
+      DJANGO_SETTINGS_MODULE: auth.settings.prod
+      REDIS_HOST: redis
+      ALLOWED_HOSTS: "${DOMAIN},www.${DOMAIN},auth"
+    command: ["daphne", "-b", "0.0.0.0", "-p", "8000", "auth.asgi:application"]
+    healthcheck: *web-health
+    depends_on: *deps
+
+  applications:
+    <<: *app
+    image: ${REGISTRY}/spixord/applications:${IMAGE_TAG}
+    working_dir: /app/backend/applications
+    env_file: [/run/spixord/global.env, /run/spixord/applications.env]
+    environment:
+      <<: *env
+      DJANGO_SETTINGS_MODULE: applications.settings
+      ALLOWED_HOSTS: "${DOMAIN},www.${DOMAIN},applications"
+      AWS_STORAGE_BUCKET_NAME: ${GOV_IDS_BUCKET}
+    command: ["gunicorn", "-w", "2", "-b", "0.0.0.0:8000", "applications.wsgi:application"]
+    healthcheck: *web-health
+    depends_on: *deps
+
+  admin:
+    <<: *app
+    image: ${REGISTRY}/spixord/admin:${IMAGE_TAG}
+    working_dir: /app/backend/admin
+    env_file: [/run/spixord/global.env, /run/spixord/admin.env]
+    environment:
+      <<: *env
+      DJANGO_SETTINGS_MODULE: admin.settings
+      ALLOWED_HOSTS: "${DOMAIN},www.${DOMAIN},admin"
+    command: ["gunicorn", "-w", "2", "-b", "0.0.0.0:8000", "admin.wsgi:application"]
+    healthcheck: *web-health
+    depends_on: *deps
+
+  store:
+    <<: *app
+    image: ${REGISTRY}/spixord/store:${IMAGE_TAG}
+    working_dir: /app/backend/store
+    env_file: [/run/spixord/global.env, /run/spixord/store.env]
+    environment:
+      <<: *env
+      DJANGO_SETTINGS_MODULE: store.settings
+      ALLOWED_HOSTS: "${DOMAIN},www.${DOMAIN},store"
+      AWS_STORAGE_BUCKET_NAME: ${STORE_BUCKET}
+    command: ["daphne", "-b", "0.0.0.0", "-p", "8000", "store.asgi:application"]
+    healthcheck: *web-health
+    depends_on: *deps
+
+  editor-backend:
+    <<: *app
+    image: ${REGISTRY}/spixord/editor:${IMAGE_TAG}
+    working_dir: /app/backend/editor
+    env_file: [/run/spixord/global.env, /run/spixord/editor.env]
+    environment:
+      <<: *env
+      DJANGO_SETTINGS_MODULE: editor.settings
+      ALLOWED_HOSTS: "${DOMAIN},www.${DOMAIN},editor-backend"
+      AWS_STORAGE_BUCKET_NAME: ${EDITOR_BUCKET}
+    command: ["gunicorn", "-w", "2", "-b", "0.0.0.0:8000", "editor.wsgi:application"]
+    healthcheck: *web-health
+    depends_on: *deps
+
+  applications-celery:
+    <<: *app
+    image: ${REGISTRY}/spixord/applications:${IMAGE_TAG}
+    working_dir: /app/backend/applications
+    env_file: [/run/spixord/global.env, /run/spixord/applications.env]
+    environment: { <<: *env, DJANGO_SETTINGS_MODULE: applications.settings, AWS_STORAGE_BUCKET_NAME: "${GOV_IDS_BUCKET}" }
+    command: ["celery", "-A", "applications", "worker", "--loglevel=info", "--concurrency=2"]
+    depends_on: *deps
+
+  applications-relay:
+    <<: *app
+    image: ${REGISTRY}/spixord/applications:${IMAGE_TAG}
+    working_dir: /app/backend/applications
+    env_file: [/run/spixord/global.env, /run/spixord/applications.env]
+    environment: { <<: *env, DJANGO_SETTINGS_MODULE: applications.settings }
+    command: ["python", "manage.py", "run_outbox_relay"]
+    depends_on: *deps
+
+  auth-relay:
+    <<: *app
+    image: ${REGISTRY}/spixord/auth:${IMAGE_TAG}
+    working_dir: /app/backend/auth
+    env_file: [/run/spixord/global.env, /run/spixord/auth.env]
+    environment: { <<: *env, DJANGO_ENV: prod, DJANGO_SETTINGS_MODULE: auth.settings.prod, REDIS_HOST: redis }
+    command: ["python", "manage.py", "run_outbox_relay"]
+    depends_on: *deps
+
+  auth-consumer:
+    <<: *app
+    image: ${REGISTRY}/spixord/auth:${IMAGE_TAG}
+    working_dir: /app/backend/auth
+    env_file: [/run/spixord/global.env, /run/spixord/auth.env]
+    environment: { <<: *env, DJANGO_ENV: prod, DJANGO_SETTINGS_MODULE: auth.settings.prod, REDIS_HOST: redis }
+    command: ["python", "manage.py", "consume_events"]
+    depends_on: *deps
+
+  admin-consumer:
+    <<: *app
+    image: ${REGISTRY}/spixord/admin:${IMAGE_TAG}
+    working_dir: /app/backend/admin
+    env_file: [/run/spixord/global.env, /run/spixord/admin.env]
+    environment: { <<: *env, DJANGO_SETTINGS_MODULE: admin.settings }
+    command: ["python", "manage.py", "consume_events"]
+    depends_on: *deps
+
+  fusion-gateway:
+    <<: *app
+    image: ${REGISTRY}/spixord/gateway:${IMAGE_TAG}
+    environment: { ASPNETCORE_ENVIRONMENT: Production }
+    depends_on:
+      auth: { condition: service_healthy }
+      applications: { condition: service_healthy }
+      admin: { condition: service_healthy }
+      store: { condition: service_healthy }
+
+  nginx:
+    image: nginx:1.28-alpine
+    container_name: spixord-nginx
+    restart: unless-stopped
+    logging: *logging
+    ports: ["80:80", "443:443"]
+    env_file: [/run/spixord/nginx.env]
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/prod:/etc/nginx/templates:ro
+      - ./nginx/upstreams/upstreams.prod.conf:/etc/nginx/upstreams/upstreams.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot:ro
+    depends_on:
+      fusion-gateway: { condition: service_started }
+      editor-backend: { condition: service_healthy }
+
+volumes:
+  rabbitmq_data:

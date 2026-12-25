@@ -1,0 +1,375 @@
+version: "3"
+
+# Task runs every command through its own built-in POSIX shell (mvdan/sh), not
+# through bash/PowerShell. On Windows that shell has no coreutils, so host-side
+# commands such as `seq`, `sleep`, `tr`, `grep` do not exist.
+
+vars:
+  COMPOSE: "docker compose -f docker-compose.local.yaml"
+  MODELS_MANIFEST: "store/models.csv"
+
+# Dummy credentials for LocalStack, used by host-side `aws` calls.
+env:
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+  AWS_DEFAULT_REGION: us-east-1
+
+tasks:
+  setup:
+    desc: "Set up the development environment"
+    silent: true
+    cmds:
+      - task: start-all
+
+  check-docker:
+    desc: "Check if Docker is running and start it if needed"
+    silent: true
+    run: once
+    cmds:
+      - echo "Checking Docker status..."
+      - |
+        if [ "$OS" = "Windows_NT" ]; then
+          PLATFORM="Windows"
+        else
+          PLATFORM=$(uname -s)
+        fi
+
+        if ! docker info > /dev/null 2>&1; then
+          echo "Docker is not running, attempting to start..."
+
+          if [ "$PLATFORM" = "Windows" ]; then
+            echo "Attempting to start Docker Desktop on Windows..."
+            powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "
+              \$dockerExePath = 'C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe'
+              if (!(Get-Process -Name 'Docker Desktop' -ErrorAction SilentlyContinue)) {
+                if (Test-Path \$dockerExePath) {
+                  Write-Host 'Starting Docker Desktop...' -ForegroundColor Yellow
+                  Start-Process -FilePath \$dockerExePath
+                } else {
+                  Write-Host 'Docker Desktop executable not found! Please start it manually.' -ForegroundColor Red
+                  exit 1
+                }
+              } else {
+                Write-Host 'Docker Desktop is already running.' -ForegroundColor Green
+              }
+            " || exit 1
+
+          elif [ "$PLATFORM" = "Darwin" ]; then
+            if [ -d "/Applications/Docker.app" ]; then
+              echo "Starting Docker Desktop for Mac..."
+              open -a Docker
+            else
+              echo "Docker Desktop not found! Please start it manually or install Docker."
+              exit 1
+            fi
+
+          elif [ "$PLATFORM" = "Linux" ]; then
+            echo "Attempting to start Docker service..."
+            if command -v systemctl > /dev/null; then
+              sudo systemctl start docker || { echo "Failed to start Docker service with systemctl"; exit 1; }
+            elif command -v service > /dev/null; then
+              sudo service docker start || { echo "Failed to start Docker service"; exit 1; }
+            else
+              echo "Unable to detect how to start Docker service. Please start Docker manually."
+              exit 1
+            fi
+
+          else
+            echo "Unknown operating system. Please start Docker manually."
+            exit 1
+          fi
+
+          echo "Waiting for Docker daemon to start (timeout: 2 minutes)..."
+          i=0
+          while [ "$i" -lt 24 ]; do
+            i=$((i+1))
+            if docker info > /dev/null 2>&1; then
+              echo "Docker daemon is ready!"
+              break
+            fi
+
+            if [ "$i" -eq 24 ]; then
+              echo "Docker failed to start within the timeout period."
+              exit 1
+            fi
+
+            echo "Waiting for Docker to become available... ($i/24)"
+
+            # `sleep` / `timeout` are not available (or not usable) in Task's
+            # shell on Windows, so sleep through PowerShell there.
+            if [ "$PLATFORM" = "Windows" ]; then
+              powershell.exe -NoProfile -Command "Start-Sleep -Seconds 5"
+            else
+              sleep 5
+            fi
+          done
+        else
+          echo "Docker is running."
+        fi
+
+  configure-envs:
+    desc: "Configure and load all environment variables"
+    silent: true
+    cmds:
+      - echo "Configuring environment variables..."
+      - uv run --no-project python configure_envs.py
+
+  docker-build:
+    desc: "Build all Docker images"
+    silent: true
+    deps: [ check-docker ]
+    cmds:
+      - echo "Building Docker images..."
+      - '{{.COMPOSE}} build'
+
+  start-infra:
+    desc: "Start infrastructure services and provision LocalStack"
+    silent: true
+    run: once
+    deps: [ check-docker ]
+    cmds:
+      - echo "Starting infrastructure services..."
+      - '{{.COMPOSE}} up -d --wait postgres rabbitmq redis'
+      - '{{.COMPOSE}} up -d localstack'
+      - '{{.COMPOSE}} up --build --no-deps --exit-code-from terraform terraform'
+
+  create-database:
+    desc: "Create the local PostgreSQL database if it does not exist"
+    silent: true
+    deps: [ start-infra ]
+    cmds:
+      - echo "Waiting for PostgreSQL..."
+      - |
+        {{.COMPOSE}} exec -T postgres sh -c 'i=0; until pg_isready -U postgres -d postgres >/dev/null 2>&1; do i=$((i+1)); if [ "$i" -ge 30 ]; then echo "PostgreSQL did not become ready." >&2; exit 1; fi; echo "Waiting for PostgreSQL... ($i/30)"; sleep 2; done; echo "PostgreSQL is ready!"'
+      - |
+        {{.COMPOSE}} exec -T postgres sh -c 'if psql -U postgres -d postgres -lqt | cut -d "|" -f1 | grep -q "local-rds-spixord"; then echo "Database local-rds-spixord already exists."; else echo "Creating database local-rds-spixord..."; psql -U postgres -d postgres -c "CREATE DATABASE \"local-rds-spixord\";" && echo "Database created successfully."; fi'
+
+  start-backend:
+    desc: "Start all Django backend services"
+    silent: true
+    run: once
+    deps: [ check-docker ]
+    cmds:
+      - echo "Starting backend services..."
+      - '{{.COMPOSE}} up -d auth applications admin store editor-backend'
+
+  backend-makemigrations:
+    desc: "Generate Django migrations for all backend services"
+    silent: true
+    deps: [ start-backend ]
+    cmds:
+      - echo "Generating Auth migrations..."
+      - '{{.COMPOSE}} exec -T auth python manage.py makemigrations'
+
+      - echo "Generating Applications migrations..."
+      - '{{.COMPOSE}} exec -T applications python manage.py makemigrations'
+
+      - echo "Generating Admin migrations..."
+      - '{{.COMPOSE}} exec -T admin python manage.py makemigrations'
+
+      - echo "Generating Store migrations..."
+      - '{{.COMPOSE}} exec -T store python manage.py makemigrations'
+
+      - echo "Generating Editor migrations..."
+      - '{{.COMPOSE}} exec -T editor-backend python manage.py makemigrations'
+
+  backend-migrate:
+    desc: "Apply existing Django migrations for all backend services"
+    silent: true
+    run: once
+    deps: [ start-backend ]
+    cmds:
+      - echo "Applying Auth migrations..."
+      - '{{.COMPOSE}} exec -T auth python manage.py migrate --noinput'
+
+      - echo "Applying Applications migrations..."
+      - '{{.COMPOSE}} exec -T applications python manage.py migrate --noinput'
+
+      - echo "Applying Admin migrations..."
+      - '{{.COMPOSE}} exec -T admin python manage.py migrate --noinput'
+
+      - echo "Applying Store migrations..."
+      - '{{.COMPOSE}} exec -T store python manage.py migrate --noinput'
+
+      - echo "Applying Editor migrations..."
+      - '{{.COMPOSE}} exec -T editor-backend python manage.py migrate --noinput'
+
+      - echo "All migrations applied successfully."
+
+  register-oidc-clients:
+    desc: "Create or update first-party OIDC clients"
+    silent: true
+    deps: [ backend-migrate ]
+    cmds:
+      - '{{.COMPOSE}} exec -T auth python manage.py register_oidc_clients'
+
+  setup-org:
+    desc: "Create an organization"
+    silent: true
+    deps: [ backend-migrate ]
+    cmds:
+      - '{{.COMPOSE}} exec -T auth python manage.py setup_org spixord Spixord belsareneeraj@gmail.com'
+
+  grant-entitlement:
+    desc: "Grant entitlement of a plugin"
+    silent: true
+    cmds:
+      - '{{.COMPOSE}} exec -T auth python manage.py grant_entitlement spixord spixord-for-max'
+
+  start-workers:
+    desc: "Start event consumers, outbox relays and Celery workers"
+    silent: true
+    deps: [ check-docker ]
+    cmds:
+      - '{{.COMPOSE}} up -d applications-celery auth-consumer admin-consumer auth-relay applications-relay'
+
+  backfill-projections:
+    desc: "Replay current users/applications into the admin read model"
+    silent: true
+    cmds:
+      - '{{.COMPOSE}} exec -T auth python manage.py emit_snapshots'
+      - '{{.COMPOSE}} exec -T applications python manage.py emit_snapshots'
+
+  create-platform-admin:
+    desc: "Create a verified platform admin"
+    cmds:
+      - '{{.COMPOSE}} exec auth python manage.py create_platform_admin {{.CLI_ARGS}}'
+
+  run-gateway:
+    desc: "Run Fusion Gateway"
+    silent: true
+    deps: [ backend-migrate ]
+    cmds:
+      - echo "Starting Fusion Gateway..."
+      - '{{.COMPOSE}} up -d fusion-gateway'
+
+  generate-gateway-schema:
+    desc: "Generate GraphQL schema for Hot Chocolate gateway"
+    silent: true
+    deps: [ run-gateway ]
+    cmds:
+      - echo "Waiting for gateway..."
+      # Waits for an actual HTTP response and gives up
+      # after 60s instead of looping forever.
+      - |
+        {{.COMPOSE}} exec -T fusion-gateway bash -c 'for i in $(seq 1 60); do curl -sf http://localhost:5098/graphql/ >/dev/null && exit 0; sleep 1; done; echo "Gateway did not become ready." >&2; exit 1'
+      - '{{.COMPOSE}} exec -T fusion-gateway bash -c "get-graphql-schema http://0.0.0.0:5098/graphql/ > gateway/schema.graphql"'
+
+  frontend-build:
+    desc: "Build and start frontend"
+    silent: true
+    cmds:
+      - '{{.COMPOSE}} up -d frontend'
+
+  artemis-build:
+    desc: "Build and start Artemis"
+    silent: true
+    cmds:
+      - '{{.COMPOSE}} up -d artemis'
+
+  start-nginx:
+    desc: "Start nginx reverse proxy"
+    silent: true
+    cmds:
+      - '{{.COMPOSE}} up -d nginx'
+
+  bulk-create-users:
+    desc: "Create users from CSV and emit user_ids_mapping.json"
+    silent: true
+    deps: [ start-backend ]
+    cmds:
+      - echo "Creating users from CSV..."
+      - '{{.COMPOSE}} exec -T auth python manage.py bulk_create_users -m users.csv'
+
+  generate-models-manifest:
+    desc: "Generate models.csv by merging mapping JSON with your model template"
+    silent: true
+    deps:
+      - bulk-create-users
+    dir: backend
+    cmds:
+      - echo "Generating models manifest from mapping JSON..."
+      - uv run --no-project python generate_models_csv.py --mapping auth/user_ids_mapping.json --template store/models_template.csv --out {{.MODELS_MANIFEST}}
+
+  wait-5-seconds:
+    desc: "Wait for 5 seconds"
+    silent: true
+    deps:
+      - generate-models-manifest
+    cmds:
+      - echo "Waiting for 5 seconds..."
+      - uv run --no-project python -c "import time; time.sleep(5)"
+
+  bulk-upload-assets:
+    desc: "Upload models + previews from CSV"
+    silent: true
+    deps:
+      - wait-5-seconds
+      - start-infra
+    cmds:
+      - echo "Uploading assets from models.csv..."
+      - '{{.COMPOSE}} exec -T store python manage.py bulk_upload_assets -m models.csv'
+
+  bulk-all:
+    desc: "Create users, build models manifest, upload assets"
+    silent: true
+    deps:
+      - bulk-upload-assets
+
+  start-all:
+    desc: "Build and start the complete Spixord development environment"
+    silent: true
+    cmds:
+      - task: configure-envs
+      - task: docker-build
+      - task: start-infra
+      - task: create-database
+      - task: backend-migrate
+      - task: register-oidc-clients
+      - task: start-workers
+      - task: backfill-projections
+      - task: generate-gateway-schema
+      - task: frontend-build
+      - task: artemis-build
+      - task: start-nginx
+
+  logs:
+    desc: "View logs from all services"
+    silent: true
+    cmds:
+      - '{{.COMPOSE}} logs -f {{.CLI_ARGS}}'
+
+  stop:
+    desc: "Stop all running services"
+    silent: true
+    cmds:
+      - echo "Stopping Docker services..."
+      # The gateway runs in Docker, so `down` already stops it. The old
+      # host-process kill on port 5098 is no longer needed.
+      - '{{.COMPOSE}} down --remove-orphans'
+
+  clean:
+    desc: "Stop services and remove volumes"
+    silent: true
+    cmds:
+      - echo "Stopping services and cleaning up volumes..."
+      - '{{.COMPOSE}} down -v --remove-orphans'
+
+  invite-beta:
+    desc: "Invite emails to the closed beta: task invite-beta -- a@x.com b@y.com"
+    silent: true
+    deps: [ start-backend ]
+    cmds:
+      - '{{.COMPOSE}} exec -T auth python manage.py invite_beta {{.CLI_ARGS}}'
+
+  shell:
+    desc: "Open a shell in a container"
+    silent: true
+    cmds:
+      - |
+        if [ -z "{{.CLI_ARGS}}" ]; then
+          echo "Specify a service name."
+          exit 1
+        fi
+
+        {{.COMPOSE}} exec {{.CLI_ARGS}} /bin/bash || {{.COMPOSE}} exec {{.CLI_ARGS}} /bin/sh

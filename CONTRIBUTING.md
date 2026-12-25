@@ -1,14 +1,14 @@
-# Contributing to Schwarz
+# Contributing to Spixord
 
-Thank you for your interest in contributing to Schwarz! We welcome all kinds of contributions, whether they are non-code related or involve coding. Here's how you can get involved:
+Thank you for your interest in contributing to Spixord! We welcome all kinds of contributions, whether they are non-code related or involve coding. Here's how you can get involved:
 
 ## Non-code Contributions
 
 ### Bug Reporting
 
-If you come across any bugs or issues in Schwarz, please help us by reporting them. To report a bug:
+If you come across any bugs or issues in Spixord, please help us by reporting them. To report a bug:
 
-1. **Check Existing Issues**: Ensure the issue hasn't been reported already by checking the [Issues tab](https://github.com/Schwarz-Official/Schwarz/issues) of the repository.
+1. **Check Existing Issues**: Ensure the issue hasn't been reported already by checking the [Issues tab](https://github.com/Spixord-Official/Spixord/issues) of the repository.
 
 2. **Create a New Issue**: If the bug hasn't been reported, create a new issue. Clearly describe the problem, steps to reproduce it, and any error messages encountered.
 
@@ -32,9 +32,9 @@ Improving our documentation is a great way to contribute. Whether it's fixing ty
 
 ### UI/UX Design
 
-We welcome UI/UX design contributions to enhance the user experience of Schwarz. Our design guidelines and components are maintained in a Figma file. Here's how you can contribute to our design:
+We welcome UI/UX design contributions to enhance the user experience of Spixord. Our design guidelines and components are maintained in a Figma file. Here's how you can contribute to our design:
 
-1. **Access the Figma File**: Our design guidelines and components are available in our Figma file: [Schwarz Figma Design](https://www.figma.com/file/69KAMqZl3W80QZZ7LLsHnt/Schwarz-Prototype?type=design&node-id=0%3A1&mode=design&t=460OlfVG2HfDnMsu-1).
+1. **Access the Figma File**: Our design guidelines and components are available in our Figma file: [Spixord Figma Design](https://www.figma.com/file/69KAMqZl3W80QZZ7LLsHnt/Spixord-Prototype?type=design&node-id=0%3A1&mode=design&t=460OlfVG2HfDnMsu-1).
 
 2. **Explore and Contribute**: Review the existing designs and components. If you have ideas for improvements or new designs, create your designs within the Figma file.
 
@@ -47,31 +47,31 @@ We welcome UI/UX design contributions to enhance the user experience of Schwarz.
 ### Setting Up the Project
 
 1. **Fork the Repository**:
-   1. Navigate to the [Schwarz GitHub repository](https://github.com/Schwarz-Official/Schwarz).
+   1. Navigate to the [Spixord GitHub repository](https://github.com/Spixord-Official/Spixord).
    2. Click the "Fork" button in the top-right corner of the repository's page. This will create a copy of the repository in your GitHub account.
 
 2. **Clone Your Fork**:
-   1. Open your forked repository on GitHub (it should be at `https://github.com/your-username/Schwarz`).
+   1. Open your forked repository on GitHub (it should be at `https://github.com/your-username/Spixord`).
    2. Click the "Code" button and copy the URL of your forked repository.
    3. On your local machine, open your terminal or command prompt.
    4. Navigate to the directory where you want to clone the repository using the `cd` command.
    5. Run the following command, replacing `<your-username>` with your GitHub username:
       ```bash
-      git clone https://github.com/your-username/schwarz-repo.git
+      git clone https://github.com/your-username/Spixord-repo.git
       ```
 
 3. **Set Up Remote Upstream**:
    1. Change your directory to the cloned repository:
       ```bash
-      cd Schwarz
+      cd Spixord
       ```
 
-   2. Add the original Schwarz repository as a remote named "upstream" to stay synced with the latest changes:
+   2. Add the original Spixord repository as a remote named "upstream" to stay synced with the latest changes:
       ```bash
-      git remote add upstream https://github.com/Schwarz-Official/Schwarz.git
+      git remote add upstream https://github.com/Spixord-Official/Spixord.git
       ```
 
-7. **Install Dependencies**: Schwarz has both frontend (React) and backend (Django) components. First, install the required packages in both the `frontend` and `backend` folders:
+7. **Install Dependencies**: Spixord has both frontend (React) and backend (Django) components. First, install the required packages in both the `frontend` and `backend` folders:
    ```bash
    # Inside the frontend folder
    cd frontend
@@ -142,6 +142,6 @@ The Django server will be accessible at `http://localhost:8000`.
 
 3. **Review and Merge**: A maintainer will review your changes. Once approved, your changes will be merged into the project.
 
-Thank you for your contribution to Schwarz! If you have any questions or need further assistance, feel free to reach out. Happy coding! 🚀
+Thank you for your contribution to Spixord! If you have any questions or need further assistance, feel free to reach out. Happy coding! 🚀
 
 ---

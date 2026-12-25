@@ -1,0 +1,147 @@
+import React from 'react';
+import LogoWordmark from '@assets/svg/logo-wordmark';
+import { Link } from 'react-router-dom';
+import Notifications from '@assets/svg/notifications';
+import { UserProfileDropdown } from '@components/UserProfileDropdown';
+import { useAuthStore } from '@stores/authStore';
+import ThreeJsLoader from '@components/ThreeJsLoader';
+
+const HeroSection = () => {
+    const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+    const user = useAuthStore((state) => state.user);
+
+    return (
+        <div className="relative flex h-screen w-full overflow-hidden bg-neutral-50 dark:bg-neutral-900">
+            {/* Responsive gradient backgrounds */}
+            <div className="rotating-gradient absolute top-2 -right-[100px] h-[200px] w-[200px] rounded-full bg-[linear-gradient(to_left,_transparent,_#426ff5,_#42b6f5,_#425af5,_#ad42f5,_#f2e3aa,_#ad0540)] opacity-75 sm:top-5 sm:-right-[150px] sm:h-[300px] sm:w-[300px] lg:-right-[150px] lg:h-[400px] lg:w-[400px]"></div>
+            <div className="rotating-gradient absolute -top-[100px] -left-[50px] h-[600px] w-[600px] overflow-hidden rounded-full bg-[linear-gradient(to_top_right,transparent,transparent,#426ff5,#42b6f5,#425af5,#ad42f5,#f2e3aa,#ad0540,transparent,transparent)] opacity-75 sm:-top-[150px] sm:-left-[100px] sm:h-[800px] sm:w-[800px] lg:h-[1000px] lg:w-[1000px]" />
+
+            {/* Main content container with responsive padding */}
+            <div className="z-10 flex h-full w-full flex-col px-4 py-4 backdrop-blur-3xl sm:px-8 sm:py-6 lg:px-20 lg:py-12">
+                {/* Header navigation - responsive grid */}
+                <div className="relative grid grid-cols-2 items-center gap-4 lg:grid-cols-3 dark:text-neutral-50">
+                    {/* Logo section */}
+                    <Link
+                        to="/"
+                    >
+                        <LogoWordmark width={'200px'} />
+                    </Link>
+
+                    {/* Navigation menu - hidden on mobile, shown on desktop */}
+                    <div className="hidden cursor-pointer space-x-3 justify-self-center text-nowrap lg:flex">
+                        <Link
+                            to="/store"
+                            className="p-2 backdrop-blur-xs duration-300 hover:bg-neutral-900/10 dark:hover:bg-neutral-50/10"
+                        >
+                            Store
+                        </Link>
+                        <Link
+                            to="/studio"
+                            className="p-2 backdrop-blur-xs duration-300 hover:bg-neutral-900/10 dark:hover:bg-neutral-50/10"
+                        >
+                            Studio
+                        </Link>
+                        <span className="p-2 backdrop-blur-xs duration-300 hover:bg-neutral-900/10 dark:hover:bg-neutral-50/10">
+                            Leaderboard
+                        </span>
+                        <span className="p-2 backdrop-blur-xs duration-300 hover:bg-neutral-900/10 dark:hover:bg-neutral-50/10">
+                            Community
+                        </span>
+                        <span className="p-2 backdrop-blur-xs duration-300 hover:bg-neutral-900/10 dark:hover:bg-neutral-50/10">
+                            About Us
+                        </span>
+                    </div>
+
+                    {/* User profile/auth section */}
+                    <div className="flex justify-self-end lg:col-start-3">
+                        {isAuthenticated ? (
+                            <div className="flex items-center gap-4 lg:gap-8">
+                                <Notifications
+                                    height="20px"
+                                    width="20px"
+                                    classname="hidden fill-neutral-900 sm:block lg:h-6 lg:w-6 dark:fill-neutral-50"
+                                />
+                                {user && (
+                                    <UserProfileDropdown
+                                        first_name={user.firstName}
+                                        last_name={user.lastName}
+                                        email={user.email}
+                                    />
+                                )}
+                            </div>
+                        ) : (
+                            <div className="flex flex-col gap-2 sm:flex-row sm:gap-0">
+                                <Link
+                                    to="/login"
+                                    className="px-2 py-1 text-sm transition-all duration-300 ease-in-out hover:text-blue-500 sm:px-4 sm:py-2 sm:text-base dark:text-neutral-100"
+                                >
+                                    Login
+                                </Link>
+                                <Link
+                                    to="/signup"
+                                    className="rounded-md bg-neutral-900 px-2 py-1 text-sm text-neutral-50 transition-all duration-300 ease-in-out hover:shadow-[rgba(0,_0,_0,_0.4)_0px_30px_90px] sm:ml-4 sm:px-4 sm:py-2 sm:text-base dark:bg-neutral-200 dark:text-neutral-900"
+                                >
+                                    Signup
+                                </Link>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                {/* Main hero content */}
+                <div className="relative flex h-full flex-col lg:flex-row lg:items-center lg:justify-between">
+                    {/* Text content - responsive sizing and spacing */}
+                    <div className="flex flex-col items-start gap-y-3 pt-8 sm:gap-y-4 lg:basis-1/2 lg:gap-y-6 lg:pt-0 dark:text-neutral-50">
+                        <span className="max-w-full text-2xl leading-tight sm:text-4xl lg:max-w-160 lg:text-6xl">
+                            High-Stakes 3D Trading Meets Realtime Vulkan
+                            Domination
+                        </span>
+                        <span className="text-sm leading-relaxed sm:text-base lg:text-lg">
+                            A Unified Platform for 3D Asset Monetization,{' '}
+                            <br className="hidden sm:block" />
+                            Real-Time Rendering, and Pipeline-Grade
+                            Interoperability.
+                        </span>
+                        <a
+                            href="/editor/"
+                            target="_self"
+                            className="flex cursor-pointer items-center space-x-2 rounded-xl bg-gradient-to-r from-blue-300 via-purple-500 to-pink-500 px-4 py-3 text-sm shadow-2xl shadow-neutral-900/30 sm:px-6 sm:py-4 sm:text-base lg:px-8 lg:py-5 dark:shadow-neutral-50/30"
+                        >
+                            <span>Try Artemis</span>
+                            <svg
+                                xmlns="http://www.w3.org/2000/svg"
+                                height="20px"
+                                viewBox="0 -960 960 960"
+                                width="20px"
+                                className="sm:h-6 sm:w-6 dark:fill-neutral-50"
+                            >
+                                <path d="m216-160-56-56 464-464H360v-80h400v400h-80v-264L216-160Z" />
+                            </svg>
+                        </a>
+                    </div>
+
+                    {/* Three.js container - responsive sizing */}
+                    <ThreeJsLoader
+                        modelpath="src/assets/models/logo_model/schwarz_metallic.fbx"
+                        classname="mt-4 h-64 sm:h-80 lg:mt-0 lg:h-full lg:basis-1/2"
+                    />
+                </div>
+
+                {/* Bottom sponsors section - responsive text */}
+                <div className="flex w-full justify-center gap-4 text-sm sm:gap-6 sm:text-base lg:gap-8 dark:text-neutral-50">
+                    <span>Polkadot</span>
+                    <span>ethereum</span>
+                    <span>BINANCE</span>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export const LandingScreen = () => {
+    return (
+        <div className="min-h-screen">
+            <HeroSection />
+        </div>
+    );
+};
