@@ -22,8 +22,8 @@ jobs:
       matrix:
         service: [auth, applications, admin, store, editor]
     steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -48,8 +48,8 @@ jobs:
     needs: images
     environment: production
     steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -104,7 +104,7 @@ jobs:
           done
           test -s gateway/schema.graphql || { docker logs gw; exit 1; }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: gateway-schema
           path: gateway/schema.graphql
@@ -115,14 +115,14 @@ jobs:
     runs-on: ubuntu-latest
     needs: gateway
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: gateway-schema
           path: gateway
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -136,7 +136,7 @@ jobs:
           npm ci
           npm run relay
           npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: frontend
           path: frontend/dist-waitlist
@@ -149,12 +149,12 @@ jobs:
     environment: production
     concurrency: prod-release
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: frontend
           path: dist
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}

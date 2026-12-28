@@ -1,0 +1,80 @@
+name: CI
+on:
+  pull_request:
+    branches: [develop, master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          lfs: true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build service images
+        run: |
+          for s in auth applications admin store editor; do
+            docker build --target production --build-arg UV_PACKAGE="spixord-$s" -t "spixord/$s" backend
+          done
+
+      - name: Export service schemas
+        run: |
+          set -euo pipefail
+          for name in POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD POSTGRES_HOST \
+              ADMIN_DJANGO_SECRET_KEY APPL_DJANGO_SECRET_KEY UPL_DJANGO_SECRET_KEY \
+              AUTH_FROM_ADMIN_SECRET AUTH_FROM_APPLICATIONS_SECRET AUTH_FROM_STORE_SECRET \
+              APPLICATIONS_FROM_ADMIN_SECRET; do
+            echo "$name=placeholder"
+          done > /tmp/schema.env
+          cat >> /tmp/schema.env <<EOF
+          REDIS_URL=redis://placeholder:6379/0
+          CELERY_BROKER_URL=amqp://placeholder//
+          EVENT_BROKER_URL=amqp://placeholder//
+          AUTH_INTERNAL_URL=http://placeholder
+          APPLICATIONS_INTERNAL_URL=http://placeholder
+          EOF
+          for s in auth applications admin store; do
+            settings="$s.settings"
+            if [ "$s" = auth ]; then settings=auth.settings.local; fi
+            docker run --rm --env-file /tmp/schema.env -e DJANGO_SETTINGS_MODULE="$settings" \
+              -w "/app/backend/$s" "spixord/$s" \
+              python manage.py shell -v 0 -c "from $s.schema import schema; print(schema)" \
+              > "backend/$s/schema.graphql"
+            test -s "backend/$s/schema.graphql"
+          done
+
+      - name: Build gateway and export its schema
+        env:
+          FUSION_VERSION: ${{ vars.FUSION_VERSION }}
+        run: |
+          set -euo pipefail
+          docker build -f gateway/Dockerfile.prod --build-arg FUSION_VERSION="$FUSION_VERSION" -t gateway-ci .
+          docker run -d --name gw -p 5098:5098 -e ASPNETCORE_ENVIRONMENT=Development gateway-ci
+          for i in $(seq 1 30); do
+            if npx --yes get-graphql-schema http://localhost:5098/graphql/ > gateway/schema.graphql; then break; fi
+            sleep 2
+          done
+          test -s gateway/schema.graphql || { docker logs gw; exit 1; }
+
+      - name: Build frontend
+        working-directory: frontend
+        env:
+          PUBLIC_API_URL: /api/core
+          PUBLIC_ADMIN_API_URL: /api/admin   # remove in the admin PR
+          PUBLIC_NODE_ENV: production
+        run: |
+          npm ci
+          npm run relay
+          npm run build
