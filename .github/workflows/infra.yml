@@ -29,12 +29,12 @@ jobs:
       TF_VAR_mgmt_route53_role_arn: ${{ secrets.MGMT_ROUTE53_ROLE_ARN }}
       TF_VAR_origin_verify_secret: ${{ secrets.ORIGIN_VERIFY_SECRET }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
           aws-region: us-east-1
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: "~1.11"
       - run: >
