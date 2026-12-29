@@ -23,13 +23,13 @@ query AdminApplications($status: String, $search: String, $page: Int, $pageSize:
 }`;
 
 export const DECIDE_MUTATION = `
-mutation DecideApplication($applicationId: UUID!, $decision: ApplicationDecision!, $note: String) {
-  decideApplication(applicationId: $applicationId, decision: $decision, note: $note) {
+mutation DecideApplication($applicationId: UUID!, $decision: AdminApplicationDecision!, $note: String) {
+  decideApplication: adminDecideApplication(applicationId: $applicationId, decision: $decision, note: $note) {
     ${APPLICATION_FIELDS}
   }
 }`;
 
 export const GOV_ID_LINK_MUTATION = `
 mutation RequestGovernmentIdLink($applicationId: UUID!) {
-  requestGovernmentIdLink(applicationId: $applicationId) { url expiresIn }
+  requestGovernmentIdLink: adminRequestGovernmentIdLink(applicationId: $applicationId) { url expiresIn }
 }`;

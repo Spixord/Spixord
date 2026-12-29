@@ -37,7 +37,10 @@ builder.Services
 
 var app = builder.Build();
 app.UseCors(MyAllowSpecificOrigins);
-app.MapGraphQL();
+app.MapGraphQL().WithOptions(new GraphQLServerOptions
+{
+    Tool = { Enable = app.Environment.IsDevelopment() }
+});
 app.RunWithGraphQLCommands(args);
 
 public class AuthorizationHandler : DelegatingHandler
@@ -77,6 +80,11 @@ public class AuthorizationHandler : DelegatingHandler
         if (context?.Request.Headers.TryGetValue("Referer", out var referer) == true)
         {
             request.Headers.TryAddWithoutValidation("Referer", referer.ToString());
+        }
+
+        if (context?.Request.Headers.TryGetValue("X-Forwarded-For", out var forwardedFor) == true)
+        {
+            request.Headers.TryAddWithoutValidation("X-Forwarded-For", forwardedFor.ToString());
         }
 
         var response = await base.SendAsync(request, cancellationToken);
