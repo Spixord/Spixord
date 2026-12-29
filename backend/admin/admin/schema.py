@@ -26,6 +26,9 @@ class ApplicationType(graphene.ObjectType):
     reviewed_at = graphene.DateTime()
     reviewed_by = graphene.UUID()
 
+    class Meta:
+        name = "AdminApplication"
+
     @staticmethod
     def from_row(r):
         return ApplicationType(
@@ -42,15 +45,24 @@ class ApplicationPageType(graphene.ObjectType):
     page = graphene.Int()
     page_size = graphene.Int()
 
+    class Meta:
+        name = "AdminApplicationPage"
+
 
 class StatusCount(graphene.ObjectType):
     status = graphene.String()
     count = graphene.Int()
 
+    class Meta:
+        name = "AdminStatusCount"
+
 
 class DailyCount(graphene.ObjectType):
     date = graphene.Date()
     count = graphene.Int()
+
+    class Meta:
+        name = "AdminDailyCount"
 
 
 class DashboardStatsType(graphene.ObjectType):
@@ -65,6 +77,9 @@ class DashboardStatsType(graphene.ObjectType):
     avg_review_hours = graphene.Float()
     signups_last_30_days = graphene.List(DailyCount)
     generated_at = graphene.DateTime()
+
+    class Meta:
+        name = "AdminDashboardStats"
 
 
 class Query(graphene.ObjectType):
@@ -111,6 +126,9 @@ class ApplicationDecision(graphene.Enum):
     APPROVED = "approved"
     REJECTED = "rejected"
 
+    class Meta:
+        name = "AdminApplicationDecision"
+
 
 class DecideApplication(graphene.Mutation):
     class Arguments:
@@ -138,6 +156,9 @@ class GovernmentIdLink(graphene.ObjectType):
     url = graphene.String()
     expires_in = graphene.Int()
 
+    class Meta:
+        name = "AdminGovernmentIdLink"
+
 
 class RequestGovernmentIdLink(graphene.Mutation):
     class Arguments:
@@ -157,8 +178,8 @@ class RequestGovernmentIdLink(graphene.Mutation):
 
 
 class Mutation(graphene.ObjectType):
-    decide_application = DecideApplication.Field()
-    request_government_id_link = RequestGovernmentIdLink.Field()
+    admin_decide_application = DecideApplication.Field()
+    admin_request_government_id_link = RequestGovernmentIdLink.Field()
 
 
 schema = graphene.Schema(query=Query, mutation=Mutation)

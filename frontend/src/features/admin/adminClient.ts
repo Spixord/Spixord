@@ -1,4 +1,4 @@
-const ADMIN_API_URL = import.meta.env.PUBLIC_ADMIN_API_URL;
+const ADMIN_API_URL = import.meta.env.PUBLIC_API_URL;
 
 export class AdminApiError extends Error {
     status?: number;
