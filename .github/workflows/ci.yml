@@ -11,6 +11,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: pipx install uv
+      - run: pipx run pre-commit run --all-files --show-diff-on-failure
+
   build:
     runs-on: ubuntu-24.04-arm
     steps:
@@ -23,13 +37,20 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
+      - name: Validate Terraform
+        run: |
+          set -euo pipefail
+          tf() { docker run --rm -v "$PWD:/src" -w /src/terraform/environments/prod hashicorp/terraform:1.11 "$@"; }
+          tf init -backend=false -input=false
+          tf validate
+
       - name: Build service images
         run: |
           for s in auth applications admin store editor; do
             docker build --target production --build-arg UV_PACKAGE="spixord-$s" -t "spixord/$s" backend
           done
 
-      - name: Export service schemas
+      - name: Check migrations and export schemas
         run: |
           set -euo pipefail
           for name in POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD POSTGRES_HOST \
@@ -48,10 +69,12 @@ jobs:
           for s in auth applications admin store; do
             settings="$s.settings"
             if [ "$s" = auth ]; then settings=auth.settings.local; fi
-            docker run --rm --env-file /tmp/schema.env -e DJANGO_SETTINGS_MODULE="$settings" \
-              -w "/app/backend/$s" "spixord/$s" \
-              python manage.py shell -v 0 -c "from $s.schema import schema; print(schema)" \
-              > "backend/$s/schema.graphql"
+            run() {
+              docker run --rm --env-file /tmp/schema.env -e DJANGO_SETTINGS_MODULE="$settings" \
+                -w "/app/backend/$s" "spixord/$s" python manage.py "$@"
+            }
+            run makemigrations --check --dry-run
+            run shell -v 0 -c "from $s.schema import schema; print(schema)" > "backend/$s/schema.graphql"
             test -s "backend/$s/schema.graphql"
           done
 
@@ -68,7 +91,7 @@ jobs:
           done
           test -s gateway/schema.graphql || { docker logs gw; exit 1; }
 
-      - name: Build frontend
+      - name: Type-check and build frontend
         working-directory: frontend
         env:
           PUBLIC_API_URL: /api/core
@@ -76,4 +99,5 @@ jobs:
         run: |
           npm ci
           npm run relay
+          npx --no-install tsc --noEmit
           npm run build

@@ -107,6 +107,52 @@ tasks:
           echo "Docker is running."
         fi
 
+  hooks-install:
+    desc: "Install pre-commit hooks and lint tools"
+    cmds:
+      - uv tool install pre-commit
+      - uv sync --project backend --only-group lint --inexact
+      - npm --prefix frontend ci
+      - pre-commit install --install-hooks
+
+  lint:
+    desc: "Run all pre-commit hooks on every file"
+    cmds:
+      - pre-commit run --all-files
+
+  check-backend:
+    desc: "Django checks and missing migrations"
+    deps: [ start-backend ]
+    cmds:
+      - for: [ auth, applications, admin, store, editor-backend ]
+        cmd: '{{.COMPOSE}} exec -T {{.ITEM}} python manage.py check'
+      - for: [ auth, applications, admin, store, editor-backend ]
+        cmd: '{{.COMPOSE}} exec -T {{.ITEM}} python manage.py makemigrations --check --dry-run'
+
+  check-frontend:
+    desc: "Relay, type check and build"
+    dir: frontend
+    cmds:
+      - npm run relay
+      - npx --no-install tsc --noEmit
+      - npm run build
+
+  check-terraform:
+    desc: "Validate Terraform"
+    cmds:
+      - docker run --rm -v "{{.ROOT_DIR}}:/src" -w /src/terraform/environments/prod hashicorp/terraform:1.11 init -backend=false -input=false
+      - docker run --rm -v "{{.ROOT_DIR}}:/src" -w /src/terraform/environments/prod hashicorp/terraform:1.11 validate
+
+  check:
+    desc: "Run everything before opening a PR"
+    cmds:
+      - task: lint
+      - task: check-backend
+      - '{{.COMPOSE}} up -d --force-recreate fusion-gateway'
+      - task: generate-gateway-schema
+      - task: check-frontend
+      - task: check-terraform
+
   configure-envs:
     desc: "Configure and load all environment variables"
     silent: true
