@@ -1,6 +1,7 @@
+import os
 from pathlib import Path
 
-import os
+from backend_shared.env import env_list, env_origins
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -9,7 +10,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 SECRET_KEY = os.environ["UPL_DJANGO_SECRET_KEY"]
 DEBUG = os.getenv("DEBUG", "False") == "True"
-ALLOWED_HOSTS = [h.strip() for h in os.getenv("ALLOWED_HOSTS", "").split(",") if h.strip()]
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
 
 # Application definition
 
@@ -50,9 +51,9 @@ GRAPHENE = {
 
 # CORS settings
 
-CORS_ALLOWED_ORIGINS = [
-    o.strip() for o in os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost").split(",") if o.strip()
-]
+CORS_ALLOWED_ORIGINS = env_origins(
+    "CORS_ALLOWED_ORIGINS", "http://localhost" if DEBUG else "", required=not DEBUG
+)
 API_GUARD_ALLOWED_ORIGINS = CORS_ALLOWED_ORIGINS
 CORS_ALLOW_CREDENTIALS = True
 
@@ -83,11 +84,13 @@ INTERNAL_OUTBOUND_SECRETS = {"auth": os.environ["AUTH_FROM_STORE_SECRET"]}
 AUTH_SESSION_COOKIE_NAME = "spixord_sid"
 API_GUARD_COOKIE_NAMES = (AUTH_SESSION_COOKIE_NAME,)
 
-CACHES = {"default": {
-    "BACKEND": "django_redis.cache.RedisCache",
-    "LOCATION": os.getenv("REDIS_URL", "redis://redis:6379/4"),
-    "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
-}}
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": os.getenv("REDIS_URL", "redis://redis:6379/4"),
+        "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
+    }
+}
 
 ROOT_URLCONF = "store.urls"
 
@@ -121,9 +124,7 @@ CHANNEL_LAYERS = {
 
 # Database
 
-AWS_DYNAMODB_ENDPOINT_URL = os.getenv(
-    "AWS_DYNAMODB_ENDPOINT_URL", "http://localstack:4566"
-)
+AWS_DYNAMODB_ENDPOINT_URL = os.getenv("AWS_DYNAMODB_ENDPOINT_URL", "http://localstack:4566")
 AWS_DYNAMODB_REGION = os.getenv("AWS_DYNAMODB_REGION", "us-east-1")
 AWS_DYNAMODB_TABLE = os.getenv("AWS_DYNAMODB_TABLE", "Assets")
 

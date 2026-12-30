@@ -1,6 +1,7 @@
+import os
 from pathlib import Path
 
-import os
+from backend_shared.env import env_list, env_origins
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -9,8 +10,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ["EDITOR_DJANGO_SECRET_KEY"]
 DEBUG = os.getenv("DEBUG", "False") == "True"
 
-ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "").split(",")
-
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
 
 # Application definition
 
@@ -67,7 +67,7 @@ REST_FRAMEWORK = {
 }
 
 SERVICE_NAME = "editor"
-API_GUARD_ALLOWED_ORIGINS = [o for o in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if o]
+API_GUARD_ALLOWED_ORIGINS = env_origins("CORS_ALLOWED_ORIGINS", required=not DEBUG)
 INTERNAL_SERVICE_URLS = {"auth": os.environ["AUTH_INTERNAL_URL"]}
 INTERNAL_OUTBOUND_SECRETS = {"auth": os.environ["AUTH_FROM_EDITOR_SECRET"]}
 AUTH_SESSION_COOKIE_NAME = "spixord_sid"
@@ -134,7 +134,9 @@ AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
 AWS_STORAGE_BUCKET_NAME = os.getenv("AWS_STORAGE_BUCKET_NAME")
 AWS_S3_REGION_NAME = os.getenv("AWS_S3_REGION_NAME", default="us-east-1")
 AWS_S3_ENDPOINT_URL = os.getenv("AWS_S3_ENDPOINT_URL", "http://localstack:4566") or None
-AWS_S3_EXTERNAL_ENDPOINT_URL = os.getenv("AWS_S3_EXTERNAL_ENDPOINT_URL", "http://127.0.0.1:4566") or None
+AWS_S3_EXTERNAL_ENDPOINT_URL = (
+    os.getenv("AWS_S3_EXTERNAL_ENDPOINT_URL", "http://127.0.0.1:4566") or None
+)
 AWS_S3_OBJECT_PARAMETERS = {
     "CacheControl": "max-age=86400",
 }

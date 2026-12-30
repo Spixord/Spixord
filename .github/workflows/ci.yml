@@ -50,32 +50,59 @@ jobs:
             docker build --target production --build-arg UV_PACKAGE="spixord-$s" -t "spixord/$s" backend
           done
 
-      - name: Check migrations and export schemas
+      - name: Check production settings, migrations and schemas
         run: |
           set -euo pipefail
           for name in POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD POSTGRES_HOST \
               ADMIN_DJANGO_SECRET_KEY APPL_DJANGO_SECRET_KEY UPL_DJANGO_SECRET_KEY \
+              EDITOR_DJANGO_SECRET_KEY AUTH_DJANGO_SECRET_KEY \
               AUTH_FROM_ADMIN_SECRET AUTH_FROM_APPLICATIONS_SECRET AUTH_FROM_STORE_SECRET \
-              APPLICATIONS_FROM_ADMIN_SECRET; do
-            echo "$name=placeholder"
-          done > /tmp/schema.env
-          cat >> /tmp/schema.env <<EOF
+              AUTH_FROM_EDITOR_SECRET APPLICATIONS_FROM_ADMIN_SECRET RESEND_API_KEY; do
+            echo "$name=$(openssl rand -hex 32)"
+          done > /tmp/ci.env
+          echo "OIDC_RSA_PRIVATE_KEY=$(openssl genrsa 2048 | awk '{printf "%s\\n", $0}')" >> /tmp/ci.env
+          cat >> /tmp/ci.env <<EOF
+          ALLOWED_HOSTS=ci.example.com
+          CORS_ALLOWED_ORIGINS=https://ci.example.com
+          CSRF_TRUSTED_ORIGINS=https://ci.example.com
+          AUTH_PUBLIC_ORIGIN=https://ci.example.com
+          FRONTEND_URL=https://ci.example.com
+          DEFAULT_FROM_EMAIL=ci@example.com
           REDIS_URL=redis://placeholder:6379/0
           CELERY_BROKER_URL=amqp://placeholder//
           EVENT_BROKER_URL=amqp://placeholder//
           AUTH_INTERNAL_URL=http://placeholder
           APPLICATIONS_INTERNAL_URL=http://placeholder
           EOF
-          for s in auth applications admin store; do
+
+          for s in auth applications admin store editor; do
             settings="$s.settings"
-            if [ "$s" = auth ]; then settings=auth.settings.local; fi
+            if [ "$s" = auth ]; then settings=auth.settings.prod; fi
             run() {
-              docker run --rm --env-file /tmp/schema.env -e DJANGO_SETTINGS_MODULE="$settings" \
-                -w "/app/backend/$s" "spixord/$s" python manage.py "$@"
+              docker run --rm --env-file /tmp/ci.env -e DJANGO_SETTINGS_MODULE="$settings" \
+                "${extra[@]}" -w "/app/backend/$s" "spixord/$s" "$@"
             }
-            run makemigrations --check --dry-run
-            run shell -v 0 -c "from $s.schema import schema; print(schema)" > "backend/$s/schema.graphql"
-            test -s "backend/$s/schema.graphql"
+            extra=()
+            run python manage.py check --deploy --fail-level ERROR
+            run python manage.py makemigrations --check --dry-run
+
+            entry=wsgi
+            if [ "$s" = auth ] || [ "$s" = store ]; then entry=asgi; fi
+            run python -c "import $s.$entry"
+
+            if [ "$s" = editor ]; then
+              run python manage.py spectacular --validate > /dev/null
+            else
+              run python manage.py shell -v 0 -c "from $s.schema import schema; print(schema)" > "backend/$s/schema.graphql"
+              test -s "backend/$s/schema.graphql"
+            fi
+
+            # prove the guard works: empty origins must fail
+            extra=(-e CORS_ALLOWED_ORIGINS=)
+            if out=$(run python manage.py check 2>&1); then
+              echo "$s accepted empty origins"; exit 1
+            fi
+            grep -q "CORS_ALLOWED_ORIGINS is required" <<<"$out" || { echo "$out"; exit 1; }
           done
 
       - name: Build gateway and export its schema
