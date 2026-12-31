@@ -1,4 +1,4 @@
-import React, { JSX } from 'react';
+import React from 'react';
 
 interface ModelProps {
     fillColor?: string;
@@ -6,22 +6,18 @@ interface ModelProps {
     height: number | string;
 }
 
-export default function Model({
-    fillColor,
-    width,
-    height,
-}: ModelProps): JSX.Element {
+const Model: React.FC<ModelProps> = ({ fillColor, width, height }) => {
     return (
         <svg
-            height={height}
+            fill={fillColor}
             width={width}
+            height={height}
             version="1.1"
             id="Capa_1"
             xmlns="http://www.w3.org/2000/svg"
             xmlnsXlink="http://www.w3.org/1999/xlink"
             viewBox="0 0 58 58"
             xmlSpace="preserve"
-            fill="#000000"
         >
             <g id="SVGRepo_bgCarrier" strokeWidth={0} />
             <g
@@ -49,4 +45,6 @@ export default function Model({
             </g>
         </svg>
     );
-}
+};
+
+export default Model;

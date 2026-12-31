@@ -1,6 +1,5 @@
-from django.core.management.base import BaseCommand, CommandError
-
 from accounts.models import Organization, User
+from django.core.management.base import BaseCommand, CommandError
 
 
 class Command(BaseCommand):

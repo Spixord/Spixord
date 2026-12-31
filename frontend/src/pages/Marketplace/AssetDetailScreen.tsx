@@ -216,7 +216,10 @@ const AssetDetailScreen: React.FC = () => {
                             {activeTab === 'details' && (
                                 <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                     {specs.map(([label, value]) => (
-                                        <div key={label} className="spx-card p-4">
+                                        <div
+                                            key={label}
+                                            className="spx-card p-4"
+                                        >
                                             <dt className="text-sm text-muted-foreground">
                                                 {label}
                                             </dt>
@@ -240,7 +243,9 @@ const AssetDetailScreen: React.FC = () => {
                                             <a
                                                 href={
                                                     file.downloadUrl
-                                                        ? fixUrl(file.downloadUrl)
+                                                        ? fixUrl(
+                                                              file.downloadUrl
+                                                          )
                                                         : undefined
                                                 }
                                                 target="_blank"
@@ -262,7 +267,9 @@ const AssetDetailScreen: React.FC = () => {
                             {activeTab === 'comments' && (
                                 <Suspense
                                     fallback={
-                                        <Text color="muted">Loading comments...</Text>
+                                        <Text color="muted">
+                                            Loading comments...
+                                        </Text>
                                     }
                                 >
                                     <AssetComments assetId={asset.assetId} />

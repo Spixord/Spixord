@@ -109,7 +109,7 @@ const LogoWordmark: React.FC<LogoProps> = ({ classname, height, width }) => {
                         values="-1 0 0 0 1 0 -1 0 0 1 0 0 -1 0 1 0 0 0 1 0"
                     />
                 </filter>
-                <style>{".cls-3{fill:#9d4edd}"}</style>
+                <style>{'.cls-3{fill:#9d4edd}'}</style>
                 <mask
                     id="mask"
                     width={102.96}
@@ -123,7 +123,7 @@ const LogoWordmark: React.FC<LogoProps> = ({ classname, height, width }) => {
                         width={429}
                         height={634}
                         style={{
-                            filter: "url(#luminosity-invert)",
+                            filter: 'url(#luminosity-invert)',
                         }}
                         transform="matrix(.24 0 0 .24 1255.95 264.32)"
                     />
@@ -131,7 +131,7 @@ const LogoWordmark: React.FC<LogoProps> = ({ classname, height, width }) => {
             </defs>
             <g
                 style={{
-                    isolation: "isolate",
+                    isolation: 'isolate',
                 }}
             >
                 <g id="Horizontal_Black_BG">
@@ -140,43 +140,43 @@ const LogoWordmark: React.FC<LogoProps> = ({ classname, height, width }) => {
                             <path
                                 d="m426.83 221.07-133.34-66.66v133.33l133.34-66.67z"
                                 style={{
-                                    fill: "url(#linear-gradient)",
+                                    fill: 'url(#linear-gradient)',
                                 }}
                             />
                             <path
                                 d="m160.16 221.08 133.33 66.66V154.41l-133.33 66.67z"
                                 style={{
-                                    fill: "url(#New_Gradient_Swatch_1)",
+                                    fill: 'url(#New_Gradient_Swatch_1)',
                                 }}
                             />
                             <path
                                 d="m293.49 287.74-133.33-66.67v133.34l133.33-66.67z"
                                 style={{
-                                    fill: "url(#linear-gradient-2)",
+                                    fill: 'url(#linear-gradient-2)',
                                 }}
                             />
                             <path
                                 d="m426.78 354.43-133.29-66.69-133.33 66.67 133.33 66.66 133.29-66.64z"
                                 style={{
-                                    fill: "url(#linear-gradient-3)",
+                                    fill: 'url(#linear-gradient-3)',
                                 }}
                             />
                             <path
                                 d="m293.49 421.08 133.33 66.66V354.41l-133.33 66.67z"
                                 style={{
-                                    fill: "url(#linear-gradient-4)",
+                                    fill: 'url(#linear-gradient-4)',
                                 }}
                             />
                             <path
                                 d="m426.82 487.74-133.33-66.67v133.34l133.33-66.67z"
                                 style={{
-                                    fill: "url(#linear-gradient-5)",
+                                    fill: 'url(#linear-gradient-5)',
                                 }}
                             />
                             <path
                                 d="m160.16 487.74 133.33 66.67V421.07l-133.33 66.67z"
                                 style={{
-                                    fill: "url(#linear-gradient-6)",
+                                    fill: 'url(#linear-gradient-6)',
                                 }}
                             />
                         </g>
@@ -192,19 +192,19 @@ const LogoWordmark: React.FC<LogoProps> = ({ classname, height, width }) => {
                                 />
                                 <g
                                     style={{
-                                        mask: "url(#mask)",
+                                        mask: 'url(#mask)',
                                     }}
                                 >
                                     <g
                                         style={{
-                                            mixBlendMode: "multiply",
+                                            mixBlendMode: 'multiply',
                                             opacity: 0.75,
                                         }}
                                     >
                                         <path
                                             d="M1353.06 385.88v-7.39c0-26.58-15.88-32.4-21.94-34.78 14.65-4.65 25.75-15.9 25.75-35 0-25.44-19.53-42.27-53.65-42.27h-45.04v26.93h37.32c16.94 0 24.68 6.63 24.68 18.33 0 12.48-7.55 18.76-24.99 18.76h-37.01v26.93h30.07c21.57 0 27.06 6.24 27.06 21.2v4.86c0 15.71.29 24.46 2.77 30.97h36.86c-2.05-6.99-1.87-18.38-1.87-28.53Z"
                                             style={{
-                                                fill: "#afafaf",
+                                                fill: '#afafaf',
                                             }}
                                         />
                                     </g>

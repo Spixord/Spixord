@@ -1,8 +1,8 @@
+from artist_applications.models import ArtistRoleApplication, OutboxEvent
+from backend_shared.events.publisher import enqueue_event
 from django.db import transaction
 from django.utils import timezone
 
-from artist_applications.models import ArtistRoleApplication, OutboxEvent
-from backend_shared.events.publisher import enqueue_event
 from .tasks import purge_government_id
 
 ROLE_TYPE = "ARTIST"

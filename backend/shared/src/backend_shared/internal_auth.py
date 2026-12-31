@@ -23,19 +23,14 @@ MAX_SKEW = 60
 
 def _signature(secret, method, path, ts, nonce, caller, actor, body: bytes):
     msg = "\n".join(
-        [method.upper(), path, ts, nonce, caller, actor,
-         hashlib.sha256(body).hexdigest()]
+        [method.upper(), path, ts, nonce, caller, actor, hashlib.sha256(body).hexdigest()]
     )
     return hmac.new(secret.encode(), msg.encode(), hashlib.sha256).hexdigest()
 
 
 def internal_request(method, target, path, *, payload=None, actor=""):
     """Outbound. settings: SERVICE_NAME, INTERNAL_SERVICE_URLS{target}, INTERNAL_OUTBOUND_SECRETS{target}."""
-    body = (
-        json.dumps(payload, separators=(",", ":")).encode()
-        if payload is not None
-        else b""
-    )
+    body = json.dumps(payload, separators=(",", ":")).encode() if payload is not None else b""
     caller = settings.SERVICE_NAME
     secret = settings.INTERNAL_OUTBOUND_SECRETS[target]
     ts, nonce = str(int(time.time())), uuid.uuid4().hex
@@ -72,8 +67,14 @@ def _verify(request, allowed_callers):
     except ValueError:
         raise PermissionError
     expected = _signature(
-        secret, request.method, request.get_full_path(), ts, nonce, caller,
-        actor, request.body,
+        secret,
+        request.method,
+        request.get_full_path(),
+        ts,
+        nonce,
+        caller,
+        actor,
+        request.body,
     )
     if not hmac.compare_digest(expected, sig):
         raise PermissionError
@@ -88,9 +89,7 @@ def internal_endpoint(*allowed_callers):
         @wraps(view)
         def wrapper(request, *args, **kwargs):
             try:
-                request.internal_caller, request.internal_actor = _verify(
-                    request, allowed_callers
-                )
+                request.internal_caller, request.internal_actor = _verify(request, allowed_callers)
             except PermissionError:
                 return JsonResponse({"detail": "forbidden"}, status=403)
             return view(request, *args, **kwargs)

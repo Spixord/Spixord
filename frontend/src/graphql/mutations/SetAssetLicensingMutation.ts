@@ -11,7 +11,9 @@ import type {
 } from './__generated__/SetAssetLicensingMutation.graphql';
 
 const mutation = graphql`
-    mutation SetAssetLicensingMutation($input: SetAssetLicensingMutationInput!) {
+    mutation SetAssetLicensingMutation(
+        $input: SetAssetLicensingMutationInput!
+    ) {
         setAssetLicensing(input: $input) {
             asset {
                 assetId
@@ -114,10 +116,14 @@ export const setAssetLicensing = (
             licenseDetails: {
                 licenseType: licenseDetails.licenseType,
                 customLicenseText: licenseDetails.customLicenseText,
-                attributionRequired: licenseDetails.attributionRequired ?? false,
-                commercialUseAllowed: licenseDetails.commercialUseAllowed ?? false,
-                modificationsAllowed: licenseDetails.modificationsAllowed ?? false,
-                redistributionAllowed: licenseDetails.redistributionAllowed ?? false,
+                attributionRequired:
+                    licenseDetails.attributionRequired ?? false,
+                commercialUseAllowed:
+                    licenseDetails.commercialUseAllowed ?? false,
+                modificationsAllowed:
+                    licenseDetails.modificationsAllowed ?? false,
+                redistributionAllowed:
+                    licenseDetails.redistributionAllowed ?? false,
                 restrictions: licenseDetails.restrictions ?? [],
             },
         },
@@ -135,7 +141,8 @@ export const setAssetLicensing = (
             if (!response.setAssetLicensing?.success) {
                 callbacks?.onError?.(
                     new Error(
-                        response.setAssetLicensing?.error || 'Unknown error occurred'
+                        response.setAssetLicensing?.error ||
+                            'Unknown error occurred'
                     )
                 );
                 return;
@@ -162,9 +169,13 @@ export const setAssetLicensing = (
                 existingAsset.setValue(downloadType, 'downloadType');
 
                 // Update license details
-                const licenseDetailsRecord = asset.getLinkedRecord('licenseDetails');
+                const licenseDetailsRecord =
+                    asset.getLinkedRecord('licenseDetails');
                 if (licenseDetailsRecord) {
-                    existingAsset.setLinkedRecord(licenseDetailsRecord, 'licenseDetails');
+                    existingAsset.setLinkedRecord(
+                        licenseDetailsRecord,
+                        'licenseDetails'
+                    );
                 }
 
                 // Update timestamp
@@ -187,7 +198,10 @@ export const setAssetLicensing = (
                 'LicenseDetailsType'
             );
 
-            licenseDetailsRecord.setValue(licenseDetails.licenseType, 'licenseType');
+            licenseDetailsRecord.setValue(
+                licenseDetails.licenseType,
+                'licenseType'
+            );
             licenseDetailsRecord.setValue(
                 licenseDetails.customLicenseText || '',
                 'customLicenseText'
@@ -220,7 +234,10 @@ export const setAssetLicensing = (
 };
 
 // Export types for use in components
-export type { DownloadTypeEnum, LicenseTypeEnum } from './__generated__/SetAssetLicensingMutation.graphql';
+export type {
+    DownloadTypeEnum,
+    LicenseTypeEnum,
+} from './__generated__/SetAssetLicensingMutation.graphql';
 
 // Convenience hook for React components
 export const useSetAssetLicensing = () => {

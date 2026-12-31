@@ -42,9 +42,7 @@ class Commit(models.Model):
     """Point-in-time commit referencing a snapshot."""
 
     id = models.CharField(max_length=128, primary_key=True)
-    snapshot = models.ForeignKey(
-        "scene.Snapshot", on_delete=models.CASCADE, related_name="commits"
-    )
+    snapshot = models.ForeignKey("scene.Snapshot", on_delete=models.CASCADE, related_name="commits")
     parent = models.CharField(max_length=128, null=True, blank=True)
     author_id = models.CharField(max_length=255, null=True, blank=True)
     message = models.TextField(blank=True)
@@ -83,12 +81,8 @@ class WorkingSnapshot(models.Model):
     scene = models.ForeignKey(
         "scene.SceneHead", on_delete=models.CASCADE, related_name="working_snapshots"
     )
-    content_id = models.CharField(
-        max_length=64, db_index=True
-    )  # SHA256 of canonical JSON
-    data_blob = models.ForeignKey(
-        "scene.Blob", on_delete=models.CASCADE, null=True, blank=True
-    )
+    content_id = models.CharField(max_length=64, db_index=True)  # SHA256 of canonical JSON
+    data_blob = models.ForeignKey("scene.Blob", on_delete=models.CASCADE, null=True, blank=True)
     data_json = models.JSONField(null=True, blank=True)
     size_bytes = models.BigIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)

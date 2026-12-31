@@ -1,23 +1,22 @@
-
-@import "tailwindcss";
-
+@import 'tailwindcss';
 
 /* Inter Variable */
 @font-face {
-  font-family: "Inter Variable";
-  src: url("./assets/fonts/inter/InterVariable.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
+    font-family: 'Inter Variable';
+    src: url('./assets/fonts/inter/InterVariable.woff2') format('woff2');
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
 }
 
 /* Montserrat Variable */
 @font-face {
-  font-family: "Montserrat";
-  src: url("./assets/fonts/montserrat/Montserrat-variable.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
+    font-family: 'Montserrat';
+    src: url('./assets/fonts/montserrat/Montserrat-variable.woff2')
+        format('woff2');
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
 }
 
 /* Manual dark mode using the .dark class */
@@ -96,15 +95,15 @@
     color-scheme: light;
 
     /* Brand primitives */
-    --brand-indigo: #5A189A;
-    --brand-periwinkle: #8D86C9;
-    --brand-orange: #FF8500;
-    --brand-lavender-veil: #DFD4E9;
-    --brand-lavender-mist: #FCF7FF;
+    --brand-indigo: #5a189a;
+    --brand-periwinkle: #8d86c9;
+    --brand-orange: #ff8500;
+    --brand-lavender-veil: #dfd4e9;
+    --brand-lavender-mist: #fcf7ff;
 
     /* Typography */
-    --font-body: "Inter Variable", "Inter", sans-serif;
-    --font-heading: "Montserrat", sans-serif;
+    --font-body: 'Inter Variable', 'Inter', sans-serif;
+    --font-heading: 'Montserrat', sans-serif;
 
     /* Light theme: Neutral foundation */
 
@@ -124,17 +123,17 @@
 
     /* Primary: Spixord Indigo */
     --ui-primary: var(--brand-indigo);
-    --ui-primary-hover: #48127D;
+    --ui-primary-hover: #48127d;
     --ui-primary-foreground: var(--color-white);
 
     /* Secondary: Spixord Periwinkle */
     --ui-secondary: var(--brand-periwinkle);
-    --ui-secondary-hover: #7C74B6;
+    --ui-secondary-hover: #7c74b6;
     --ui-secondary-foreground: var(--color-neutral-900);
 
     /* Accent: Princeton Orange */
     --ui-accent: var(--brand-orange);
-    --ui-accent-hover: #E87500;
+    --ui-accent-hover: #e87500;
     --ui-accent-foreground: var(--color-neutral-950);
 
     /* Muted */
@@ -154,8 +153,7 @@
 
     /* Elevation */
     --ui-shadow-card:
-        0 1px 2px rgb(0 0 0 / 4%),
-        0 8px 24px -12px rgb(0 0 0 / 12%);
+        0 1px 2px rgb(0 0 0 / 4%), 0 8px 24px -12px rgb(0 0 0 / 12%);
 }
 
 /* Dark Theme */
@@ -179,18 +177,18 @@
     --ui-popover-foreground: var(--color-neutral-100);
 
     /* Primary: Lighter Indigo for dark backgrounds */
-    --ui-primary: #B98AE3;
-    --ui-primary-hover: #CAA7EB;
+    --ui-primary: #b98ae3;
+    --ui-primary-hover: #caa7eb;
     --ui-primary-foreground: var(--color-neutral-950);
 
     /* Secondary */
-    --ui-secondary: #A69CE0;
-    --ui-secondary-hover: #B9B0EE;
+    --ui-secondary: #a69ce0;
+    --ui-secondary-hover: #b9b0ee;
     --ui-secondary-foreground: var(--color-neutral-950);
 
     /* Accent */
-    --ui-accent: #FFA13A;
-    --ui-accent-hover: #FFB45F;
+    --ui-accent: #ffa13a;
+    --ui-accent-hover: #ffb45f;
     --ui-accent-foreground: var(--color-neutral-950);
 
     /* Muted */
@@ -201,7 +199,7 @@
     --ui-border: var(--color-neutral-800);
     --ui-border-strong: var(--color-neutral-700);
     --ui-input: var(--color-neutral-700);
-    --ui-ring: #B6A2F0;
+    --ui-ring: #b6a2f0;
 
     /* Functional */
     --ui-success: var(--color-green-400);
@@ -210,8 +208,7 @@
 
     /* Elevation */
     --ui-shadow-card:
-        0 1px 2px rgb(0 0 0 / 20%),
-        0 8px 24px -12px rgb(0 0 0 / 45%);
+        0 1px 2px rgb(0 0 0 / 20%), 0 8px 24px -12px rgb(0 0 0 / 45%);
 }
 
 /* Global base styles */
@@ -280,45 +277,35 @@
     /* Buttons */
 
     .spx-btn {
-        @apply inline-flex h-10 items-center justify-center gap-2
-        rounded-control px-4 text-sm font-semibold
-        transition-colors duration-150
-        disabled:pointer-events-none disabled:opacity-50;
+        @apply inline-flex h-10 items-center justify-center gap-2 rounded-control px-4 text-sm font-semibold transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50;
     }
 
     .spx-btn-primary {
-        @apply bg-primary text-primary-foreground
-        hover:bg-primary-hover;
+        @apply bg-primary text-primary-foreground hover:bg-primary-hover;
     }
 
     .spx-btn-secondary {
-        @apply bg-secondary text-secondary-foreground
-        hover:bg-secondary-hover;
+        @apply bg-secondary text-secondary-foreground hover:bg-secondary-hover;
     }
 
     .spx-btn-accent {
-        @apply bg-accent text-accent-foreground
-        hover:bg-accent-hover;
+        @apply bg-accent text-accent-foreground hover:bg-accent-hover;
     }
 
     .spx-btn-ghost {
-        @apply bg-transparent text-foreground
-        hover:bg-muted;
+        @apply bg-transparent text-foreground hover:bg-muted;
     }
 
     /* Cards */
 
     .spx-card {
-        @apply rounded-card border border-border
-        bg-card text-card-foreground shadow-card;
+        @apply rounded-card border border-border bg-card text-card-foreground shadow-card;
     }
 
     /* Inputs */
 
     .spx-input {
-        @apply h-11 w-full rounded-control border
-        border-input bg-surface px-3 text-sm
-        text-foreground placeholder:text-muted-foreground;
+        @apply h-11 w-full rounded-control border border-input bg-surface px-3 text-sm text-foreground placeholder:text-muted-foreground;
     }
 
     .spx-input:focus-visible {

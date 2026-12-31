@@ -32,6 +32,7 @@ repos:
     rev: v0.12.0.1
     hooks:
       - id: shellcheck
+        args: [--severity=warning]
 
   - repo: local
     hooks:
@@ -92,3 +93,5 @@ repos:
         language: docker_image
         entry: ghcr.io/hadolint/hadolint:v2.18.0 hadolint
         files: '(^|/)Dockerfile[^/]*$'
+        args: [ --failure-threshold=warning ]
+        exclude: \.dockerignore$

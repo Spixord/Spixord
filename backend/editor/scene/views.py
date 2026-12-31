@@ -1,4 +1,5 @@
 import json
+import logging
 
 import boto3
 import botocore
@@ -14,31 +15,33 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Blob, Snapshot, Commit, SceneHead, BlobOwner, WorkingSnapshot
+from .models import Blob, BlobOwner, Commit, SceneHead, Snapshot, WorkingSnapshot
 from .serializers import (
     BlobCheckSerializer,
-    BlobPresignBatchSerializer,
     BlobCompleteBatchSerializer,
-    CreateSceneSerializer,
-    SceneHeadSerializer,
-    SnapshotModelSerializer,
+    BlobPresignBatchSerializer,
+    BulkSceneIdsSerializer,
     CommitSerializer,
-    WorkingSnapshotSerializer,
     CommitWorkingSnapshotSerializer,
     CreateCommitSerializer,
+    CreateSceneSerializer,
     RenameSceneSerializer,
-    BulkSceneIdsSerializer,
+    SceneHeadSerializer,
+    SnapshotModelSerializer,
+    WorkingSnapshotSerializer,
 )
 from .utils.snapshot_utils import (
     canonicalize_json,
     compute_sha256_bytes,
     extract_blob_placeholders,
     resolve_blob_placeholders,
-    validate_snapshot_structure,
-    validate_sha256,
     sanitize_filename,
+    validate_sha256,
+    validate_snapshot_structure,
 )
 from .utils.storage import blob_key_for_id, snapshot_blob_key
+
+logger = logging.getLogger(__name__)
 
 
 def _clean_filename(filename: str) -> str:
@@ -49,6 +52,7 @@ def _clean_filename(filename: str) -> str:
         return ""
 
     return filename
+
 
 class BlobCheckView(APIView):
     """Check which blobs exist. Response includes blob_id and key for presigning."""
@@ -77,9 +81,7 @@ class BlobCheckView(APIView):
             shas.append(sha)
 
         # Batch query
-        existing_blobs = {
-            blob.id: blob for blob in Blob.objects.filter(id__in=shas, uploaded=True)
-        }
+        existing_blobs = {blob.id: blob for blob in Blob.objects.filter(id__in=shas, uploaded=True)}
         owned_links = {
             link.blob_id: link
             for link in BlobOwner.objects.filter(owner_id=owner_id, blob_id__in=shas)
@@ -131,9 +133,6 @@ class BlobPresignBatchView(APIView):
         serializer.is_valid(raise_exception=True)
         items = serializer.validated_data["items"]
 
-        claims = getattr(request, "auth_claims", {}) or {}
-        owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
-
         # Validate all SHAs first
         for item in items:
             if not validate_sha256(item["sha"]):
@@ -149,7 +148,7 @@ class BlobPresignBatchView(APIView):
                     status=400,
                 )
 
-        external_endpoint = getattr(settings, "AWS_S3_EXTERNAL_ENDPOINT_URL")
+        external_endpoint = settings.AWS_S3_EXTERNAL_ENDPOINT_URL
         s3_client = boto3.client(
             "s3",
             endpoint_url=external_endpoint,
@@ -204,9 +203,10 @@ class BlobPresignBatchView(APIView):
                         "upload_url": presigned_url,
                     }
                 )
-            except Exception as e:
+            except Exception:
+                logger.exception("presign_failed")
                 return Response(
-                    {"detail": "presign_failed", "error": str(e), "sha": sha},
+                    {"detail": "presign_failed", "sha": sha},
                     status=500,
                 )
 
@@ -230,14 +230,10 @@ class BlobCompleteBatchView(APIView):
         # Check quota before processing
         total_size = sum(item["size"] for item in items)
         current_usage = (
-            BlobOwner.objects.filter(owner_id=owner_id).aggregate(
-                total=Sum("blob__size")
-            )["total"]
+            BlobOwner.objects.filter(owner_id=owner_id).aggregate(total=Sum("blob__size"))["total"]
             or 0
         )
-        quota_bytes = getattr(
-            settings, "DEFAULT_USER_QUOTA_BYTES", 10 * 1024 * 1024 * 1024
-        )
+        quota_bytes = getattr(settings, "DEFAULT_USER_QUOTA_BYTES", 10 * 1024 * 1024 * 1024)
 
         if (current_usage + total_size) > quota_bytes:
             return Response({"detail": "quota_exceeded"}, status=403)
@@ -303,7 +299,7 @@ class BlobCompleteBatchView(APIView):
                 try:
                     s3_internal.delete_object(Bucket=bucket, Key=blob.key)
                 except Exception:
-                    pass
+                    logger.exception("...")
 
                 results.append(
                     {
@@ -359,7 +355,7 @@ class BlobDownloadUrlView(APIView):
         if not BlobOwner.objects.filter(blob=blob, owner_id=owner_id).exists():
             return Response({"detail": "not_authorized"}, status=403)
 
-        external_endpoint = getattr(settings, "AWS_S3_EXTERNAL_ENDPOINT_URL")
+        external_endpoint = settings.AWS_S3_EXTERNAL_ENDPOINT_URL
         s3_client = boto3.client(
             "s3",
             endpoint_url=external_endpoint,
@@ -378,13 +374,15 @@ class BlobDownloadUrlView(APIView):
                 ExpiresIn=3600,
                 HttpMethod="GET",
             )
-        except Exception as e:
+        except Exception:
+            logger.exception("download_url_generation_failed")
             return Response(
-                {"detail": "download_url_generation_failed", "error": str(e)},
+                {"detail": "download_url_generation_failed"},
                 status=500,
             )
 
         return Response({"download_url": presigned_url}, status=200)
+
 
 class BlobListView(APIView):
     """List blobs owned by the current user, newest first."""
@@ -398,16 +396,14 @@ class BlobListView(APIView):
         owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
 
         try:
-            limit = min(
-                max(int(request.query_params.get("limit", 20)), 1), self.MAX_LIMIT
-            )
+            limit = min(max(int(request.query_params.get("limit", 20)), 1), self.MAX_LIMIT)
             offset = max(int(request.query_params.get("offset", 0)), 0)
         except ValueError:
             return Response({"detail": "invalid_pagination"}, status=400)
 
-        owned = BlobOwner.objects.filter(
-            owner_id=owner_id, blob__uploaded=True
-        ).select_related("blob")
+        owned = BlobOwner.objects.filter(owner_id=owner_id, blob__uploaded=True).select_related(
+            "blob"
+        )
 
         content_types = request.query_params.getlist("content_type")
         if content_types:
@@ -428,6 +424,7 @@ class BlobListView(APIView):
         ]
 
         return Response({"results": results, "has_more": len(page) > limit}, status=200)
+
 
 class CreateSceneView(APIView):
     """Create a new scene."""
@@ -492,18 +489,14 @@ class WorkingSnapshotView(APIView):
         owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
 
         try:
-            scene = SceneHead.objects.select_for_update().get(
-                scene_id=scene_id, owner_id=owner_id
-            )
+            scene = SceneHead.objects.select_for_update().get(scene_id=scene_id, owner_id=owner_id)
         except SceneHead.DoesNotExist:
             return Response({"detail": "scene_not_found"}, status=404)
 
         # Validate structure
         is_valid, error_msg = validate_snapshot_structure(snapshot_json)
         if not is_valid:
-            return Response(
-                {"detail": "invalid_snapshot", "error": error_msg}, status=400
-            )
+            return Response({"detail": "invalid_snapshot", "error": error_msg}, status=400)
 
         # Extract and resolve blob placeholders
         placeholder_shas = extract_blob_placeholders(snapshot_json)
@@ -537,7 +530,7 @@ class WorkingSnapshotView(APIView):
             blob_id = content_id
             blob_key = snapshot_blob_key(blob_id)
 
-            blob_obj, created = Blob.objects.get_or_create(
+            blob_obj, _ = Blob.objects.get_or_create(
                 id=blob_id,
                 defaults={
                     "key": blob_key,
@@ -572,18 +565,17 @@ class WorkingSnapshotView(APIView):
                 # Create ownership link for snapshot blob
                 BlobOwner.objects.get_or_create(blob=blob_obj, owner_id=owner_id)
 
-            except Exception as e:
+            except Exception:
+                logger.exception("snapshot_upload_failed")
                 return Response(
-                    {"detail": "snapshot_upload_failed", "error": str(e)},
+                    {"detail": "snapshot_upload_failed"},
                     status=500,
                 )
         else:
             json_data = snapshot_json
 
         # Check if draft with same content exists
-        existing_draft = WorkingSnapshot.objects.filter(
-            scene=scene, content_id=content_id
-        ).first()
+        existing_draft = WorkingSnapshot.objects.filter(scene=scene, content_id=content_id).first()
 
         if existing_draft:
             # Content unchanged, return existing
@@ -630,9 +622,7 @@ class WorkingSnapshotDetailView(APIView):
 
         try:
             scene = SceneHead.objects.get(scene_id=scene_id, owner_id=owner_id)
-            working_snapshot = WorkingSnapshot.objects.get(
-                id=working_snapshot_id, scene=scene
-            )
+            working_snapshot = WorkingSnapshot.objects.get(id=working_snapshot_id, scene=scene)
         except (SceneHead.DoesNotExist, WorkingSnapshot.DoesNotExist):
             return Response({"detail": "not_found"}, status=404)
 
@@ -653,6 +643,7 @@ class WorkingSnapshotDetailView(APIView):
 
                 data = json.loads(response["Body"].read().decode("utf-8"))
             except Exception:
+                logger.exception("snapshot_retrieval_failed")
                 return Response({"detail": "snapshot_retrieval_failed"}, status=500)
         else:
             data = working_snapshot.data_json
@@ -694,9 +685,7 @@ class CommitWorkingSnapshotView(APIView):
             return Response({"detail": "not_authorized"}, status=403)
 
         try:
-            working_snapshot = WorkingSnapshot.objects.get(
-                id=working_snapshot_id, scene=scene
-            )
+            working_snapshot = WorkingSnapshot.objects.get(id=working_snapshot_id, scene=scene)
         except WorkingSnapshot.DoesNotExist:
             return Response({"detail": "working_snapshot_not_found"}, status=404)
 
@@ -714,10 +703,12 @@ class CommitWorkingSnapshotView(APIView):
             )
 
         # Build deterministic commit ID
-        commit_payload = f"{scene.head_commit or ''}|{snapshot_id}|{author_id}|{json.dumps({'msg': message})}"
+        commit_payload = (
+            f"{scene.head_commit or ''}|{snapshot_id}|{author_id}|{json.dumps({'msg': message})}"
+        )
         commit_id = compute_sha256_bytes(commit_payload.encode("utf-8"))
 
-        commit_obj, created = Commit.objects.get_or_create(
+        _, created = Commit.objects.get_or_create(
             id=commit_id,
             defaults={
                 "snapshot": snapshot_obj,
@@ -776,9 +767,7 @@ class CreateCommitView(APIView):
         author_id = claims.get("sub") or claims.get("user_id") or "anonymous"
 
         try:
-            scene = SceneHead.objects.select_for_update().get(
-                scene_id=scene_id, owner_id=author_id
-            )
+            scene = SceneHead.objects.select_for_update().get(scene_id=scene_id, owner_id=author_id)
         except SceneHead.DoesNotExist:
             return Response({"detail": "scene_not_found"}, status=404)
 
@@ -787,10 +776,12 @@ class CreateCommitView(APIView):
         except Snapshot.DoesNotExist:
             return Response({"detail": "snapshot_not_found"}, status=404)
 
-        commit_payload = f"{scene.head_commit or ''}|{snapshot_id}|{author_id}|{json.dumps({'msg': message})}"
+        commit_payload = (
+            f"{scene.head_commit or ''}|{snapshot_id}|{author_id}|{json.dumps({'msg': message})}"
+        )
         commit_id = compute_sha256_bytes(commit_payload.encode("utf-8"))
 
-        commit_obj, created = Commit.objects.get_or_create(
+        _, created = Commit.objects.get_or_create(
             id=commit_id,
             defaults={
                 "snapshot": snapshot_obj,
@@ -834,9 +825,9 @@ class SceneListView(generics.ListAPIView):
     def get_queryset(self):
         claims = getattr(self.request, "auth_claims", {}) or {}
         owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
-        return SceneHead.objects.filter(
-            owner_id=owner_id, deleted_at__isnull=True
-        ).order_by("-updated_at")
+        return SceneHead.objects.filter(owner_id=owner_id, deleted_at__isnull=True).order_by(
+            "-updated_at"
+        )
 
 
 class SceneDetailView(generics.RetrieveAPIView):
@@ -904,18 +895,14 @@ class SnapshotDetailView(generics.RetrieveAPIView):
         except Snapshot.DoesNotExist:
             raise Http404("snapshot_not_found")
 
-        commit_ids = list(
-            Commit.objects.filter(snapshot=snapshot).values_list("id", flat=True)
-        )
+        commit_ids = list(Commit.objects.filter(snapshot=snapshot).values_list("id", flat=True))
         if not commit_ids:
             raise Http404("snapshot_unreferenced")
 
         claims = getattr(self.request, "auth_claims", {}) or {}
         owner_id = claims.get("sub") or claims.get("user_id") or "anonymous"
 
-        owns = SceneHead.objects.filter(
-            owner_id=owner_id, head_commit__in=commit_ids
-        ).exists()
+        owns = SceneHead.objects.filter(owner_id=owner_id, head_commit__in=commit_ids).exists()
         if not owns:
             raise PermissionDenied("not_authorized")
 

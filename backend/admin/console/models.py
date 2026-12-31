@@ -1,8 +1,7 @@
 import uuid
 
-from django.db import models
-
 from backend_shared.events.models import ProcessedEventBase
+from django.db import models
 
 
 class ProcessedEvent(ProcessedEventBase):

@@ -164,12 +164,6 @@ export const LicensingPublishModal: React.FC<LicensingPublishModalProps> = ({
     const [isSettingLicense, setIsSettingLicense] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
-    // Custom permissions for advanced users
-    const [showAdvanced, setShowAdvanced] = useState(false);
-    const [customPermissions, setCustomPermissions] = useState<
-        Partial<LicenseDetailsInput>
-    >({});
-
     const handlePriceChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value;
         setPrice(value);
@@ -274,7 +268,7 @@ export const LicensingPublishModal: React.FC<LicensingPublishModalProps> = ({
                             Publish Asset
                         </h2>
                         <p className="mt-1 text-sm text-gray-400">
-                            "{assetTitle}"
+                            {assetTitle}
                         </p>
                     </div>
                     <button
@@ -648,7 +642,7 @@ export const LicensingPublishModal: React.FC<LicensingPublishModalProps> = ({
                                 </h4>
                                 <ul className="space-y-1 text-sm text-gray-300">
                                     <li>
-                                        • Consider your asset's quality and
+                                        • Consider your asset&apos;s quality and
                                         uniqueness
                                     </li>
                                     <li>

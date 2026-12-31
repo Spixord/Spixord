@@ -36,7 +36,7 @@ if table_name not in existing_tables:
             ],
             BillingMode="PAY_PER_REQUEST",
         )
-        
+
         waiter = dynamodb.get_waiter("table_exists")
         waiter.wait(TableName=table_name)
         print(f"Created DynamoDB table {table_name}")

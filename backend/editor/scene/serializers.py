@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import SceneHead, Snapshot, Commit
+from .models import Commit, SceneHead, Snapshot
 
 
 class BlobCheckItemSerializer(serializers.Serializer):
@@ -53,9 +53,7 @@ class SceneHeadSerializer(serializers.ModelSerializer):
 
 
 class RenameSceneSerializer(serializers.Serializer):
-    name = serializers.CharField(
-        max_length=255, allow_blank=False, trim_whitespace=True
-    )
+    name = serializers.CharField(max_length=255, allow_blank=False, trim_whitespace=True)
 
     def validate_name(self, value):
         value = value.strip()
@@ -65,9 +63,7 @@ class RenameSceneSerializer(serializers.Serializer):
 
 
 class BulkSceneIdsSerializer(serializers.Serializer):
-    scene_ids = serializers.ListField(
-        child=serializers.UUIDField(), min_length=1, max_length=100
-    )
+    scene_ids = serializers.ListField(child=serializers.UUIDField(), min_length=1, max_length=100)
 
 
 class SnapshotModelSerializer(serializers.ModelSerializer):

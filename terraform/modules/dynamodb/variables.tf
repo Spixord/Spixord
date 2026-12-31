@@ -50,28 +50,10 @@ variable "billing_mode" {
   default     = "PAY_PER_REQUEST"
 }
 
-variable "read_capacity" {
-  description = "Read capacity units when PROVISIONED selected"
-  type        = number
-  default     = 5
-}
-
-variable "write_capacity" {
-  description = "Write capacity units when PROVISIONED selected"
-  type        = number
-  default     = 5
-}
-
 variable "point_in_time_recovery" {
   description = "Enable PITR (point-in-time recovery)"
   type        = bool
   default     = true
-}
-
-variable "ttl_attribute" {
-  description = "TTL attribute name (empty string to disable)"
-  type        = string
-  default     = ""
 }
 
 variable "stream_enabled" {

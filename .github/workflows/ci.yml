@@ -116,7 +116,7 @@ jobs:
           docker build -f gateway/Dockerfile.prod --build-arg FUSION_VERSION="$FUSION_VERSION" -t gateway-ci .
           docker run -d --name gw -p 5098:5098 -e ASPNETCORE_ENVIRONMENT=Development gateway-ci
           for i in $(seq 1 30); do
-            if npx --yes get-graphql-schema http://localhost:5098/graphql/ > gateway/schema.graphql; then break; fi
+            if curl -sf "http://localhost:5098/graphql/?sdl" > gateway/schema.graphql; then break; fi
             sleep 2
           done
           test -s gateway/schema.graphql || { docker logs gw; exit 1; }

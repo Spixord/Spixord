@@ -1,13 +1,13 @@
-import boto3
-import botocore
 import csv
 import json
 import os
+from itertools import islice
+
+import boto3
+import botocore
 from boto3.dynamodb.conditions import Attr
 from django.conf import settings
 from django.core.management.base import BaseCommand
-from itertools import islice
-
 from store.schema import get_dynamodb_table
 
 
@@ -25,7 +25,10 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "--manifest", "-m", required=False, help="Path to models.csv or models.jsonl (used to identify assets by title + owner_id)"
+            "--manifest",
+            "-m",
+            required=False,
+            help="Path to models.csv or models.jsonl (used to identify assets by title + owner_id)",
         )
         parser.add_argument(
             "--owner", "-o", required=False, help="Owner ID to delete all assets for"
@@ -34,7 +37,9 @@ class Command(BaseCommand):
             "--all", action="store_true", help="Delete all assets in the DynamoDB table (dangerous)"
         )
         parser.add_argument(
-            "--force", action="store_true", help="Actually perform deletions. Without this flag the command only prints what would be deleted."
+            "--force",
+            action="store_true",
+            help="Actually perform deletions. Without this flag the command only prints what would be deleted.",
         )
 
     def handle(self, *args, **opts):
@@ -96,8 +101,7 @@ class Command(BaseCommand):
                 if exclusive_start_key:
                     kwargs["ExclusiveStartKey"] = exclusive_start_key
                 resp = table.scan(**kwargs)
-                for it in resp.get("Items", []):
-                    yield it
+                yield from resp.get("Items", [])
                 exclusive_start_key = resp.get("LastEvaluatedKey")
                 if not exclusive_start_key:
                     break
@@ -107,15 +111,12 @@ class Command(BaseCommand):
             # for each (owner,title) scan and collect matching items
             for owner, title in manifest_targets:
                 fe = Attr("uploaded_by").eq(owner) & Attr("title").eq(title)
-                for it in scan_with_filter(fe):
-                    items_to_delete.append(it)
+                items_to_delete.extend(scan_with_filter(fe))
         elif owner_arg:
             fe = Attr("uploaded_by").eq(owner_arg)
-            for it in scan_with_filter(fe):
-                items_to_delete.append(it)
+            items_to_delete.extend(scan_with_filter(fe))
         elif delete_all:
-            for it in scan_with_filter(None):
-                items_to_delete.append(it)
+            items_to_delete.extend(scan_with_filter(None))
 
         if not items_to_delete:
             return self.stdout.write("ℹ️ No matching assets found to delete.")
@@ -129,7 +130,9 @@ class Command(BaseCommand):
             self.stdout.write(f"- {aid} | {title} | owner={uploader}")
 
         if not do_delete:
-            self.stdout.write("\nDRY-RUN: No deletions performed. Re-run with --force to delete S3 objects and DynamoDB items.")
+            self.stdout.write(
+                "\nDRY-RUN: No deletions performed. Re-run with --force to delete S3 objects and DynamoDB items."
+            )
             return
 
         # perform deletion: collect S3 keys, delete in batches, then delete DynamoDB items
@@ -168,7 +171,9 @@ class Command(BaseCommand):
 
         # delete S3 objects in chunks of 1000
         if deduped_objects:
-            self.stdout.write(f"Deleting {len(deduped_objects)} S3 object(s) from bucket '{bucket}'...")
+            self.stdout.write(
+                f"Deleting {len(deduped_objects)} S3 object(s) from bucket '{bucket}'..."
+            )
             for chunk in chunked(deduped_objects, 1000):
                 try:
                     resp = s3.delete_objects(Bucket=bucket, Delete={"Objects": chunk})
@@ -177,7 +182,9 @@ class Command(BaseCommand):
                     for d in deleted:
                         self.stdout.write(f"✔ Deleted S3: {d.get('Key')}")
                     for err in errors:
-                        self.stderr.write(f"❌ Failed to delete S3 {err.get('Key')}: {err.get('Message')}")
+                        self.stderr.write(
+                            f"❌ Failed to delete S3 {err.get('Key')}: {err.get('Message')}"
+                        )
                 except botocore.exceptions.ClientError as err:
                     self.stderr.write(f"❌ S3 delete_objects failed: {err}")
         else:

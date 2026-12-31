@@ -1,29 +1,27 @@
 import hashlib
 import logging
+from functools import wraps
+
 from django.conf import settings
 from django.core.cache import cache
 from django.http import JsonResponse
-from functools import wraps
 
+from .errors import AppError
 from .internal_auth import internal_request
 
 try:
-    from graphql import GraphQLError
-except Exception:  # REST-only services
-    GraphQLError = None
-
-try:
-    from rest_framework import authentication, exceptions as drf_exceptions
-except Exception:
+    from rest_framework import authentication
+    from rest_framework import exceptions as drf_exceptions
+except ImportError:
     authentication = drf_exceptions = None
 
 logger = logging.getLogger(__name__)
 POSITIVE_TTL = 30  # worst-case delay before a logout/deactivation reaches services
-NEGATIVE_TTL = 5   # stops garbage cookies from hammering Auth
+NEGATIVE_TTL = 5  # stops garbage cookies from hammering Auth
 
 
-class AuthError(Exception):
-    pass
+class AuthError(AppError):
+    code = "UNAUTHENTICATED"
 
 
 class ApplicationUser:
@@ -75,18 +73,22 @@ def _introspect(kind: str, value: str):
         resp = internal_request("POST", "auth", "/internal/auth/introspect", payload={kind: value})
     except Exception:
         logger.exception("auth introspection unreachable")
-        raise AuthError("authentication service unavailable")  # fail closed, never cached
+        raise AuthError(
+            "authentication service unavailable", "UNAVAILABLE"
+        )  # fail closed, never cached
     if resp.status_code != 200:
         logger.error("auth introspection returned %s", resp.status_code)
-        raise AuthError("authentication service unavailable")
+        raise AuthError("authentication service unavailable", "UNAVAILABLE")
     data = resp.json()
     claims = data if data.get("active") else None
     cache.set(key, claims or {}, POSITIVE_TTL if claims else NEGATIVE_TTL)
     return claims
 
+
 def user_for_credential(kind: str, value: str):
     claims = _introspect(kind, value)
     return ApplicationUser(claims) if claims else None
+
 
 def authenticate_request(request):
     """ApplicationUser or None. Resolved once per request."""
@@ -98,21 +100,16 @@ def authenticate_request(request):
     return user
 
 
-def _gql_fail(msg):
-    raise (GraphQLError(msg) if GraphQLError else AuthError(msg))
-
-
 def login_required_gql(func):
     @wraps(func)
     def wrapper(cls, info, **kwargs):
-        try:
-            user = authenticate_request(info.context)
-        except AuthError as e:
-            _gql_fail(str(e))
+        user = authenticate_request(info.context)
         if user is None:
-            _gql_fail("authentication required")
+            raise AuthError("authentication required")
+
         info.context.user = user
         return func(cls, info, **kwargs)
+
     return wrapper
 
 
@@ -121,8 +118,9 @@ def staff_member_required_gql(func):
     @wraps(func)
     def wrapper(cls, info, **kwargs):
         if not (info.context.user.is_staff or info.context.user.has_role("ADMIN")):
-            _gql_fail("staff access required")
+            raise AppError("staff access required", "FORBIDDEN")
         return func(cls, info, **kwargs)
+
     return wrapper
 
 
@@ -132,9 +130,11 @@ def scope_required_gql(scope):
         @wraps(func)
         def wrapper(cls, info, **kwargs):
             if not info.context.user.has_scope(scope):
-                _gql_fail("insufficient scope")
+                raise AppError("insufficient scope", "FORBIDDEN")
             return func(cls, info, **kwargs)
+
         return wrapper
+
     return deco
 
 
@@ -144,10 +144,13 @@ def role_required_gql(role):
         @wraps(func)
         def wrapper(cls, info, **kwargs):
             if not info.context.user.has_role(role):
-                _gql_fail("insufficient role")
+                raise AppError("insufficient role", "FORBIDDEN")
             return func(cls, info, **kwargs)
+
         return wrapper
+
     return deco
+
 
 def _rest(view_func, check=None):
     @wraps(view_func)
@@ -165,6 +168,7 @@ def _rest(view_func, check=None):
             return JsonResponse({"detail": "forbidden"}, status=403)
         request.user = user
         return view_func(*args, **kwargs)
+
     return wrapped
 
 
@@ -178,6 +182,7 @@ def rest_staff_required(view_func):
 
 class AuthMiddleware:
     """Sets request.user and request.auth_claims (compat for views that read claims)."""
+
     def __init__(self, get_response):
         self.get_response = get_response
 
@@ -192,6 +197,7 @@ class AuthMiddleware:
 
 
 if authentication is not None:
+
     class AuthAuthentication(authentication.BaseAuthentication):
         def authenticate(self, request):
             try:

@@ -14,23 +14,30 @@ def dashboard_stats():
         return cached
     now = timezone.now()
     users = UserProjection.objects
-    by_status = {r["status"]: r["n"] for r in
-                 ApplicationProjection.objects.values("status").annotate(n=Count("pk"))}
+    by_status = {
+        r["status"]: r["n"]
+        for r in ApplicationProjection.objects.values("status").annotate(n=Count("pk"))
+    }
     pending = ApplicationProjection.objects.filter(status="pending")
     avg = ApplicationProjection.objects.filter(reviewed_at__isnull=False).aggregate(
         a=Avg(ExpressionWrapper(F("reviewed_at") - F("applied_at"), output_field=DurationField()))
     )["a"]
-    signups = (users.filter(created_at__gte=now - timedelta(days=30))
-               .annotate(d=TruncDate("created_at")).values("d")
-               .annotate(n=Count("pk")).order_by("d"))
+    signups = (
+        users.filter(created_at__gte=now - timedelta(days=30))
+        .annotate(d=TruncDate("created_at"))
+        .values("d")
+        .annotate(n=Count("pk"))
+        .order_by("d")
+    )
     data = {
         "total_users": users.count(),
         "verified_users": users.filter(is_verified=True).count(),
         "active_users": users.filter(is_active=True).count(),
         "new_users_7d": users.filter(created_at__gte=now - timedelta(days=7)).count(),
         "new_users_30d": users.filter(created_at__gte=now - timedelta(days=30)).count(),
-        "applications_by_status": [{"status": s, "count": by_status.get(s, 0)}
-                                   for s in ("pending", "approved", "rejected")],
+        "applications_by_status": [
+            {"status": s, "count": by_status.get(s, 0)} for s in ("pending", "approved", "rejected")
+        ],
         "pending_applications": by_status.get("pending", 0),
         "oldest_pending_applied_at": pending.aggregate(m=Min("applied_at"))["m"],
         "avg_review_hours": round(avg.total_seconds() / 3600, 2) if avg else None,

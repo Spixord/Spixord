@@ -1,9 +1,9 @@
 import uuid
+
+from backend_shared.events.models import OutboxEventBase
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import models
-
-from backend_shared.events.models import OutboxEventBase
 
 User = get_user_model()
 
@@ -41,16 +41,16 @@ class ArtistRoleApplication(models.Model):
     )
 
     # Additional Information
-    experience_years = models.IntegerField(
-        default=0, help_text="Years of experience as an artist"
-    )
+    experience_years = models.IntegerField(default=0, help_text="Years of experience as an artist")
     specialization = models.CharField(
         max_length=255, help_text="e.g., 3D Modeling, Sculpting, Concept Art"
     )
     description = models.TextField(help_text="Describe your experience and skills")
 
     # Status and Timestamps
-    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="pending", db_index=True)
+    status = models.CharField(
+        max_length=10, choices=STATUS_CHOICES, default="pending", db_index=True
+    )
     applied_at = models.DateTimeField(auto_now_add=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
     reviewed_by = models.UUIDField(null=True, blank=True)
@@ -61,12 +61,12 @@ class ArtistRoleApplication(models.Model):
     class Meta:
         ordering = ["-applied_at"]
         constraints = [
-                        models.UniqueConstraint(
-                                fields=["user_id"],
-                        condition=models.Q(status__in=["pending", "approved"]),
-                        name="one_active_artist_application_per_user",
-                    ),
-                ]
+            models.UniqueConstraint(
+                fields=["user_id"],
+                condition=models.Q(status__in=["pending", "approved"]),
+                name="one_active_artist_application_per_user",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.legal_name} - {self.status}"
@@ -74,6 +74,7 @@ class ArtistRoleApplication(models.Model):
     def clean(self):
         """Extra validation at the model level."""
         validate_social_media_links(self.social_media_links)
+
 
 class OutboxEvent(OutboxEventBase):
     pass
