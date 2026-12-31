@@ -1,5 +1,5 @@
 module "applications_gov_ids" {
-  source      = "../../modules/s3"
+  source = "../../modules/s3"
   providers = {
     aws = aws.local
   }
@@ -41,11 +41,11 @@ module "store_dev" {
 }
 
 module "editor_scenes" {
-  source      = "../../modules/s3"
+  source = "../../modules/s3"
   providers = {
     aws = aws.local
   }
-  bucket_name = "editor-scenes-dev"
+  bucket_name       = "editor-scenes-dev"
   enable_versioning = true
 
   cors_rules = [
@@ -61,7 +61,7 @@ module "editor_scenes" {
 }
 
 module "dynamodb_assets" {
-  source    = "../../modules/dynamodb"
+  source = "../../modules/dynamodb"
   providers = {
     aws = aws.local
   }
@@ -81,7 +81,7 @@ module "dynamodb_assets" {
 }
 
 module "dynamodb_comments" {
-  source    = "../../modules/dynamodb"
+  source = "../../modules/dynamodb"
   providers = {
     aws = aws.local
   }
@@ -96,9 +96,9 @@ module "dynamodb_comments" {
 
   global_secondary_indexes = [
     {
-      name = "AssetIndex",
-      hash_key = "assetId",
-      range_key = "createdAt",
+      name            = "AssetIndex",
+      hash_key        = "assetId",
+      range_key       = "createdAt",
       projection_type = "ALL"
     }
   ]
@@ -110,4 +110,3 @@ module "dynamodb_comments" {
     Project     = "Spixord"
   }
 }
-

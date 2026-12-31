@@ -1,7 +1,6 @@
-from django.core.management.base import BaseCommand
-
 from accounts.events import emit_user
 from accounts.models import User
+from django.core.management.base import BaseCommand
 
 
 class Command(BaseCommand):

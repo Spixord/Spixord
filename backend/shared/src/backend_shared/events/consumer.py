@@ -28,9 +28,9 @@ class EventConsumer(ConsumerMixin):
     def get_consumers(self, Consumer, channel):
         exchange = Exchange(EXCHANGE, type="topic", durable=True)
         dlx = Exchange(DLX, type="topic", durable=True)
-        Queue(
-            f"{self.queue_name}.dead", exchange=dlx, routing_key="#", durable=True
-        )(channel).declare()
+        Queue(f"{self.queue_name}.dead", exchange=dlx, routing_key="#", durable=True)(
+            channel
+        ).declare()
         queue = Queue(
             self.queue_name,
             bindings=[binding(exchange, routing_key=k) for k in self.handlers],
@@ -41,9 +41,7 @@ class EventConsumer(ConsumerMixin):
                 "x-dead-letter-exchange": DLX,
             },
         )
-        consumer = Consumer(
-            queues=[queue], callbacks=[self.on_message], accept=["json"]
-        )
+        consumer = Consumer(queues=[queue], callbacks=[self.on_message], accept=["json"])
         consumer.qos(prefetch_count=10)
         return [consumer]
 

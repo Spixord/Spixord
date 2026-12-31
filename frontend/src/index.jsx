@@ -9,7 +9,7 @@ import { loadQuery, RelayEnvironmentProvider } from 'react-relay/hooks';
 import RelayEnvironment from './environment';
 import { RootQuery } from './graphql/queries/RootQuery';
 import { SnackbarProvider } from 'notistack';
-import {BrowserRouter} from "react-router-dom";
+import { BrowserRouter } from 'react-router-dom';
 
 const preloadedQuery = loadQuery(RelayEnvironment, RootQuery, {});
 

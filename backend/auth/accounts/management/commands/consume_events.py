@@ -1,10 +1,9 @@
-from django.conf import settings
-from django.core.management.base import BaseCommand
-from kombu import Connection
-
 from accounts import handlers
 from accounts.models import ProcessedEvent
 from backend_shared.events.consumer import EventConsumer
+from django.conf import settings
+from django.core.management.base import BaseCommand
+from kombu import Connection
 
 
 class Command(BaseCommand):

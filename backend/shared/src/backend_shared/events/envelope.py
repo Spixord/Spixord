@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 EXCHANGE = "spixord.events"
 DLX = "spixord.events.dlx"
@@ -11,6 +11,6 @@ def make_envelope(event_type, data, producer, event_id=None, version=1):
         "event_type": event_type,
         "version": version,
         "producer": producer,
-        "occurred_at": datetime.now(timezone.utc).isoformat(),
+        "occurred_at": datetime.now(UTC).isoformat(),
         "data": data,
     }

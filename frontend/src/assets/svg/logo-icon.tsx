@@ -99,43 +99,43 @@ const LogoIcon: React.FC<LogoProps> = ({ classname, height, width }) => {
                 <path
                     d="M677.89 346.12 512 263.17v165.89l165.89-82.94z"
                     style={{
-                        fill: "url(#a)",
+                        fill: 'url(#a)',
                     }}
                 />
                 <path
                     d="M346.12 346.12 512 429.06V263.17l-165.88 82.95z"
                     style={{
-                        fill: "url(#b)",
+                        fill: 'url(#b)',
                     }}
                 />
                 <path
                     d="m512 429.06-165.88-82.94-.01 165.88L512 429.06z"
                     style={{
-                        fill: "url(#c)",
+                        fill: 'url(#c)',
                     }}
                 />
                 <path
                     d="M677.83 512.03 512 429.06 346.12 512 512 594.94l165.83-82.91z"
                     style={{
-                        fill: "url(#d)",
+                        fill: 'url(#d)',
                     }}
                 />
                 <path
                     d="m512 594.94 165.88 82.94V512L512 594.94z"
                     style={{
-                        fill: "url(#e)",
+                        fill: 'url(#e)',
                     }}
                 />
                 <path
                     d="M677.88 677.89 512 594.94v165.89l165.88-82.94z"
                     style={{
-                        fill: "url(#f)",
+                        fill: 'url(#f)',
                     }}
                 />
                 <path
                     d="M346.12 677.88 512 760.83V594.94l-165.88 82.94z"
                     style={{
-                        fill: "url(#g)",
+                        fill: 'url(#g)',
                     }}
                 />
             </g>

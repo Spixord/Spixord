@@ -31,6 +31,7 @@ def oidc_login(request):
             return redirect(nxt or "/")
     return render(request, "oidc_login.html", {"error": error, "next": nxt})
 
+
 LINK_TTL = 60
 
 

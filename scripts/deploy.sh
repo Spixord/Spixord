@@ -1,7 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")"
-set -a; source ./release.env; set +a
+# shellcheck disable=SC1091
+set -a
+source ./release.env
+set +a
 
 # A replaced server may still be running first-boot setup (exit 2 = done with warnings)
 cloud-init status --wait >/dev/null || [ $? -eq 2 ]

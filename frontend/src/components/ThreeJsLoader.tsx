@@ -5,15 +5,20 @@ import {
     Box3,
     DirectionalLight,
     PerspectiveCamera,
+    Group,
     Scene,
     Vector3,
     WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader';
-const threeCache = {
-    model: null as any,
-    modelPromise: null as Promise<any> | null,
+
+const threeCache: {
+    model: Group | null;
+    modelPromise: Promise<Group> | null;
+} = {
+    model: null,
+    modelPromise: null,
 };
 
 interface ThreeJsLoaderFieldProps {
@@ -41,17 +46,13 @@ const ThreeJsLoader: React.FC<ThreeJsLoaderFieldProps> = ({
         threeCache.modelPromise = new Promise((resolve, reject) => {
             const loader = new FBXLoader();
             loader.load(
-                `${modelpath}`,
+                modelpath,
                 (object) => {
                     object.scale.set(-0.05, 0.05, 0.05);
                     threeCache.model = object;
                     resolve(object);
                 },
-                (xhr) => {
-                    // console.log(
-                    //     `Model ${(xhr.loaded / xhr.total) * 100}% loaded`
-                    // );
-                },
+                undefined,
                 (err) => {
                     console.error('Error loading model', err);
                     reject(err);
@@ -60,7 +61,7 @@ const ThreeJsLoader: React.FC<ThreeJsLoaderFieldProps> = ({
         });
 
         return await threeCache.modelPromise;
-    }, []);
+    }, [modelpath]);
 
     useEffect(() => {
         // Kill existing animation before creating new one

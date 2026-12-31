@@ -1,11 +1,10 @@
 import graphene
-from django.db.models import Q
-from graphql import GraphQLError
-
 from console import services, stats
 from console.authz import require_platform_admin
 from console.models import ApplicationProjection
 from console.net import client_ip
+from django.db.models import Q
+from graphql import GraphQLError
 
 STATUSES = {"pending", "approved", "rejected"}
 
@@ -32,9 +31,15 @@ class ApplicationType(graphene.ObjectType):
     @staticmethod
     def from_row(r):
         return ApplicationType(
-            id=r.application_id, user_id=r.user_id, legal_name=r.legal_name, email=r.email,
-            specialization=r.specialization, experience_years=r.experience_years,
-            status=r.status, applied_at=r.applied_at, reviewed_at=r.reviewed_at,
+            id=r.application_id,
+            user_id=r.user_id,
+            legal_name=r.legal_name,
+            email=r.email,
+            specialization=r.specialization,
+            experience_years=r.experience_years,
+            status=r.status,
+            applied_at=r.applied_at,
+            reviewed_at=r.reviewed_at,
             reviewed_by=r.reviewed_by,
         )
 
@@ -85,8 +90,11 @@ class DashboardStatsType(graphene.ObjectType):
 class Query(graphene.ObjectType):
     admin_dashboard_stats = graphene.Field(DashboardStatsType)
     admin_applications = graphene.Field(
-        ApplicationPageType, status=graphene.String(), search=graphene.String(),
-        page=graphene.Int(default_value=1), page_size=graphene.Int(default_value=25),
+        ApplicationPageType,
+        status=graphene.String(),
+        search=graphene.String(),
+        page=graphene.Int(default_value=1),
+        page_size=graphene.Int(default_value=25),
     )
     admin_application = graphene.Field(ApplicationType, id=graphene.UUID(required=True))
 
@@ -94,9 +102,11 @@ class Query(graphene.ObjectType):
     def resolve_admin_dashboard_stats(root, info):
         d = stats.dashboard_stats()
         return DashboardStatsType(
-            **{**d,
-               "applications_by_status": [StatusCount(**s) for s in d["applications_by_status"]],
-               "signups_last_30_days": [DailyCount(**s) for s in d["signups_last_30_days"]]}
+            **{
+                **d,
+                "applications_by_status": [StatusCount(**s) for s in d["applications_by_status"]],
+                "signups_last_30_days": [DailyCount(**s) for s in d["signups_last_30_days"]],
+            }
         )
 
     @require_platform_admin
@@ -112,9 +122,13 @@ class Query(graphene.ObjectType):
             qs = qs.filter(Q(legal_name__icontains=s) | Q(email__icontains=s))
         qs = qs.order_by("-applied_at")
         total = qs.count()
-        rows = qs[(page - 1) * page_size: page * page_size]
-        return ApplicationPageType(items=[ApplicationType.from_row(r) for r in rows],
-                                   total=total, page=page, page_size=page_size)
+        rows = qs[(page - 1) * page_size : page * page_size]
+        return ApplicationPageType(
+            items=[ApplicationType.from_row(r) for r in rows],
+            total=total,
+            page=page,
+            page_size=page_size,
+        )
 
     @require_platform_admin
     def resolve_admin_application(root, info, id):
@@ -144,8 +158,11 @@ class DecideApplication(graphene.Mutation):
         value = getattr(decision, "value", decision)
         try:
             services.decide_application(
-                admin_id=info.context.admin_user.id, application_id=application_id,
-                decision=value, note=note, ip=_ip(info),
+                admin_id=info.context.admin_user.id,
+                application_id=application_id,
+                decision=value,
+                note=note,
+                ip=_ip(info),
             )
         except services.AdminOperationError as e:
             raise GraphQLError(str(e))
@@ -171,7 +188,8 @@ class RequestGovernmentIdLink(graphene.Mutation):
     def mutate(root, info, application_id):
         try:
             d = services.request_government_id_link(
-                admin_id=info.context.admin_user.id, application_id=application_id, ip=_ip(info))
+                admin_id=info.context.admin_user.id, application_id=application_id, ip=_ip(info)
+            )
         except services.AdminOperationError as e:
             raise GraphQLError(str(e))
         return GovernmentIdLink(url=d["url"], expires_in=d["expires_in"])

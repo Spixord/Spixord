@@ -1,8 +1,8 @@
 from datetime import timedelta
-from django.core.management.base import BaseCommand, CommandError
-from django.utils import timezone
 
 from accounts.models import Organization
+from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
 
 
 class Command(BaseCommand):
@@ -18,5 +18,7 @@ class Command(BaseCommand):
         if organization is None:
             raise CommandError(f"unknown organization '{org}'")
         expires = None if days is None else timezone.now() + timedelta(days=days)
-        organization.entitlements.update_or_create(product=product, defaults={"expires_at": expires})
+        organization.entitlements.update_or_create(
+            product=product, defaults={"expires_at": expires}
+        )
         self.stdout.write(f"{org} -> {product}, expires {expires or 'never'}")

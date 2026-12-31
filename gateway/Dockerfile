@@ -5,16 +5,11 @@ ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
 ENV PATH="/root/.dotnet/tools:/root/.npm-global/bin:${PATH}"
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends netcat-openbsd curl ca-certificates gnupg git build-essential nodejs npm \
+ && apt-get install -y --no-install-recommends netcat-openbsd curl ca-certificates gnupg git build-essential \
  && rm -rf /var/lib/apt/lists/*
 
-# ensure npm global prefix exists
-RUN mkdir -p /root/.npm-global \
- && npm config set prefix /root/.npm-global
-
 # CLI tools
-RUN npm install -g get-graphql-schema \
-    && dotnet tool install --global HotChocolate.Fusion.CommandLine --version 14.3.8 \
+RUN dotnet tool install --global HotChocolate.Fusion.CommandLine --version 14.3.8 \
     && dotnet new install HotChocolate.Templates
 
 WORKDIR /app

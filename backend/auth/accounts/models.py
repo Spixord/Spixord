@@ -1,10 +1,10 @@
 import uuid
+
+from backend_shared.events.models import OutboxEventBase, ProcessedEventBase
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-
-from backend_shared.events.models import OutboxEventBase, ProcessedEventBase
 
 
 class UserManager(BaseUserManager):
@@ -47,9 +47,7 @@ class Role(models.Model):
 
 
 class User(AbstractBaseUser):
-    id = models.UUIDField(
-        primary_key=True, default=uuid.uuid4, editable=False, unique=True
-    )
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False, unique=True)
     email = models.EmailField(verbose_name="Email", max_length=255, unique=True)
     first_name = models.CharField(max_length=200, blank=True, default="")
     last_name = models.CharField(max_length=200, blank=True, default="")
@@ -141,12 +139,16 @@ class Organization(models.Model):
 
 
 class Entitlement(models.Model):
-    organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="entitlements")
+    organization = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="entitlements"
+    )
     product = models.SlugField(max_length=50)  # plugin slug in the store
     expires_at = models.DateTimeField(null=True, blank=True)  # null: no expiry
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["organization", "product"], name="uniq_entitlement")]
+        constraints = [
+            models.UniqueConstraint(fields=["organization", "product"], name="uniq_entitlement")
+        ]
 
 
 class OutboxEvent(OutboxEventBase):
@@ -156,20 +158,20 @@ class OutboxEvent(OutboxEventBase):
 class ProcessedEvent(ProcessedEventBase):
     pass
 
+
 class Waitlist(models.Model):
-    id = models.UUIDField(
-        primary_key=True, default=uuid.uuid4, editable=False, unique=True
-    )
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False, unique=True)
     email = models.EmailField(unique=True, max_length=255)
     is_verified = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     verified_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        ordering = ['-created_at']
+        ordering = ["-created_at"]
 
     def __str__(self):
         return f"{self.email} - {'Verified' if self.is_verified else 'Pending'}"
+
 
 class BetaInvite(models.Model):
     email = models.EmailField(unique=True, max_length=255)

@@ -1,6 +1,7 @@
+import os
 from pathlib import Path
 
-import os
+from backend_shared.env import env_list, env_origins
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
@@ -15,7 +16,7 @@ SECRET_KEY = os.getenv("APPL_DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     raise ImproperlyConfigured("APPL_DJANGO_SECRET_KEY required")
 
-ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "").split(",")
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
 
 
 # Application definition
@@ -46,8 +47,8 @@ MIDDLEWARE = [
 ]
 
 # CORS settings
-CORS_ALLOWED_ORIGINS = os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5098").split(
-    ","
+CORS_ALLOWED_ORIGINS = env_origins(
+    "CORS_ALLOWED_ORIGINS", "http://localhost" if DEBUG else "", required=not DEBUG
 )
 API_GUARD_ALLOWED_ORIGINS = CORS_ALLOWED_ORIGINS
 
@@ -111,8 +112,7 @@ DATABASES = {
 # Password validation
 AUTH_PASSWORD_VALIDATORS = [
     {
-        "NAME": "django.contrib.auth.password_validation."
-        "UserAttributeSimilarityValidator",
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
     },
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
@@ -163,8 +163,13 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # Celery
 
 REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/2")
-CACHES = {"default": {"BACKEND": "django_redis.cache.RedisCache", "LOCATION": REDIS_URL,
-                      "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"}}}
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": REDIS_URL,
+        "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
+    }
+}
 
 CELERY_BROKER_URL = os.environ["CELERY_BROKER_URL"]
 EVENT_BROKER_URL = os.environ["EVENT_BROKER_URL"]
@@ -185,7 +190,9 @@ AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY")
 AWS_STORAGE_BUCKET_NAME = os.getenv("AWS_STORAGE_BUCKET_NAME")
 AWS_S3_REGION_NAME = os.getenv("AWS_S3_REGION_NAME", "us-east-1")
 AWS_S3_ENDPOINT_URL = os.getenv("AWS_S3_ENDPOINT_URL", "http://localstack:4566") or None
-AWS_S3_EXTERNAL_ENDPOINT_URL = os.getenv("AWS_S3_EXTERNAL_ENDPOINT_URL", "http://127.0.0.1:4566") or None
+AWS_S3_EXTERNAL_ENDPOINT_URL = (
+    os.getenv("AWS_S3_EXTERNAL_ENDPOINT_URL", "http://127.0.0.1:4566") or None
+)
 AWS_S3_OBJECT_PARAMETERS = {"CacheControl": "private, no-store"}  # government IDs
 AWS_DEFAULT_ACL = None
 AWS_QUERYSTRING_AUTH = True

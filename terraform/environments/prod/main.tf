@@ -10,9 +10,8 @@ locals {
 }
 
 module "vpc" {
-  source      = "../../modules/vpc"
-  app_name    = local.name
-  environment = var.environment
+  source   = "../../modules/vpc"
+  app_name = local.name
 }
 
 resource "aws_ecr_repository" "svc" {
@@ -40,8 +39,6 @@ resource "aws_ecr_lifecycle_policy" "svc" {
 module "data_bucket" {
   source            = "../../modules/s3"
   for_each          = local.data_buckets
-  app_name          = local.name
-  environment       = var.environment
   bucket_name       = "${local.name}-${each.key}-${local.account}"
   enable_versioning = true
   enforce_tls       = true
@@ -55,8 +52,6 @@ module "data_bucket" {
 
 module "s3_frontend" {
   source            = "../../modules/s3"
-  app_name          = local.name
-  environment       = var.environment
   bucket_name       = "${local.name}-frontend"
   enable_versioning = true
 }

@@ -21,9 +21,7 @@ const HeroSection = () => {
                 {/* Header navigation - responsive grid */}
                 <div className="relative grid grid-cols-2 items-center gap-4 lg:grid-cols-3 dark:text-neutral-50">
                     {/* Logo section */}
-                    <Link
-                        to="/"
-                    >
+                    <Link to="/">
                         <LogoWordmark width={'200px'} />
                     </Link>
 

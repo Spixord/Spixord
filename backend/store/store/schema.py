@@ -1,30 +1,35 @@
 import base64
-import boto3
-import boto3.dynamodb.conditions
-import botocore
-import datetime
-import graphene
+import logging
 import os
 import tempfile
 import uuid
-from asgiref.sync import async_to_sync
-from channels.layers import get_channel_layer
 from decimal import Decimal
+
+import boto3
+import boto3.dynamodb.conditions
+import botocore
+import graphene
+from asgiref.sync import async_to_sync
+from backend_shared.authn import (
+    AuthError,
+    authenticate_request,
+    login_required_gql,
+    role_required_gql,
+    staff_member_required_gql,
+)
+from backend_shared.clock import utc_now_iso
+from backend_shared.errors import AppError
+from channels.layers import get_channel_layer
 from django.conf import settings
 from graphene import relay
 from graphql import GraphQLError
 
-from backend_shared.authn import (
-    login_required_gql,
-    authenticate_request,
-    AuthError,
-    staff_member_required_gql,
-    role_required_gql,
-)
 from .utils.obj_analyzer import OBJAnalyzer
 
+logger = logging.getLogger(__name__)
 
 # Licensing enums
+
 
 class DownloadTypeEnum(graphene.Enum):
     NO = "no"  # Not downloadable
@@ -59,6 +64,7 @@ class LicenseTypeEnum(graphene.Enum):
 
 # Licensing types
 
+
 class LicenseDetailsType(graphene.ObjectType):
     license_type = graphene.Field(LicenseTypeEnum, required=True)
     custom_license_text = graphene.String()  # For custom licenses
@@ -80,6 +86,7 @@ class LicenseDetailsInput(graphene.InputObjectType):
 
 
 # Helper functions
+
 
 def get_dynamodb_table():
     dynamodb_resource = boto3.resource(
@@ -113,6 +120,7 @@ def get_asset_events_table():
     )
     return dynamodb_resource.Table("asset_events")
 
+
 def get_comments_table():
     dynamodb_resource = boto3.resource(
         "dynamodb",
@@ -139,11 +147,13 @@ def _determine_file_type(filename, content_type, explicit_purpose=None):
         return "rig"
     return "other"
 
+
 def sanitize_content(text: str) -> str:
     try:
         import bleach
+
         return bleach.clean(text, tags=[], strip=True)
-    except Exception:
+    except ImportError:
         return text.replace("<", "&lt;").replace(">", "&gt;")
 
 
@@ -156,8 +166,9 @@ def _decode_cursor(cursor: str):
         decoded = base64.b64decode(cursor.encode()).decode()
         created_at, comment_id = decoded.split("::", 1)
         return created_at, comment_id
-    except Exception:
+    except ValueError:
         return None
+
 
 def broadcast_comment_update(
     asset_id: str, mutation_type: str, comment_data=None, deleted_comment_id=None
@@ -182,6 +193,7 @@ def broadcast_comment_update(
             room_group_name, {"type": "comment_message", "data": data}
         )
 
+
 def broadcast_asset_update(user_id: str, asset_data):
     """Broadcast asset updates to WebSocket subscribers"""
     channel_layer = get_channel_layer()
@@ -195,11 +207,10 @@ def broadcast_asset_update(user_id: str, asset_data):
                 "data": {
                     "mutation_type": "CREATE",
                     "asset": asset_data,
-                }
-            }
+                },
+            },
         )
 
-# ─── FILE TYPE ─────────────────────────────────────────────────
 
 class FileType(graphene.ObjectType):
     file_id = graphene.String(required=True)
@@ -226,12 +237,12 @@ class FileType(graphene.ObjectType):
             bucket = (
                 getattr(self, "s3_bucket", None) or self.get("s3_bucket")
                 if hasattr(self, "get")
-                else getattr(self, "s3_bucket")
+                else self.s3_bucket
             )
             key = (
                 getattr(self, "s3_key", None) or self.get("s3_key")
                 if hasattr(self, "get")
-                else getattr(self, "s3_key")
+                else self.s3_key
             )
 
             return s3.generate_presigned_url(
@@ -250,10 +261,7 @@ def _can_download(asset, info):
         user = authenticate_request(info.context)
     except AuthError:
         return False
-    return bool(
-        user
-        and (str(user.id) == getattr(asset, "uploaded_by", None) or user.is_staff)
-    )
+    return bool(user and (str(user.id) == getattr(asset, "uploaded_by", None) or user.is_staff))
 
 
 class PluginReleaseType(graphene.ObjectType):
@@ -353,6 +361,7 @@ class FileUploadInput(graphene.InputObjectType):
 
 # Mutations
 
+
 class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
     class Input:
         title = graphene.String(required=True)
@@ -388,12 +397,10 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
         preview_input = inputs.pop("preview_image", None)
         files_input = inputs.get("files")
         if not files_input:
-            return GenerateAssetUploadUrlsMutation(
-                error="At least one file is required"
-            )
+            return GenerateAssetUploadUrlsMutation(error="At least one file is required")
 
         asset_id = str(uuid.uuid4())
-        now_iso = datetime.datetime.utcnow().isoformat()
+        now_iso = utc_now_iso()
 
         item = {
             "asset_id": asset_id,
@@ -425,9 +432,7 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
         try:
             table.put_item(Item=item)
         except botocore.exceptions.ClientError as e:
-            return GenerateAssetUploadUrlsMutation(
-                error=f"DynamoDB put_item error: {e}"
-            )
+            return GenerateAssetUploadUrlsMutation(error=f"DynamoDB put_item error: {e}")
 
         upload_urls = []
         file_keys = []
@@ -451,7 +456,7 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
 
             subdir = fin.purpose.lower()
             file_id = str(uuid.uuid4())
-            uploaded_at = datetime.datetime.utcnow().isoformat()
+            uploaded_at = utc_now_iso()
             s3_key = f"{base_path}{subdir}/{filename}"
             file_type = _determine_file_type(filename, content_type, fin.purpose)
 
@@ -515,13 +520,11 @@ class GenerateAssetUploadUrlsMutation(relay.ClientIDMutation):
                 ExpressionAttributeValues={
                     ":f": files_list,
                     ":p": preview_dict,
-                    ":u": datetime.datetime.utcnow().isoformat(),
+                    ":u": utc_now_iso(),
                 },
             )
         except botocore.exceptions.ClientError as e:
-            return GenerateAssetUploadUrlsMutation(
-                error=f"Update DynamoDB files error: {e}"
-            )
+            return GenerateAssetUploadUrlsMutation(error=f"Update DynamoDB files error: {e}")
 
         return GenerateAssetUploadUrlsMutation(
             asset_id=asset_id,
@@ -555,9 +558,7 @@ class CompleteAssetUploadMutation(relay.ClientIDMutation):
                     success=False, error="Asset not found or not yours."
                 )
         except botocore.exceptions.ClientError as e:
-            return CompleteAssetUploadMutation(
-                success=False, error=f"DynamoDB get_item error: {e}"
-            )
+            return CompleteAssetUploadMutation(success=False, error=f"DynamoDB get_item error: {e}")
 
         s3 = boto3.client(
             "s3",
@@ -575,9 +576,7 @@ class CompleteAssetUploadMutation(relay.ClientIDMutation):
                 pass
 
         if verified == 0:
-            return CompleteAssetUploadMutation(
-                success=False, error="No uploaded files found in S3"
-            )
+            return CompleteAssetUploadMutation(success=False, error="No uploaded files found in S3")
 
         try:
             table.update_item(
@@ -586,7 +585,7 @@ class CompleteAssetUploadMutation(relay.ClientIDMutation):
                 ExpressionAttributeNames={"#st": "status"},
                 ExpressionAttributeValues={
                     ":s": "completed",
-                    ":u": datetime.datetime.utcnow().isoformat(),
+                    ":u": utc_now_iso(),
                 },
             )
         except botocore.exceptions.ClientError as e:
@@ -600,14 +599,9 @@ class CompleteAssetUploadMutation(relay.ClientIDMutation):
 
             # Broadcast the update via WebSocket
             if updated_item:
-                broadcast_asset_update(
-                    str(user.id),
-                    updated_item
-                )
+                broadcast_asset_update(str(user.id), updated_item)
 
-            return CompleteAssetUploadMutation(
-                asset=AssetType(**updated_item), success=True
-            )
+            return CompleteAssetUploadMutation(asset=AssetType(**updated_item), success=True)
         except botocore.exceptions.ClientError as e:
             return CompleteAssetUploadMutation(
                 success=False, error=f"Failed to fetch updated asset: {e}"
@@ -641,15 +635,16 @@ class SetAssetLicensingMutation(relay.ClientIDMutation):
                     success=False, error="Asset not found or not yours."
                 )
         except botocore.exceptions.ClientError as e:
-            return SetAssetLicensingMutation(
-                success=False, error=f"DynamoDB get_item error: {e}"
-            )
+            return SetAssetLicensingMutation(success=False, error=f"DynamoDB get_item error: {e}")
 
-
-        download_type_value = download_type.value if hasattr(download_type, 'value') else str(download_type)
-        license_type_value = license_details.license_type.value if hasattr(license_details.license_type,
-                                                                           'value') else str(
-            license_details.license_type)
+        download_type_value = (
+            download_type.value if hasattr(download_type, "value") else str(download_type)
+        )
+        license_type_value = (
+            license_details.license_type.value
+            if hasattr(license_details.license_type, "value")
+            else str(license_details.license_type)
+        )
 
         # Convert license_details to dict
         license_dict = {
@@ -669,7 +664,7 @@ class SetAssetLicensingMutation(relay.ClientIDMutation):
                 ExpressionAttributeValues={
                     ":dt": download_type_value,
                     ":ld": license_dict,
-                    ":u": datetime.datetime.utcnow().isoformat(),
+                    ":u": utc_now_iso(),
                 },
             )
         except botocore.exceptions.ClientError as e:
@@ -680,9 +675,7 @@ class SetAssetLicensingMutation(relay.ClientIDMutation):
         try:
             resp = table.get_item(Key={"asset_id": asset_id})
             updated_item = resp.get("Item")
-            return SetAssetLicensingMutation(
-                asset=AssetType(**updated_item), success=True
-            )
+            return SetAssetLicensingMutation(asset=AssetType(**updated_item), success=True)
         except botocore.exceptions.ClientError as e:
             return SetAssetLicensingMutation(
                 success=False, error=f"Failed to fetch updated asset: {e}"
@@ -709,13 +702,9 @@ class PublishAssetMutation(relay.ClientIDMutation):
             resp = table.get_item(Key={"asset_id": asset_id})
             item = resp.get("Item")
             if not item or item.get("uploaded_by") != str(user.id):
-                return PublishAssetMutation(
-                    success=False, error="Asset not found or not yours."
-                )
+                return PublishAssetMutation(success=False, error="Asset not found or not yours.")
             if item.get("status") != "uploaded":
-                return PublishAssetMutation(
-                    success=False, error="Asset not ready for publishing."
-                )
+                return PublishAssetMutation(success=False, error="Asset not ready for publishing.")
 
             # Validate licensing is set
             download_type = item.get("download_type", "no")
@@ -738,15 +727,13 @@ class PublishAssetMutation(relay.ClientIDMutation):
                 )
 
         except botocore.exceptions.ClientError as e:
-            return PublishAssetMutation(
-                success=False, error=f"DynamoDB get_item error: {e}"
-            )
+            return PublishAssetMutation(success=False, error=f"DynamoDB get_item error: {e}")
 
         expr_names = {"#pub": "is_published", "#st": "status"}
         expr_vals = {
             ":p": True,
             ":s": "published",
-            ":u": datetime.datetime.utcnow().isoformat(),
+            ":u": utc_now_iso(),
         }
         upd_expr = "SET #pub = :p, #st = :s, updated_at = :u"
 
@@ -764,23 +751,17 @@ class PublishAssetMutation(relay.ClientIDMutation):
                 ExpressionAttributeValues=expr_vals,
             )
         except botocore.exceptions.ClientError as e:
-            return PublishAssetMutation(
-                success=False, error=f"Update DynamoDB publish error: {e}"
-            )
+            return PublishAssetMutation(success=False, error=f"Update DynamoDB publish error: {e}")
 
         try:
             resp = table.get_item(Key={"asset_id": asset_id})
             updated_item = resp.get("Item")
             if not updated_item:
-                return PublishAssetMutation(
-                    success=False, error="Failed to fetch updated asset"
-                )
+                return PublishAssetMutation(success=False, error="Failed to fetch updated asset")
 
             return PublishAssetMutation(asset=AssetType(**updated_item), success=True)
         except botocore.exceptions.ClientError as e:
-            return PublishAssetMutation(
-                success=False, error=f"Failed to fetch updated asset: {e}"
-            )
+            return PublishAssetMutation(success=False, error=f"Failed to fetch updated asset: {e}")
 
 
 class DeleteAssetFileMutation(relay.ClientIDMutation):
@@ -802,13 +783,9 @@ class DeleteAssetFileMutation(relay.ClientIDMutation):
             resp = table.get_item(Key={"asset_id": asset_id})
             item = resp.get("Item")
             if not item or item.get("uploaded_by") != str(user.id):
-                return DeleteAssetFileMutation(
-                    success=False, error="Asset not found or not yours."
-                )
+                return DeleteAssetFileMutation(success=False, error="Asset not found or not yours.")
         except botocore.exceptions.ClientError as e:
-            return DeleteAssetFileMutation(
-                success=False, error=f"DynamoDB get_item error: {e}"
-            )
+            return DeleteAssetFileMutation(success=False, error=f"DynamoDB get_item error: {e}")
 
         files_list = item.get("files", [])
         file_to_delete = None
@@ -827,9 +804,7 @@ class DeleteAssetFileMutation(relay.ClientIDMutation):
             region_name=settings.AWS_S3_REGION_NAME,
         )
         try:
-            s3.delete_object(
-                Bucket=file_to_delete["s3_bucket"], Key=file_to_delete["s3_key"]
-            )
+            s3.delete_object(Bucket=file_to_delete["s3_bucket"], Key=file_to_delete["s3_key"])
         except botocore.exceptions.ClientError:
             pass
 
@@ -840,13 +815,11 @@ class DeleteAssetFileMutation(relay.ClientIDMutation):
                 UpdateExpression="SET files = :f, updated_at = :u",
                 ExpressionAttributeValues={
                     ":f": new_files,
-                    ":u": datetime.datetime.utcnow().isoformat(),
+                    ":u": utc_now_iso(),
                 },
             )
         except botocore.exceptions.ClientError as e:
-            return DeleteAssetFileMutation(
-                success=False, error=f"Update DynamoDB files error: {e}"
-            )
+            return DeleteAssetFileMutation(success=False, error=f"Update DynamoDB files error: {e}")
 
         return DeleteAssetFileMutation(success=True)
 
@@ -875,6 +848,7 @@ class AssetAnalyticsType(graphene.ObjectType):
     total_revenue = graphene.Float()
     daily_metrics = graphene.List(AssetMetricsType)
     performance_score = graphene.Float()
+
 
 class CommentType(graphene.ObjectType):
     comment_id = graphene.String(required=True)
@@ -925,6 +899,7 @@ class ReportCommentInput(graphene.InputObjectType):
     comment_id = graphene.String(required=True)
     reason = graphene.String()
 
+
 class AnalyzeAssetMutation(relay.ClientIDMutation):
     class Input:
         asset_id = graphene.String(required=True)
@@ -942,8 +917,9 @@ class AnalyzeAssetMutation(relay.ClientIDMutation):
             item = resp.get("Item")
             if not item or item.get("uploaded_by") != str(user.id):
                 return AnalyzeAssetMutation(success=False, error="Asset not found")
-        except Exception as e:
-            return AnalyzeAssetMutation(success=False, error=str(e))
+        except Exception:
+            logger.exception("failed to fetch data")
+            raise AppError("Failed to fetch data", "INTERNAL")
 
         files = item.get("files", [])
         model_files = [f for f in files if f["file_type"] == "model"]
@@ -959,22 +935,14 @@ class AnalyzeAssetMutation(relay.ClientIDMutation):
             aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY or "test",
             region_name=settings.AWS_S3_REGION_NAME,
         )
-        tmp = tempfile.NamedTemporaryFile(
-            suffix=os.path.splitext(model_s3_key)[1], delete=False
-        )
-        try:
-            s3.download_file(bucket, model_s3_key, tmp.name)
-        except Exception as e:
-            return AnalyzeAssetMutation(success=False, error=f"S3 download error: {e}")
-
-        try:
-            analyzer = OBJAnalyzer(tmp.name)
-            analysis = analyzer.analyze()
-        except Exception as e:
-            return AnalyzeAssetMutation(success=False, error=f"Analysis failed: {e}")
-        finally:
-            tmp.close()
-            os.unlink(tmp.name)
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            path = os.path.join(tmp_dir, "model" + os.path.splitext(model_s3_key)[1])
+            try:
+                s3.download_file(bucket, model_s3_key, path)
+                analysis = OBJAnalyzer(path).analyze()
+            except Exception:
+                logger.exception("asset analysis failed")
+                return AnalyzeAssetMutation(success=False, error="Analysis failed")
 
         try:
             table.update_item(
@@ -982,15 +950,13 @@ class AnalyzeAssetMutation(relay.ClientIDMutation):
                 UpdateExpression="SET analysis = :a, updated_at = :u",
                 ExpressionAttributeValues={
                     ":a": analysis,
-                    ":u": datetime.datetime.utcnow().isoformat(),
+                    ":u": utc_now_iso(),
                 },
             )
         except Exception:
-            pass
+            logger.exception("failed analyze asset")
 
-        return AnalyzeAssetMutation(
-            success=True, result=AnalysisResultType(json=analysis)
-        )
+        return AnalyzeAssetMutation(success=True, result=AnalysisResultType(json=analysis))
 
 
 class RecordAssetEventMutation(relay.ClientIDMutation):
@@ -1003,13 +969,11 @@ class RecordAssetEventMutation(relay.ClientIDMutation):
     success = graphene.Boolean()
     error = graphene.String()
 
-    def mutate_and_get_payload(
-            self, info, asset_id, event_type, user_id=None, metadata=None
-    ):
+    def mutate_and_get_payload(self, info, asset_id, event_type, user_id=None, metadata=None):
         import time
 
         event_id = f"evt_{int(time.time())}_{uuid.uuid4().hex[:8]}"
-        timestamp = datetime.datetime.utcnow().isoformat()
+        timestamp = utc_now_iso()
 
         event_item = {
             "event_id": event_id,
@@ -1027,8 +991,9 @@ class RecordAssetEventMutation(relay.ClientIDMutation):
         try:
             events_table.put_item(Item=event_item)
             return RecordAssetEventMutation(success=True)
-        except Exception as e:
-            return RecordAssetEventMutation(success=False, error=str(e))
+        except Exception:
+            logger.exception("failed to record event")
+            return RecordAssetEventMutation(success=False, error="Failed to record event")
 
 
 class DeleteAssetMutation(relay.ClientIDMutation):
@@ -1049,13 +1014,9 @@ class DeleteAssetMutation(relay.ClientIDMutation):
             resp = table.get_item(Key={"asset_id": asset_id})
             item = resp.get("Item")
             if not item or item.get("uploaded_by") != str(user.id):
-                return DeleteAssetMutation(
-                    success=False, error="Asset not found or not yours."
-                )
+                return DeleteAssetMutation(success=False, error="Asset not found or not yours.")
         except botocore.exceptions.ClientError as e:
-            return DeleteAssetMutation(
-                success=False, error=f"DynamoDB get_item error: {e}"
-            )
+            return DeleteAssetMutation(success=False, error=f"DynamoDB get_item error: {e}")
 
         s3 = boto3.client(
             "s3",
@@ -1075,9 +1036,7 @@ class DeleteAssetMutation(relay.ClientIDMutation):
         try:
             metrics_table = get_asset_metrics_table()
             response = metrics_table.query(
-                KeyConditionExpression=boto3.dynamodb.conditions.Key("asset_id").eq(
-                    asset_id
-                )
+                KeyConditionExpression=boto3.dynamodb.conditions.Key("asset_id").eq(asset_id)
             )
             metrics = response.get("Items", [])
 
@@ -1086,7 +1045,7 @@ class DeleteAssetMutation(relay.ClientIDMutation):
                     Key={"asset_id": asset_id, "metric_date": metric["metric_date"]}
                 )
         except Exception:
-            pass
+            logger.exception("asset cleanup failed")
 
         try:
             events_table = get_asset_events_table()
@@ -1098,16 +1057,15 @@ class DeleteAssetMutation(relay.ClientIDMutation):
             for event in events:
                 events_table.delete_item(Key={"event_id": event["event_id"]})
         except Exception:
-            pass
+            logger.exception("asset cleanup failed")
 
         try:
             table.delete_item(Key={"asset_id": asset_id})
         except botocore.exceptions.ClientError as e:
-            return DeleteAssetMutation(
-                success=False, error=f"Failed to delete asset: {e}"
-            )
+            return DeleteAssetMutation(success=False, error=f"Failed to delete asset: {e}")
 
         return DeleteAssetMutation(success=True)
+
 
 class CreateCommentMutation(relay.ClientIDMutation):
     class Input:
@@ -1143,12 +1101,15 @@ class CreateCommentMutation(relay.ClientIDMutation):
             if not asset_item:
                 return CreateCommentMutation(success=False, error="Asset not found.")
             if not asset_item.get("is_published", False):
-                return CreateCommentMutation(success=False, error="Cannot comment on unpublished asset.")
-        except Exception as e:
-            return CreateCommentMutation(success=False, error=f"Database error: {e}")
+                return CreateCommentMutation(
+                    success=False, error="Cannot comment on unpublished asset."
+                )
+        except Exception:
+            logger.exception("create comment failed")
+            return CreateCommentMutation(success=False, error="create comment failed")
 
         comment_id = str(uuid.uuid4())
-        now_iso = datetime.datetime.utcnow().isoformat()
+        now_iso = utc_now_iso()
         comment_item = {
             "commentId": comment_id,
             "assetId": asset_id,
@@ -1165,8 +1126,9 @@ class CreateCommentMutation(relay.ClientIDMutation):
         comments_table = get_comments_table()
         try:
             comments_table.put_item(Item=comment_item)
-        except Exception as e:
-            return CreateCommentMutation(success=False, error=f"Failed to create comment: {e}")
+        except Exception:
+            logger.exception("asset cleanup failed")
+            return CreateCommentMutation(success=False, error="create comment failed")
 
         comment_node = CommentType(
             comment_id=comment_id,
@@ -1229,7 +1191,7 @@ class UpdateCommentMutation(relay.ClientIDMutation):
             return UpdateCommentMutation(success=False, error=f"DynamoDB get_item error: {e}")
 
         safe_content = sanitize_content(content)
-        edited_at = datetime.datetime.utcnow().isoformat()
+        edited_at = utc_now_iso()
 
         try:
             comments_table.update_item(
@@ -1300,13 +1262,16 @@ class DeleteCommentMutation(relay.ClientIDMutation):
             if not item:
                 return DeleteCommentMutation(success=False, error="Comment not found.")
             if item.get("userId") != str(user.id):
-                return DeleteCommentMutation(success=False, error="Not authorized to delete this comment.")
-        except Exception as e:
-            return DeleteCommentMutation(success=False, error=f"Database error: {e}")
+                return DeleteCommentMutation(
+                    success=False, error="Not authorized to delete this comment."
+                )
+        except Exception:
+            logger.exception("delete comment failed")
+            return DeleteCommentMutation(success=False, error="delete comment failed")
 
         asset_id = item.get("assetId")
 
-        deleted_at = datetime.datetime.utcnow().isoformat()
+        deleted_at = utc_now_iso()
         try:
             comments_table.update_item(
                 Key={"commentId": comment_id},
@@ -1314,8 +1279,9 @@ class DeleteCommentMutation(relay.ClientIDMutation):
                 ExpressionAttributeNames={"#st": "status"},
                 ExpressionAttributeValues={":s": "deleted", ":e": deleted_at},
             )
-        except Exception as e:
-            return DeleteCommentMutation(success=False, error=f"Delete failed: {e}")
+        except Exception:
+            logger.exception("delete comment failed")
+            return DeleteCommentMutation(success=False, error="delete comment failed")
 
         broadcast_comment_update(
             asset_id=asset_id,
@@ -1345,7 +1311,7 @@ class ReportCommentMutation(relay.ClientIDMutation):
         report = {
             "reporter_id": reporter_id,
             "reason": reason or "",
-            "reported_at": datetime.datetime.utcnow().isoformat(),
+            "reported_at": utc_now_iso(),
         }
 
         try:
@@ -1404,21 +1370,18 @@ class PluginDownloadMutation(relay.ClientIDMutation):
             Params={"Bucket": settings.AWS_STORAGE_BUCKET_NAME, "Key": release["s3_key"]},
             ExpiresIn=60,
         )
-        return PluginDownloadMutation(
-            url=url, sha256=release["sha256"], version=release["version"]
-        )
+        return PluginDownloadMutation(url=url, sha256=release["sha256"], version=release["version"])
 
 
 # Queries
+
 
 class Query(graphene.ObjectType):
     asset = graphene.Field(AssetType, asset_id=graphene.String(required=True))
     all_assets = graphene.List(AssetType)
     my_assets = graphene.List(AssetType)
     marketplace_assets = graphene.List(AssetType)
-    asset_analytics = graphene.Field(
-        AssetAnalyticsType, asset_id=graphene.String(required=True)
-    )
+    asset_analytics = graphene.Field(AssetAnalyticsType, asset_id=graphene.String(required=True))
     asset_metrics = graphene.List(
         AssetMetricsType,
         asset_id=graphene.String(required=True),
@@ -1429,7 +1392,7 @@ class Query(graphene.ObjectType):
         CommentConnection,
         asset_id=graphene.String(required=True),
         first=graphene.Int(default_value=10),
-        after=graphene.String()
+        after=graphene.String(),
     )
     assets_by_type = graphene.List(AssetType, asset_type=graphene.String(required=True))
     assets_by_license = graphene.List(AssetType, license_type=graphene.String(required=True))
@@ -1446,14 +1409,13 @@ class Query(graphene.ObjectType):
             if not item or item.get("uploaded_by") != str(user.id):
                 raise GraphQLError("Asset not found or not yours.")
         except Exception:
+            logger.exception("Asset not found")
             raise GraphQLError("Asset not found.")
 
         metrics_table = get_asset_metrics_table()
         try:
             response = metrics_table.query(
-                KeyConditionExpression=boto3.dynamodb.conditions.Key("asset_id").eq(
-                    asset_id
-                )
+                KeyConditionExpression=boto3.dynamodb.conditions.Key("asset_id").eq(asset_id)
             )
 
             metrics = response.get("Items", [])
@@ -1465,10 +1427,10 @@ class Query(graphene.ObjectType):
             total_revenue = sum(float(m.get("revenue", 0)) for m in metrics)
 
             performance_score = (
-                    total_views * 0.1
-                    + total_likes * 0.3
-                    + total_downloads * 0.4
-                    + total_purchases * 0.2
+                total_views * 0.1
+                + total_likes * 0.3
+                + total_downloads * 0.4
+                + total_purchases * 0.2
             )
 
             daily_metrics = [AssetMetricsType(**m) for m in metrics]
@@ -1483,8 +1445,9 @@ class Query(graphene.ObjectType):
                 performance_score=performance_score,
             )
 
-        except Exception as e:
-            raise GraphQLError(f"Failed to fetch analytics: {str(e)}")
+        except Exception:
+            logger.exception("failed to fetch data")
+            raise AppError("Failed to fetch data", "INTERNAL")
 
     @login_required_gql
     def resolve_asset_metrics(self, info, asset_id, start_date=None, end_date=None):
@@ -1497,30 +1460,28 @@ class Query(graphene.ObjectType):
             if not item or item.get("uploaded_by") != str(user.id):
                 raise GraphQLError("Asset not found or not yours.")
         except Exception:
+            logger.exception("Asset not found")
             raise GraphQLError("Asset not found.")
 
         metrics_table = get_asset_metrics_table()
         try:
             query_params = {
-                "KeyConditionExpression": boto3.dynamodb.conditions.Key("asset_id").eq(
-                    asset_id
-                )
+                "KeyConditionExpression": boto3.dynamodb.conditions.Key("asset_id").eq(asset_id)
             }
 
             if start_date and end_date:
                 query_params["KeyConditionExpression"] = query_params[
                     "KeyConditionExpression"
-                ] & boto3.dynamodb.conditions.Key("metric_date").between(
-                    start_date, end_date
-                )
+                ] & boto3.dynamodb.conditions.Key("metric_date").between(start_date, end_date)
 
             response = metrics_table.query(**query_params)
             metrics = response.get("Items", [])
 
             return [AssetMetricsType(**m) for m in metrics]
 
-        except Exception as e:
-            raise GraphQLError(f"Failed to fetch metrics: {str(e)}")
+        except Exception:
+            logger.exception("failed to fetch metrics")
+            raise AppError("Failed to fetch data", "INTERNAL")
 
     def resolve_asset(self, info, asset_id):
         table = get_dynamodb_table()
@@ -1537,9 +1498,7 @@ class Query(graphene.ObjectType):
         except AuthError:
             return None
         if user and (
-                str(user.id) == item.get("uploaded_by")
-                or user.is_staff
-                or user.has_role("ADMIN")
+            str(user.id) == item.get("uploaded_by") or user.is_staff or user.has_role("ADMIN")
         ):
             return AssetType(**item)
         return None

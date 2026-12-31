@@ -1,16 +1,20 @@
 import json
-from django.core.management.base import BaseCommand
+
 from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand
 
 User = get_user_model()
+
 
 class Command(BaseCommand):
     help = "Delete all users listed in user_ids_mapping.json"
 
     def add_arguments(self, parser):
         parser.add_argument(
-            "--mapping", "-m", default="backend/auth/user_ids_mapping.json",
-            help="Path to the JSON file with email→UUID mapping"
+            "--mapping",
+            "-m",
+            default="backend/auth/user_ids_mapping.json",
+            help="Path to the JSON file with email→UUID mapping",
         )
 
     def handle(self, *args, **opts):
@@ -32,5 +36,6 @@ class Command(BaseCommand):
 
         count, _ = User.objects.filter(pk__in=[u.pk for u in to_delete]).delete()
         self.stdout.write(self.style.SUCCESS(f"Deleted {count} user(s)."))
+
 
 # docker-compose exec auth python manage.py bulk_delete_users --mapping user_ids_mapping.json

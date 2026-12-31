@@ -13,12 +13,11 @@ Configure local Spixord environment files.
 - Never prints secret values.
 """
 
-from pathlib import Path
-
 import os
 import secrets
 import stat
 import sys
+from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
 BACKEND = BASE_DIR / "backend"
@@ -228,7 +227,7 @@ def verify() -> list[str]:
                 problems.append(f"{name} must not be in the {service} env file")
 
     for key in _read_env_values(GLOBAL_ENV):
-        if key.endswith("_SECRET") or "SECRET_KEY" in key or key.endswith("_API_KEY"):
+        if key.endswith(("_SECRET", "_API_KEY")) or "SECRET_KEY" in key:
             problems.append(f"secret-like key {key} found in the global env file")
 
     return problems
@@ -245,7 +244,7 @@ def main():
         "POSTGRES_HOST": "postgres",
         "POSTGRES_PORT": "5432",
     }
-    cors_allowed_origins = ",".join(
+    cors_allowed_origins = ",".join(  # noqa: FLY002
         [
             "http://frontend:5173",
             "http://localhost:5173",
@@ -380,7 +379,9 @@ def main():
     # leftovers from the JWT era (reported, never deleted)
     for stale in (BACKEND / "auth/keys", BACKEND / "auth/.well-known"):
         if stale.exists():
-            print(f"Note: {stale.relative_to(BASE_DIR)} is a leftover from JWT auth; delete it.")
+            print(
+                f"Note: {stale.relative_to(BASE_DIR)} is a leftover from JWT auth; delete it."
+            )
 
     # verify
     problems = verify()

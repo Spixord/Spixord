@@ -23,7 +23,7 @@ export const validatePhone = (phone: string): string => {
     try {
         phoneUtil.isValidNumber(phoneUtil.parseAndKeepRawInput(phone));
         return '';
-    } catch (error) {
+    } catch {
         return 'Invalid phone number';
     }
 };

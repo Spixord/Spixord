@@ -176,9 +176,7 @@ const TwofaForm = () => {
                     >
                         <Button
                             text="Next Step"
-                            onClick={(e) => {
-                                window.location.href = '/';
-                            }}
+                            onClick={(window.location.href = '/')}
                             isStep={true}
                         />
                     </div>

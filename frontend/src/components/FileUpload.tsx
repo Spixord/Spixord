@@ -27,7 +27,6 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     uploadedFile,
     maxSizeMB = 10,
 }) => {
-    const [error, setError] = useState<string | null>(null);
     const [fileSelected, setFileSelected] = useState<boolean>(false);
     const [fileName, setFileName] = useState<string | null>(null);
     const [fileType, setFileType] = useState<string | null>(null);
@@ -73,14 +72,12 @@ export const FileUpload: React.FC<FileUploadProps> = ({
         if (!file) return;
 
         if (file.size > maxSizeMB * 1024 * 1024) {
-            setError(`File size exceeds ${maxSizeMB}MB limit.`);
             setFileSelected(false);
 
             event.target.value = '';
             return;
         }
 
-        setError(null);
         setFileName(file.name);
         setFileType(file.type);
 
@@ -106,7 +103,6 @@ export const FileUpload: React.FC<FileUploadProps> = ({
                 { variant: 'error' }
             );
 
-            setError('File upload failed.');
             setFileSelected(false);
             setFileName(null);
             setFileType(null);
@@ -122,7 +118,6 @@ export const FileUpload: React.FC<FileUploadProps> = ({
     // Remove the file and reset state
     const handleRemoveFile = () => {
         setFileSelected(false);
-        setError(null);
         setFileName(null);
         setFileType(null);
         setFileSize(null);

@@ -1,6 +1,7 @@
-import boto3
 import os
 import sys
+
+import boto3
 from botocore.exceptions import ClientError
 from dotenv import load_dotenv
 
@@ -14,6 +15,7 @@ AWS_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY", "test")
 REGION_NAME = os.getenv("AWS_DYNAMODB_REGION", "us-east-1")
 TABLE_NAME = os.getenv("AWS_DYNAMODB_TABLE", "Assets")
 
+
 def get_table():
     dynamodb = boto3.resource(
         "dynamodb",
@@ -24,6 +26,7 @@ def get_table():
     )
     return dynamodb.Table(TABLE_NAME)
 
+
 def main():
     table = get_table()
 
@@ -32,7 +35,7 @@ def main():
         response = table.scan(
             FilterExpression="#st = :p",
             ExpressionAttributeNames={"#st": "status"},
-            ExpressionAttributeValues={":p": "processing"}
+            ExpressionAttributeValues={":p": "processing"},
         )
         items = response.get("Items", [])
     except ClientError as e:
@@ -58,6 +61,7 @@ def main():
             print(f"❌ Failed to update asset {asset_id}: {e}")
 
     print("🎉 Cleanup complete.")
+
 
 if __name__ == "__main__":
     main()

@@ -1,6 +1,7 @@
+import os
 from pathlib import Path
 
-import os
+from backend_shared.env import env_list, env_origins
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -9,9 +10,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.getenv("AUTH_DJANGO_SECRET_KEY", "")  # prod enforces this
 DEBUG = os.getenv("DEBUG", "False") == "True"
 
-ALLOWED_HOSTS = (
-    os.getenv("ALLOWED_HOSTS", "").split(",") if os.getenv("ALLOWED_HOSTS") else []
-)
+ALLOWED_HOSTS = env_list("ALLOWED_HOSTS")
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SITE_NAME = os.getenv("SITE_NAME", "SPIXORD")
@@ -22,20 +21,17 @@ SITE_NAME = os.getenv("SITE_NAME", "SPIXORD")
 INSTALLED_APPS = [
     "daphne",
     "channels",
-
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-
     "corsheaders",
     "graphene_django",
     "django_filters",
     "anymail",
     "oauth2_provider",
-
     "accounts",
 ]
 
@@ -126,8 +122,10 @@ AUTHENTICATION_BACKENDS = ["django.contrib.auth.backends.ModelBackend"]
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
-     "OPTIONS": {"min_length": 8}},
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 8},
+    },
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
@@ -147,11 +145,7 @@ SESSION_COOKIE_SAMESITE = "Lax"
 
 # SECURITY: CSRF & CORS
 
-CORS_ALLOWED_ORIGINS = (
-    os.getenv("CORS_ALLOWED_ORIGINS", "").split(",")
-    if os.getenv("CORS_ALLOWED_ORIGINS")
-    else []
-)
+CORS_ALLOWED_ORIGINS = env_origins("CORS_ALLOWED_ORIGINS")
 
 CORS_ALLOW_CREDENTIALS = True
 
@@ -174,11 +168,7 @@ CSRF_COOKIE_SECURE = True
 CSRF_COOKIE_HTTPONLY = False
 CSRF_HEADER_NAME = "X-CSRFToken"
 
-CSRF_TRUSTED_ORIGINS = (
-    os.getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
-    if os.getenv("CSRF_TRUSTED_ORIGINS")
-    else []
-)
+CSRF_TRUSTED_ORIGINS = env_origins("CSRF_TRUSTED_ORIGINS")
 
 AUTH_PUBLIC_ORIGIN = os.getenv("AUTH_PUBLIC_ORIGIN", "")
 
@@ -209,7 +199,6 @@ OAUTH2_PROVIDER = {
 # STATIC FILES
 
 STATIC_URL = "static/"
-STATICFILES_DIRS = [os.path.join(BASE_DIR, "build", "static")]
 STATIC_ROOT = os.path.join(BASE_DIR, "static")
 
 

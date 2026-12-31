@@ -38,7 +38,7 @@
 //         variables: { assetId },
 //         onNext: (response) => {
 //           console.log('Subscription response received:', response);
-          
+
 //           if (!response?.commentUpdates) {
 //             console.warn('No comment updates in response');
 //             return;
@@ -71,7 +71,7 @@
 //         },
 //         onError: (error) => {
 //           console.error('Comment subscription error:', error);
-          
+
 //           // Attempt to reconnect after a delay
 //           setTimeout(() => {
 //             console.log('Attempting to reconnect subscription...');

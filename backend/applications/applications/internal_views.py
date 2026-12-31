@@ -1,12 +1,12 @@
 import json
 import uuid
 
+from artist_applications.models import ArtistRoleApplication
+from backend_shared.internal_auth import internal_endpoint
 from django.conf import settings
 from django.http import JsonResponse
 from django.views.decorators.http import require_http_methods
 
-from artist_applications.models import ArtistRoleApplication
-from backend_shared.internal_auth import internal_endpoint
 from .services import InvalidTransition, application_snapshot, decide_application
 from .storage import s3_client
 

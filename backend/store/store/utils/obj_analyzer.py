@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 3D OBJ Model Analyzer for Marketplace Quality Assessment
 Analyzes geometry, textures, and provides industry standard compliance checks
@@ -28,13 +27,12 @@ class OBJAnalyzer:
     def parse_obj_file(self):
         """Parse OBJ file and extract geometry data"""
         try:
-            with open(self.obj_path, 'r') as file:
+            with open(self.obj_path, "r") as file:
                 current_material = None
-                face_materials = []
 
                 for line_num, line in enumerate(file, 1):
                     line = line.strip()
-                    if not line or line.startswith('#'):
+                    if not line or line.startswith("#"):
                         continue
 
                     parts = line.split()
@@ -42,7 +40,7 @@ class OBJAnalyzer:
                         continue
 
                     # Parse vertices
-                    if parts[0] == 'v':
+                    if parts[0] == "v":
                         try:
                             vertex = [float(parts[1]), float(parts[2]), float(parts[3])]
                             self.vertices.append(vertex)
@@ -50,7 +48,7 @@ class OBJAnalyzer:
                             print(f"Warning: Invalid vertex at line {line_num}")
 
                     # Parse texture coordinates
-                    elif parts[0] == 'vt':
+                    elif parts[0] == "vt":
                         try:
                             uv = [float(parts[1]), float(parts[2])]
                             self.uvs.append(uv)
@@ -58,7 +56,7 @@ class OBJAnalyzer:
                             print(f"Warning: Invalid UV at line {line_num}")
 
                     # Parse normals
-                    elif parts[0] == 'vn':
+                    elif parts[0] == "vn":
                         try:
                             normal = [float(parts[1]), float(parts[2]), float(parts[3])]
                             self.normals.append(normal)
@@ -66,13 +64,13 @@ class OBJAnalyzer:
                             print(f"Warning: Invalid normal at line {line_num}")
 
                     # Parse faces
-                    elif parts[0] == 'f':
+                    elif parts[0] == "f":
                         face_vertices = []
                         face_uvs = []
                         face_normals = []
 
                         for vertex_data in parts[1:]:
-                            vertex_parts = vertex_data.split('/')
+                            vertex_parts = vertex_data.split("/")
                             try:
                                 # Vertex index (required)
                                 v_idx = int(vertex_parts[0]) - 1  # OBJ uses 1-based indexing
@@ -93,37 +91,35 @@ class OBJAnalyzer:
 
                         if len(face_vertices) >= 3:
                             face = {
-                                'vertices': face_vertices,
-                                'uvs': face_uvs if face_uvs else None,
-                                'normals': face_normals if face_normals else None,
-                                'material': current_material
+                                "vertices": face_vertices,
+                                "uvs": face_uvs if face_uvs else None,
+                                "normals": face_normals if face_normals else None,
+                                "material": current_material,
                             }
                             self.faces.append(face)
 
                     # Material usage
-                    elif parts[0] == 'usemtl':
+                    elif parts[0] == "usemtl":
                         current_material = parts[1] if len(parts) > 1 else None
 
                     # Material library
-                    elif parts[0] == 'mtllib':
+                    elif parts[0] == "mtllib":
                         mtl_file = parts[1] if len(parts) > 1 else None
                         if mtl_file:
                             self.parse_mtl_file(self.model_dir / mtl_file)
 
         except FileNotFoundError:
             raise FileNotFoundError(f"OBJ file not found: {self.obj_path}")
-        except Exception as e:
-            raise Exception(f"Error parsing OBJ file: {str(e)}")
 
     def parse_mtl_file(self, mtl_path):
         """Parse MTL file for material and texture information"""
         try:
-            with open(mtl_path, 'r') as file:
+            with open(mtl_path, "r") as file:
                 current_material = None
 
                 for line in file:
                     line = line.strip()
-                    if not line or line.startswith('#'):
+                    if not line or line.startswith("#"):
                         continue
 
                     parts = line.split()
@@ -131,24 +127,15 @@ class OBJAnalyzer:
                         continue
 
                     # New material
-                    if parts[0] == 'newmtl':
+                    if parts[0] == "newmtl":
                         current_material = parts[1] if len(parts) > 1 else None
                         if current_material:
                             self.materials[current_material] = {}
 
-                    # Texture maps
-                    elif current_material and parts[0] in ['map_Kd', 'map_Ka', 'map_Ks', 'map_Bump', 'map_bump', 'norm']:
-                        if len(parts) > 1:
-                            texture_file = parts[-1]  # Last part is usually the filename
-                            texture_path = self.model_dir / texture_file
-                            if texture_path.exists():
-                                self.texture_files.append(texture_path)
-                                self.materials[current_material][parts[0]] = str(texture_path)
-
         except FileNotFoundError:
             print(f"Warning: MTL file not found: {mtl_path}")
-        except Exception as e:
-            print(f"Warning: Error parsing MTL file: {str(e)}")
+        except (OSError, ValueError, IndexError) as e:
+            print(f"Warning: Error parsing MTL file: {e!s}")
 
     def analyze_geometry(self):
         """Analyze geometric properties"""
@@ -159,9 +146,9 @@ class OBJAnalyzer:
         face_count = len(self.faces)
 
         # Count triangles and quads
-        triangles = sum(1 for face in self.faces if len(face['vertices']) == 3)
-        quads = sum(1 for face in self.faces if len(face['vertices']) == 4)
-        ngons = sum(1 for face in self.faces if len(face['vertices']) > 4)
+        triangles = sum(1 for face in self.faces if len(face["vertices"]) == 3)
+        quads = sum(1 for face in self.faces if len(face["vertices"]) == 4)
+        ngons = sum(1 for face in self.faces if len(face["vertices"]) > 4)
 
         # Calculate bounding box
         if self.vertices:
@@ -185,7 +172,7 @@ class OBJAnalyzer:
                 vertex_set.add(vertex_tuple)
 
         # UV mapping analysis
-        uv_mapped_faces = sum(1 for face in self.faces if face['uvs'])
+        uv_mapped_faces = sum(1 for face in self.faces if face["uvs"])
         uv_coverage = (uv_mapped_faces / face_count * 100) if face_count > 0 else 0
 
         return {
@@ -196,14 +183,14 @@ class OBJAnalyzer:
             "ngon_count": ngons,
             "duplicate_vertices": duplicate_vertices,
             "bounding_box": {
-                "min": bbox_min.tolist() if hasattr(bbox_min, 'tolist') else list(bbox_min),
-                "max": bbox_max.tolist() if hasattr(bbox_max, 'tolist') else list(bbox_max),
-                "size": bbox_size.tolist() if hasattr(bbox_size, 'tolist') else list(bbox_size)
+                "min": bbox_min.tolist() if hasattr(bbox_min, "tolist") else list(bbox_min),
+                "max": bbox_max.tolist() if hasattr(bbox_max, "tolist") else list(bbox_max),
+                "size": bbox_size.tolist() if hasattr(bbox_size, "tolist") else list(bbox_size),
             },
             "model_scale": float(model_scale),
             "uv_coverage_percent": round(uv_coverage, 2),
             "has_normals": len(self.normals) > 0,
-            "normal_count": len(self.normals)
+            "normal_count": len(self.normals),
         }
 
     def analyze_textures(self):
@@ -211,7 +198,7 @@ class OBJAnalyzer:
         texture_analysis = {
             "texture_count": len(self.texture_files),
             "textures": [],
-            "total_memory_mb": 0
+            "total_memory_mb": 0,
         }
 
         for texture_path in self.texture_files:
@@ -222,11 +209,11 @@ class OBJAnalyzer:
                     mode = img.mode
 
                     # Estimate memory usage (rough calculation)
-                    if mode == 'RGB':
+                    if mode == "RGB":
                         channels = 3
-                    elif mode == 'RGBA':
+                    elif mode == "RGBA":
                         channels = 4
-                    elif mode == 'L':
+                    elif mode == "L":
                         channels = 1
                     else:
                         channels = 3  # default
@@ -246,15 +233,14 @@ class OBJAnalyzer:
                         "mode": mode,
                         "is_power_of_2": is_power_of_2,
                         "memory_mb": round(memory_mb, 2),
-                        "aspect_ratio": round(width / height, 2) if height > 0 else 0
+                        "aspect_ratio": round(width / height, 2) if height > 0 else 0,
                     }
                     texture_analysis["textures"].append(texture_info)
 
-            except Exception as e:
-                texture_analysis["textures"].append({
-                    "filename": texture_path.name,
-                    "error": f"Could not analyze: {str(e)}"
-                })
+            except (OSError, ValueError) as e:
+                texture_analysis["textures"].append(
+                    {"filename": texture_path.name, "error": f"Could not analyze: {e!s}"}
+                )
 
         texture_analysis["total_memory_mb"] = round(texture_analysis["total_memory_mb"], 2)
         return texture_analysis
@@ -266,20 +252,21 @@ class OBJAnalyzer:
             "filename": self.obj_path.name,
             "file_size_bytes": file_size,
             "file_size_mb": round(file_size / (1024 * 1024), 2),
-            "material_count": len(self.materials)
+            "material_count": len(self.materials),
         }
 
     def assess_quality(self, geometry, textures, file_info):
         """Assess model quality based on industry standards"""
         issues = []
         warnings = []
-        scores = {}
 
         # Geometry assessment
         if geometry.get("vertex_count", 0) == 0:
             issues.append("No vertices found")
         elif geometry["vertex_count"] > 100000:
-            warnings.append(f"High vertex count: {geometry['vertex_count']} (consider optimization)")
+            warnings.append(
+                f"High vertex count: {geometry['vertex_count']} (consider optimization)"
+            )
 
         if geometry.get("face_count", 0) == 0:
             issues.append("No faces found")
@@ -299,7 +286,9 @@ class OBJAnalyzer:
                 warnings.append(f"Non-power-of-2 texture: {texture.get('filename', 'unknown')}")
 
             if texture.get("width", 0) > 4096 or texture.get("height", 0) > 4096:
-                warnings.append(f"High resolution texture: {texture.get('filename', 'unknown')} ({texture.get('resolution', 'unknown')})")
+                warnings.append(
+                    f"High resolution texture: {texture.get('filename', 'unknown')} ({texture.get('resolution', 'unknown')})"
+                )
 
         if textures.get("total_memory_mb", 0) > 100:
             warnings.append(f"High total texture memory: {textures['total_memory_mb']} MB")
@@ -309,9 +298,18 @@ class OBJAnalyzer:
             warnings.append(f"Large file size: {file_info['file_size_mb']} MB")
 
         # Calculate quality scores (simplified)
-        geometry_score = max(0, 100 - len(issues) * 30 - len([w for w in warnings if "vertex" in w or "face" in w]) * 10)
-        texture_score = max(0, 100 - len([w for w in warnings if "texture" in w or "resolution" in w]) * 15)
-        optimization_score = max(0, 100 - len([w for w in warnings if "High" in w or "Large" in w]) * 20)
+        geometry_score = max(
+            0,
+            100
+            - len(issues) * 30
+            - len([w for w in warnings if "vertex" in w or "face" in w]) * 10,
+        )
+        texture_score = max(
+            0, 100 - len([w for w in warnings if "texture" in w or "resolution" in w]) * 15
+        )
+        optimization_score = max(
+            0, 100 - len([w for w in warnings if "High" in w or "Large" in w]) * 20
+        )
 
         overall_score = (geometry_score + texture_score + optimization_score) / 3
 
@@ -331,11 +329,11 @@ class OBJAnalyzer:
             "scores": {
                 "geometry": round(geometry_score, 1),
                 "textures": round(texture_score, 1),
-                "optimization": round(optimization_score, 1)
+                "optimization": round(optimization_score, 1),
             },
             "issues": issues,
             "warnings": warnings,
-            "recommendations": self.generate_recommendations(issues, warnings)
+            "recommendations": self.generate_recommendations(issues, warnings),
         }
 
     def generate_recommendations(self, issues, warnings):
@@ -381,7 +379,7 @@ class OBJAnalyzer:
             "geometry": geometry,
             "textures": textures,
             "quality_assessment": quality,
-            "timestamp": str(Path(__file__).stat().st_mtime)
+            "timestamp": str(Path(__file__).stat().st_mtime),
         }
 
         return self.analysis_results
@@ -394,19 +392,19 @@ class OBJAnalyzer:
 
         results = self.analysis_results
 
-        print("\n" + "="*60)
+        print("\n" + "=" * 60)
         print("3D MODEL ANALYSIS REPORT")
-        print("="*60)
+        print("=" * 60)
 
         # File Info
-        print(f"\nFILE INFORMATION:")
+        print("\nFILE INFORMATION:")
         print(f"  Filename: {results['file_info']['filename']}")
         print(f"  File Size: {results['file_info']['file_size_mb']} MB")
         print(f"  Materials: {results['file_info']['material_count']}")
 
         # Geometry
-        print(f"\nGEOMETRY:")
-        geom = results['geometry']
+        print("\nGEOMETRY:")
+        geom = results["geometry"]
         print(f"  Vertices: {geom.get('vertex_count', 0):,}")
         print(f"  Faces: {geom.get('face_count', 0):,}")
         print(f"    - Triangles: {geom.get('triangle_count', 0):,}")
@@ -417,42 +415,44 @@ class OBJAnalyzer:
         print(f"  Duplicate Vertices: {geom.get('duplicate_vertices', 0)}")
 
         # Textures
-        print(f"\nTEXTURES:")
-        tex = results['textures']
+        print("\nTEXTURES:")
+        tex = results["textures"]
         print(f"  Texture Count: {tex['texture_count']}")
         print(f"  Total Memory: {tex['total_memory_mb']} MB")
 
-        for texture in tex['textures']:
-            if 'error' not in texture:
-                print(f"    - {texture['filename']}: {texture['resolution']} ({texture['format']}) - {texture['memory_mb']} MB")
+        for texture in tex["textures"]:
+            if "error" not in texture:
+                print(
+                    f"    - {texture['filename']}: {texture['resolution']} ({texture['format']}) - {texture['memory_mb']} MB"
+                )
             else:
                 print(f"    - {texture['filename']}: {texture['error']}")
 
         # Quality Assessment
-        print(f"\nQUALITY ASSESSMENT:")
-        qual = results['quality_assessment']
+        print("\nQUALITY ASSESSMENT:")
+        qual = results["quality_assessment"]
         print(f"  Overall Score: {qual['overall_score']}/100")
         print(f"  Quality Tier: {qual['quality_tier']}")
         print(f"  Geometry Score: {qual['scores']['geometry']}/100")
         print(f"  Texture Score: {qual['scores']['textures']}/100")
         print(f"  Optimization Score: {qual['scores']['optimization']}/100")
 
-        if qual['issues']:
-            print(f"\n  CRITICAL ISSUES:")
-            for issue in qual['issues']:
+        if qual["issues"]:
+            print("\n  CRITICAL ISSUES:")
+            for issue in qual["issues"]:
                 print(f"    ❌ {issue}")
 
-        if qual['warnings']:
-            print(f"\n  WARNINGS:")
-            for warning in qual['warnings']:
+        if qual["warnings"]:
+            print("\n  WARNINGS:")
+            for warning in qual["warnings"]:
                 print(f"    ⚠️  {warning}")
 
-        if qual['recommendations']:
-            print(f"\n  RECOMMENDATIONS:")
-            for rec in qual['recommendations']:
+        if qual["recommendations"]:
+            print("\n  RECOMMENDATIONS:")
+            for rec in qual["recommendations"]:
                 print(f"    💡 {rec}")
 
-        print("\n" + "="*60)
+        print("\n" + "=" * 60)
 
 
 def main():
@@ -472,13 +472,13 @@ def main():
         analyzer.print_report()
 
         # Optionally save results to JSON
-        output_file = Path(obj_file).with_suffix('.analysis.json')
-        with open(output_file, 'w') as f:
+        output_file = Path(obj_file).with_suffix(".analysis.json")
+        with open(output_file, "w") as f:
             json.dump(results, f, indent=2)
         print(f"\nDetailed results saved to: {output_file}")
 
-    except Exception as e:
-        print(f"Error analyzing model: {str(e)}")
+    except (OSError, ValueError) as e:
+        print(f"Error analyzing model: {e!s}")
         sys.exit(1)
 
 

@@ -35,16 +35,14 @@ const OtpInput = () => {
                 <p>
                     <div className="otp-box-controller flex flex-col gap-2">
                         <button
-                            className="btn btn-secondary mr-2 relative left-40 text-lg hover:text-cyan-500 font-semibold"
-                            onClick={(e) => setOtp([...otp.map((v) => '')])}
+                            className="btn btn-secondary relative left-40 mr-2 text-lg font-semibold hover:text-cyan-500"
+                            onClick={setOtp([...otp.map('')])}
                         >
                             Clear
                         </button>
                         <button
-                            className="bg-zinc-950 w-96 text-white hover:bg-neutral-800  hover:text-white border-zinc-400 font-bold py-2 px-4 rounded-xl"
-                            onClick={(e) =>
-                                alert('Entered OTP is ' + otp.join(''))
-                            }
+                            className="w-96 rounded-xl border-zinc-400 bg-zinc-950 px-4 py-2 font-bold text-white hover:bg-neutral-800 hover:text-white"
+                            onClick={alert('Entered OTP is ' + otp.join(''))}
                         >
                             Verify OTP
                         </button>

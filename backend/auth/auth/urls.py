@@ -1,11 +1,11 @@
+from accounts.internal_views import introspect, user_roles
+from accounts.views import oidc_login, runtime_link, runtime_link_redeem
 from django.conf import settings
-from django.urls import path, include
+from django.urls import include, path
 from django.views.decorators.csrf import csrf_exempt
 from graphene_django.views import GraphQLView
 from oauth2_provider import urls as oauth2_urls
 
-from accounts.internal_views import user_roles, introspect
-from accounts.views import oidc_login, runtime_link, runtime_link_redeem
 from .health import health
 
 oidc_urlpatterns = oauth2_urls.base_urlpatterns + oauth2_urls.oidc_urlpatterns

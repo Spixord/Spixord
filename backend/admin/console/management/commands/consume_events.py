@@ -1,8 +1,8 @@
+from backend_shared.events.consumer import EventConsumer
 from django.conf import settings
 from django.core.management.base import BaseCommand
 from kombu import Connection
 
-from backend_shared.events.consumer import EventConsumer
 from console.handlers import HANDLERS
 from console.models import ProcessedEvent
 

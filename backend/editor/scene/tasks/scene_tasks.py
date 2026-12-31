@@ -1,9 +1,9 @@
 import json
 
 import boto3
+from celery import shared_task
 from django.conf import settings
 
-from celery import shared_task
 from ..models import Scene
 
 

@@ -7,7 +7,7 @@ export const StudioScreenQuery = graphql`
             title
             status
             isPublished
-            price  
+            price
             previewImage {
                 downloadUrl
             }

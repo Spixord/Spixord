@@ -5,7 +5,6 @@ echo "Spixord Bootstrap Utility"
 
 # Detect OS
 OS="$(uname -s)"
-ARCH="$(uname -m)"
 
 FAILED_INSTALLS=()
 
