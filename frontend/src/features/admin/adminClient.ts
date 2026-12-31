@@ -1,4 +1,4 @@
-const ADMIN_API_URL = import.meta.env.PUBLIC_ADMIN_API_URL;
+const ADMIN_API_URL = import.meta.env.PUBLIC_API_URL;
 
 export class AdminApiError extends Error {
     status?: number;
@@ -38,21 +38,38 @@ export async function adminGraphQL<T>(
         throw new AdminApiError('Network error. Please try again.');
     }
 
-    let body: any = null;
+    let body: unknown = null;
+    const isRecord = (value: unknown): value is Record<string, unknown> =>
+        typeof value === 'object' && value !== null && !Array.isArray(value);
+
     try {
         body = await response.json();
     } catch {
         /* non-JSON error page */
     }
 
-    if (body?.errors?.length) {
-        throw new AdminApiError(body.errors[0].message, response.status);
+    const payload = isRecord(body) ? body : {};
+
+    const errors = Array.isArray(payload.errors) ? payload.errors : [];
+
+    if (errors.length > 0) {
+        const firstError = errors[0];
+        const message =
+            isRecord(firstError) && typeof firstError.message === 'string'
+                ? firstError.message
+                : 'GraphQL request failed.';
+
+        throw new AdminApiError(message, response.status);
     }
+
     if (!response.ok) {
-        throw new AdminApiError(
-            body?.detail ?? `Request failed (${response.status})`,
-            response.status
-        );
+        const detail =
+            typeof payload.detail === 'string'
+                ? payload.detail
+                : `Request failed (${response.status})`;
+
+        throw new AdminApiError(detail, response.status);
     }
-    return body.data as T;
+
+    return payload.data as T;
 }

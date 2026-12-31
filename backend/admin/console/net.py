@@ -15,7 +15,9 @@ def client_ip(request):
     remote = request.META.get("REMOTE_ADDR", "")
     if not _trusted(remote):
         return remote
-    chain = [p.strip() for p in request.META.get("HTTP_X_FORWARDED_FOR", "").split(",") if p.strip()]
+    chain = [
+        p.strip() for p in request.META.get("HTTP_X_FORWARDED_FOR", "").split(",") if p.strip()
+    ]
     for hop in reversed(chain):  # rightmost untrusted hop is the client
         if not _trusted(hop):
             return hop

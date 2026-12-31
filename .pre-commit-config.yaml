@@ -1,0 +1,97 @@
+exclude: '(__generated__/|/migrations/|schema\.graphql$|package-lock\.json$)'
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+        exclude: 'tsconfig.*\.json$'
+      - id: check-added-large-files
+        args: [--maxkb=1000]
+      - id: detect-private-key
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.12.0.1
+    hooks:
+      - id: shellcheck
+        args: [--severity=warning]
+
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        language: system
+        entry: uv run --project backend --only-group lint ruff check --fix
+        types_or: [python, pyi]
+      - id: ruff-format
+        name: ruff format
+        language: system
+        entry: uv run --project backend --only-group lint ruff format
+        types_or: [python, pyi]
+
+      - id: eslint
+        name: eslint
+        language: system
+        entry: node scripts/in-frontend.mjs eslint/bin/eslint.js --fix
+        files: '^frontend/.*\.(ts|tsx|js|jsx|mjs|cjs)$'
+      - id: prettier
+        name: prettier
+        language: system
+        entry: node scripts/in-frontend.mjs prettier/bin/prettier.cjs --write
+        files: '^frontend/.*\.(ts|tsx|js|jsx|mjs|cjs|css|json)$'
+
+      - id: dotnet-format
+        name: dotnet format
+        language: docker_image
+        entry: --tmpfs /tmp -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp --entrypoint dotnet mcr.microsoft.com/dotnet/sdk:10.0 format whitespace gateway --folder
+        files: '^gateway/.*\.cs$'
+        pass_filenames: false
+
+      - id: terraform-fmt
+        name: terraform fmt
+        language: docker_image
+        entry: hashicorp/terraform:1.11 fmt
+        files: '\.(tf|tfvars)$'
+      - id: tflint
+        name: tflint
+        language: docker_image
+        entry: ghcr.io/terraform-linters/tflint:v0.66.0 --recursive
+        files: '\.(tf|tfvars)$'
+        pass_filenames: false
+
+      - id: nginx-test
+        name: nginx -t
+        language: docker_image
+        entry: >-
+          --network none --user root --add-host auth:127.0.0.1 --add-host admin:127.0.0.1
+          --add-host store:127.0.0.1 --add-host editor-backend:127.0.0.1
+          --add-host fusion-gateway:127.0.0.1
+          --entrypoint sh nginx:alpine scripts/check-nginx.sh
+        files: '^(nginx/|scripts/check-nginx\.sh)'
+        pass_filenames: false
+
+      - id: hadolint
+        name: hadolint
+        language: docker_image
+        entry: ghcr.io/hadolint/hadolint:v2.18.0 hadolint
+        files: '(^|/)Dockerfile[^/]*$'
+        args: [ --failure-threshold=warning ]
+        exclude: \.dockerignore$

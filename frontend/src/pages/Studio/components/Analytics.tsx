@@ -69,7 +69,6 @@ type AnalyticsData = {
 const useAnalyticsQuery = (assetId: string | null = null) => {
     const [data, setData] = useState<AnalyticsData>(null);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<Error | null>(null);
 
     useEffect(() => {
         // Simulate API call delay
@@ -108,7 +107,7 @@ const useAnalyticsQuery = (assetId: string | null = null) => {
         return () => clearTimeout(timer);
     }, [assetId]);
 
-    return { data, loading, error };
+    return { data, loading };
 };
 
 // Mock function to get user's published assets

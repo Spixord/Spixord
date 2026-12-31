@@ -1,9 +1,8 @@
 import logging
 from functools import wraps
 
-from graphql import GraphQLError
-
 from backend_shared.authn import AuthError, authenticate_request
+from graphql import GraphQLError
 
 logger = logging.getLogger(__name__)
 
@@ -22,4 +21,5 @@ def require_platform_admin(fn):
             raise GraphQLError("forbidden")
         request.admin_user = user
         return fn(root, info, *args, **kwargs)
+
     return wrapper

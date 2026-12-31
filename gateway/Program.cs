@@ -16,7 +16,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy(name: MyAllowSpecificOrigins, policy =>
     {
-        policy.WithOrigins("http://localhost:5173","http://frontend:5173","http://localhost:80","http://localhost")
+        policy.WithOrigins("http://localhost:5173", "http://frontend:5173", "http://localhost:80", "http://localhost")
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
@@ -37,7 +37,10 @@ builder.Services
 
 var app = builder.Build();
 app.UseCors(MyAllowSpecificOrigins);
-app.MapGraphQL();
+app.MapGraphQL().WithOptions(new GraphQLServerOptions
+{
+    Tool = { Enable = app.Environment.IsDevelopment() }
+});
 app.RunWithGraphQLCommands(args);
 
 public class AuthorizationHandler : DelegatingHandler
@@ -77,6 +80,11 @@ public class AuthorizationHandler : DelegatingHandler
         if (context?.Request.Headers.TryGetValue("Referer", out var referer) == true)
         {
             request.Headers.TryAddWithoutValidation("Referer", referer.ToString());
+        }
+
+        if (context?.Request.Headers.TryGetValue("X-Forwarded-For", out var forwardedFor) == true)
+        {
+            request.Headers.TryAddWithoutValidation("X-Forwarded-For", forwardedFor.ToString());
         }
 
         var response = await base.SendAsync(request, cancellationToken);

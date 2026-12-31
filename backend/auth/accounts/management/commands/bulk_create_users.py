@@ -1,6 +1,11 @@
-import csv, json, os
-from django.core.management.base import BaseCommand
+import csv
+import json
+import os
+
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.core.management.base import BaseCommand
+from django.db.utils import IntegrityError
 
 User = get_user_model()
 
@@ -9,19 +14,18 @@ class Command(BaseCommand):
     help = "Bulk create users from a CSV or JSONL manifest"
 
     def add_arguments(self, parser):
-        parser.add_argument(
-            "--manifest", "-m", required=True, help="/users.csv"
-        )
+        parser.add_argument("--manifest", "-m", required=True, help="/users.csv")
 
     def handle(self, *args, **opts):
         path = opts["manifest"]
         ext = os.path.splitext(path)[1].lower()
 
         if ext == ".csv":
-            reader = csv.DictReader(open(path))
-            entries = list(reader)
-        elif ext in [".jsonl", ".ndjson"]:
-            entries = [json.loads(line) for line in open(path)]
+            with open(path, newline="", encoding="utf-8") as f:
+                entries = list(csv.DictReader(f))
+        elif ext in {".jsonl", ".ndjson"}:
+            with open(path, encoding="utf-8") as f:
+                entries = [json.loads(line) for line in f]
         else:
             self.stderr.write("❌ Unsupported format. Use .csv or .jsonl")
             return
@@ -45,7 +49,7 @@ class Command(BaseCommand):
                 )
                 created.append(user)
                 self.stdout.write(f"✔ Created {user.email} ({user.id})")
-            except Exception as err:
+            except (IntegrityError, ValueError, KeyError, ValidationError) as err:
                 self.stderr.write(f"⚠ Skipped {e.get('email')}: {err}")
 
         self.stdout.write(self.style.SUCCESS(f"Done: {len(created)} users created."))

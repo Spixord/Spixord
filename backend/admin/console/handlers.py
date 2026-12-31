@@ -1,8 +1,8 @@
 import uuid
 
+from backend_shared.events.consumer import UnrecoverableEvent
 from django.utils.dateparse import parse_datetime
 
-from backend_shared.events.consumer import UnrecoverableEvent
 from .models import ApplicationProjection, UserProjection
 
 
@@ -33,20 +33,28 @@ def apply_user_upserted(data, occurred_at):
     created_dt = parse_datetime(created)
     if created_dt is None:
         raise UnrecoverableEvent("bad created_at")
-    _upsert(UserProjection, "user_id", uid, {
-        "email": email,
-        "first_name": data.get("first_name", ""),
-        "last_name": data.get("last_name", ""),
-        "is_active": bool(data.get("is_active", True)),
-        "is_verified": bool(data.get("is_verified", False)),
-        "is_admin": bool(data.get("is_admin", False)),
-        "roles": list(data.get("roles", [])),
-        "created_at": created_dt,
-    }, occurred_at)
+    _upsert(
+        UserProjection,
+        "user_id",
+        uid,
+        {
+            "email": email,
+            "first_name": data.get("first_name", ""),
+            "last_name": data.get("last_name", ""),
+            "is_active": bool(data.get("is_active", True)),
+            "is_verified": bool(data.get("is_verified", False)),
+            "is_admin": bool(data.get("is_admin", False)),
+            "roles": list(data.get("roles", [])),
+            "created_at": created_dt,
+        },
+        occurred_at,
+    )
 
 
 def apply_application_snapshot(data, occurred_at):
-    app_id, user_id, status, applied = _req(data, "application_id", "user_id", "status", "applied_at")
+    app_id, user_id, status, applied = _req(
+        data, "application_id", "user_id", "status", "applied_at"
+    )
     if status not in ("pending", "approved", "rejected"):
         raise UnrecoverableEvent("bad status")
     try:
@@ -58,17 +66,23 @@ def apply_application_snapshot(data, occurred_at):
         raise UnrecoverableEvent("bad applied_at")
     reviewed = data.get("reviewed_at")
     reviewed_by = data.get("reviewed_by")
-    _upsert(ApplicationProjection, "application_id", app_id, {
-        "user_id": user_id,
-        "legal_name": data.get("legal_name", ""),
-        "email": data.get("email", ""),
-        "specialization": data.get("specialization", ""),
-        "experience_years": int(data.get("experience_years", 0)),
-        "status": status,
-        "applied_at": applied_dt,
-        "reviewed_at": parse_datetime(reviewed) if reviewed else None,
-        "reviewed_by": uuid.UUID(reviewed_by) if reviewed_by else None,
-    }, occurred_at)
+    _upsert(
+        ApplicationProjection,
+        "application_id",
+        app_id,
+        {
+            "user_id": user_id,
+            "legal_name": data.get("legal_name", ""),
+            "email": data.get("email", ""),
+            "specialization": data.get("specialization", ""),
+            "experience_years": int(data.get("experience_years", 0)),
+            "status": status,
+            "applied_at": applied_dt,
+            "reviewed_at": parse_datetime(reviewed) if reviewed else None,
+            "reviewed_by": uuid.UUID(reviewed_by) if reviewed_by else None,
+        },
+        occurred_at,
+    )
 
 
 HANDLERS = {

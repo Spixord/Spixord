@@ -107,6 +107,53 @@ tasks:
           echo "Docker is running."
         fi
 
+  hooks-install:
+    desc: "Install pre-commit hooks and lint tools"
+    cmds:
+      - uv tool install pre-commit
+      - uv sync --project backend --only-group lint --inexact
+      - npm --prefix frontend ci
+      - pre-commit install --install-hooks
+
+  lint:
+    desc: "Run all pre-commit hooks on every file"
+    cmds:
+      - pre-commit run --all-files
+
+  check-backend:
+    desc: "Django checks and missing migrations"
+    deps: [ start-backend ]
+    cmds:
+      - for: [ auth, applications, admin, store, editor-backend ]
+        cmd: '{{.COMPOSE}} exec -T {{.ITEM}} python manage.py check'
+      - for: [ auth, applications, admin, store, editor-backend ]
+        cmd: '{{.COMPOSE}} exec -T {{.ITEM}} python manage.py makemigrations --check --dry-run'
+
+  check-frontend:
+    desc: "Relay, type check and build"
+    dir: frontend
+    cmds:
+      - npm run relay
+      - npx --no-install tsc --noEmit
+      - npm run build
+
+  check-terraform:
+    desc: "Validate Terraform"
+    cmds:
+      - docker run --rm -v "{{.ROOT_DIR}}:/src" -w /src/terraform/environments/prod hashicorp/terraform:1.11 init -backend=false -input=false
+      - docker run --rm -v "{{.ROOT_DIR}}:/src" -w /src/terraform/environments/prod hashicorp/terraform:1.11 validate
+
+  check:
+    desc: "Run everything before opening a PR"
+    cmds:
+      - task: lint
+      - task: check-backend
+      - task: export-schemas
+      - '{{.COMPOSE}} up -d --force-recreate fusion-gateway'
+      - task: generate-gateway-schema
+      - task: check-frontend
+      - task: check-terraform
+
   configure-envs:
     desc: "Configure and load all environment variables"
     silent: true
@@ -235,12 +282,20 @@ tasks:
     cmds:
       - '{{.COMPOSE}} exec auth python manage.py create_platform_admin {{.CLI_ARGS}}'
 
+  export-schemas:
+    desc: "Export subgraph schemas"
+    deps: [ start-backend ]
+    cmds:
+      - for: [ auth, applications, admin, store ]
+        cmd: '{{.COMPOSE}} exec -T {{.ITEM}} python manage.py shell -v 0 -c "from {{.ITEM}}.schema import schema; print(schema)" > backend/{{.ITEM}}/schema.graphql'
+
   run-gateway:
     desc: "Run Fusion Gateway"
     silent: true
     deps: [ backend-migrate ]
     cmds:
       - echo "Starting Fusion Gateway..."
+      - task: export-schemas
       - '{{.COMPOSE}} up -d fusion-gateway'
 
   generate-gateway-schema:
@@ -253,8 +308,7 @@ tasks:
       # after 60s instead of looping forever.
       - |
         {{.COMPOSE}} exec -T fusion-gateway bash -c 'for i in $(seq 1 60); do curl -sf http://localhost:5098/graphql/ >/dev/null && exit 0; sleep 1; done; echo "Gateway did not become ready." >&2; exit 1'
-      - '{{.COMPOSE}} exec -T fusion-gateway bash -c "get-graphql-schema http://0.0.0.0:5098/graphql/ > gateway/schema.graphql"'
-
+      - '{{.COMPOSE}} exec -T fusion-gateway curl -sf "http://localhost:5098/graphql/?sdl" > gateway/schema.graphql'
   frontend-build:
     desc: "Build and start frontend"
     silent: true

@@ -5,8 +5,7 @@ import { Text } from '@components/Text';
 import { Button } from '@components/Button';
 import { MyArtistApplicationQuery } from '@graphql/queries/MyArtistApplicationQuery';
 import type { MyArtistApplicationQuery as MyArtistApplicationQueryType } from '@graphql/queries/__generated__/MyArtistApplicationQuery.graphql';
-import { useSnackbar } from 'notistack';
-import { User } from '@shared-types/user';
+import { User, Role } from '@shared-types/user';
 
 interface Props {
     user: User;
@@ -16,7 +15,7 @@ interface Props {
 const userHasArtistRole = (user: User): boolean => {
     if (!user?.roles || !Array.isArray(user.roles)) return false;
     return user.roles.some(
-        (role: any) => role?.name?.toString().toLowerCase() === 'artist'
+        (role: Role) => role?.name?.toString().toLowerCase() === 'artist'
     );
 };
 
@@ -30,26 +29,28 @@ const formatDate = (date: string | Date | null): string => {
     }
 };
 
-const parseSocialMediaLinks = (links: any): string[] => {
-    if (!links) return [];
-    if (Array.isArray(links)) return links;
-    if (typeof links === 'string') {
-        try {
-            const parsed = JSON.parse(links);
-            return Array.isArray(parsed) ? parsed : [];
-        } catch {
-            return [];
-        }
+const parseSocialMediaLinks = (links: unknown): string[] => {
+    if (Array.isArray(links)) {
+        return links.filter((link): link is string => typeof link === 'string');
     }
-    return [];
+
+    if (typeof links !== 'string') return [];
+
+    try {
+        const parsed: unknown = JSON.parse(links);
+
+        return Array.isArray(parsed)
+            ? parsed.filter((link): link is string => typeof link === 'string')
+            : [];
+    } catch {
+        return [];
+    }
 };
 
 const ArtistProfileInner: React.FC<Props> = ({
     user,
     applyRoute = '/apply',
 }) => {
-    const { enqueueSnackbar } = useSnackbar();
-
     // Do not wrap useLazyLoadQuery in try/catch. Let Suspense handle Promises and Relay errors.
     const data = useLazyLoadQuery<MyArtistApplicationQueryType>(
         MyArtistApplicationQuery,

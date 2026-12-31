@@ -1,0 +1,30 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly }
+    groups:
+      relay: { patterns: ["relay-*", "react-relay", "babel-plugin-relay", "@types/react-relay"] }
+      minor-patch: { update-types: [minor, patch] }
+      security: { applies-to: security-updates, update-types: [minor, patch] }
+  - package-ecosystem: uv
+    directory: /backend
+    schedule: { interval: weekly }
+    groups:
+      minor-patch: { update-types: [minor, patch] }
+      security: { applies-to: security-updates, update-types: [minor, patch] }
+  - package-ecosystem: nuget
+    directory: /gateway
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directories: [/backend, /frontend, /gateway, /terraform]
+    schedule: { interval: weekly }
+  - package-ecosystem: terraform
+    directory: /terraform/environments/prod
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule: { interval: weekly }

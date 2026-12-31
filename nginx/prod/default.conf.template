@@ -36,13 +36,6 @@ server {
     proxy_set_header X-Origin-Verify "";
 
     location ^~ /internal/ { return 404; }
-    location ^~ /api/admin/internal/ { return 404; }
-
-    location = /api/admin/graphql/ {
-        limit_req zone=req_limit_per_ip burst=20 nodelay;
-        client_max_body_size 64k;
-        proxy_pass http://admin_backend/graphql/;
-    }
 
     location /api/core/graphql/ {
         limit_req zone=req_limit_per_ip burst=30 nodelay;

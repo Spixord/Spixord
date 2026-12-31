@@ -32,6 +32,7 @@ def _resolve(scope):
 
 class AuthMiddleware:
     """Populates scope['user'] from the session cookie / bearer token."""
+
     def __init__(self, inner):
         self.inner = inner
 

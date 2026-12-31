@@ -1,15 +1,14 @@
-from pathlib import Path
-
-import boto3
-import datetime
 import hashlib
 import re
 import uuid
 import zipfile
 from decimal import Decimal
+from pathlib import Path
+
+import boto3
+from backend_shared.clock import utc_now_iso
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-
 from store.schema import get_dynamodb_table
 
 LICENSE = {
@@ -43,7 +42,9 @@ class Command(BaseCommand):
         if not zip.is_file() or not zipfile.is_zipfile(zip):
             raise CommandError(f"{zip} is not a zip file")
         with zipfile.ZipFile(zip) as bundle:
-            if not any(re.fullmatch(r"[^/]+\.bundle/PackageContents\.xml", n) for n in bundle.namelist()):
+            if not any(
+                re.fullmatch(r"[^/]+\.bundle/PackageContents\.xml", n) for n in bundle.namelist()
+            ):
                 raise CommandError("zip must contain <Name>.bundle/PackageContents.xml")
 
         table = get_dynamodb_table()
@@ -67,29 +68,36 @@ class Command(BaseCommand):
         )
         s3.upload_file(str(zip), settings.AWS_STORAGE_BUCKET_NAME, key)
 
-        now = datetime.datetime.utcnow().isoformat()
-        releases.append({
-            "version": release, "max_version": max, "sha256": sha256,
-            "size": zip.stat().st_size, "s3_key": key,
-        })
-        table.put_item(Item={
-            "asset_id": asset_id,
-            "asset_type": "plugins",
-            "slug": slug,
-            "org_slug": settings.FIRST_PARTY_ORG,
-            "title": name,
-            "description": summary,
-            "price": price,
-            "releases": releases,
-            "files": [],
-            "preview_image": {},
-            "download_type": "store",
-            "license_details": LICENSE,
-            "status": "published",
-            "is_published": True,
-            # not a user id, so no user-facing mutation can edit or delete it
-            "uploaded_by": f"org:{settings.FIRST_PARTY_ORG}",
-            "uploaded_at": item.get("uploaded_at", now),
-            "updated_at": now,
-        })
+        now = utc_now_iso()
+        releases.append(
+            {
+                "version": release,
+                "max_version": max,
+                "sha256": sha256,
+                "size": zip.stat().st_size,
+                "s3_key": key,
+            }
+        )
+        table.put_item(
+            Item={
+                "asset_id": asset_id,
+                "asset_type": "plugins",
+                "slug": slug,
+                "org_slug": settings.FIRST_PARTY_ORG,
+                "title": name,
+                "description": summary,
+                "price": price,
+                "releases": releases,
+                "files": [],
+                "preview_image": {},
+                "download_type": "store",
+                "license_details": LICENSE,
+                "status": "published",
+                "is_published": True,
+                # not a user id, so no user-facing mutation can edit or delete it
+                "uploaded_by": f"org:{settings.FIRST_PARTY_ORG}",
+                "uploaded_at": item.get("uploaded_at", now),
+                "updated_at": now,
+            }
+        )
         self.stdout.write(f"published {slug} {release} for 3ds Max {max}\nasset id {asset_id}")

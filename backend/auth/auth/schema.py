@@ -1,6 +1,14 @@
 import logging
 
 import graphene
+from accounts.gql_auth import login_required
+from accounts.login import sign_in
+from accounts.models import BetaInvite, Role, UserPreferences, Waitlist
+from accounts.security import (
+    check_otp,
+    cooldown,
+    issue_otp,
+)
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from django.conf import settings
@@ -19,13 +27,6 @@ from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from graphene import relay
 from graphene_django import DjangoObjectType
 
-from accounts.gql_auth import login_required
-from accounts.login import sign_in
-from accounts.models import Role, UserPreferences, Waitlist, BetaInvite
-from accounts.security import (
-    check_otp, cooldown, issue_otp,
-)
-
 User = get_user_model()
 logger = logging.getLogger(__name__)
 
@@ -36,10 +37,14 @@ def _norm(email: str) -> str:
 
 def _send_html_mail(subject, template, context, plain, to):
     send_mail(
-        subject=subject, message=plain, from_email=settings.DEFAULT_FROM_EMAIL,
-        recipient_list=[to], html_message=render_to_string(template, context),
+        subject=subject,
+        message=plain,
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[to],
+        html_message=render_to_string(template, context),
         fail_silently=False,
     )
+
 
 class RoleNode(DjangoObjectType):
     class Meta:
@@ -145,7 +150,9 @@ class CreateUser(relay.ClientIDMutation):
         email = _norm(email)
         try:
             validate_email(email)
-            validate_password(password, User(email=email, first_name=first_name, last_name=last_name))
+            validate_password(
+                password, User(email=email, first_name=first_name, last_name=last_name)
+            )
         except ValidationError as e:
             return cls(success=False, errors=list(e.messages))
 
@@ -158,8 +165,11 @@ class CreateUser(relay.ClientIDMutation):
                 if User.objects.filter(email=email).exists():
                     raise IntegrityError
                 user = User.objects.create_user(
-                    email=email, password=password,
-                    first_name=first_name, last_name=last_name, **extra,
+                    email=email,
+                    password=password,
+                    first_name=first_name,
+                    last_name=last_name,
+                    **extra,
                 )
         except IntegrityError:
             return cls(success=False, errors=["An account with this email already exists."])
@@ -236,9 +246,11 @@ class RequestPasswordReset(relay.ClientIDMutation):
                 token = default_token_generator.make_token(user)
                 reset_url = f"{settings.FRONTEND_URL}/reset-password/{uid}/{token}"
                 _send_html_mail(
-                    "Password Reset Request", "password_reset_email.html",
+                    "Password Reset Request",
+                    "password_reset_email.html",
                     {"user": user, "reset_url": reset_url, "site_name": settings.SITE_NAME},
-                    f"Reset your password: {reset_url}", user.email,
+                    f"Reset your password: {reset_url}",
+                    user.email,
                 )
             return cls(success=True, errors=None)
         except Exception:
@@ -316,9 +328,14 @@ class SendVerificationCode(relay.ClientIDMutation):
                 return cls(success=False, errors=["Email is already verified."])
             code = issue_otp("verify_email", email)
             _send_html_mail(
-                "Verify Your Email Address", "email_verification.html",
-                {"user": user, "code": code, "site_name": "SPIXORD",
-                 "verification_url": f"{settings.FRONTEND_URL}/verify-email/{code}"},
+                "Verify Your Email Address",
+                "email_verification.html",
+                {
+                    "user": user,
+                    "code": code,
+                    "site_name": "SPIXORD",
+                    "verification_url": f"{settings.FRONTEND_URL}/verify-email/{code}",
+                },
                 f"Hello {user.first_name},\n\nYour verification code is: {code}.\nIt expires in 10 minutes.",
                 user.email,
             )
@@ -367,9 +384,11 @@ class JoinWaitlist(relay.ClientIDMutation):
                 return cls(success=False, errors=["Please wait before requesting another code."])
             code = issue_otp("waitlist", email)
             _send_html_mail(
-                "Join Spixord Waitlist - Verify Your Email", "waitlist_verification.html",
+                "Join Spixord Waitlist - Verify Your Email",
+                "waitlist_verification.html",
                 {"email": email, "code": code, "site_name": "SPIXORD"},
-                f"Your waitlist verification code is: {code}.\nIt expires in 10 minutes.", email,
+                f"Your waitlist verification code is: {code}.\nIt expires in 10 minutes.",
+                email,
             )
             return cls(success=True, errors=None)
         except Exception:
@@ -401,8 +420,10 @@ class VerifyWaitlistEmail(relay.ClientIDMutation):
             try:
                 async_to_sync(get_channel_layer().group_send)(
                     "waitlist_updates",
-                    {"type": "waitlist_update",
-                     "count": Waitlist.objects.filter(is_verified=True).count()},
+                    {
+                        "type": "waitlist_update",
+                        "count": Waitlist.objects.filter(is_verified=True).count(),
+                    },
                 )
             except Exception:
                 logger.exception("waitlist broadcast failed")

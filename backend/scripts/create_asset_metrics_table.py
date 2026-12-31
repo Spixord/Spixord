@@ -25,7 +25,10 @@ if table_name not in existing_tables:
             ],
             AttributeDefinitions=[
                 {"AttributeName": "asset_id", "AttributeType": "S"},
-                {"AttributeName": "metric_date", "AttributeType": "S"},  # ISO date format: YYYY-MM-DD
+                {
+                    "AttributeName": "metric_date",
+                    "AttributeType": "S",
+                },  # ISO date format: YYYY-MM-DD
                 {"AttributeName": "metric_type", "AttributeType": "S"},  # for GSI
             ],
             GlobalSecondaryIndexes=[

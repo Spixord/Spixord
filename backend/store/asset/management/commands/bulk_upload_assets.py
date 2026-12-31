@@ -1,15 +1,15 @@
-import boto3
-import botocore
 import csv
-import datetime
 import json
 import mimetypes
 import os
 import uuid
+
+import boto3
+import botocore
+from backend_shared.clock import utc_now_iso
 from django.conf import settings
 from django.core.management.base import BaseCommand
-
-from store.schema import get_dynamodb_table, _determine_file_type
+from store.schema import _determine_file_type, get_dynamodb_table
 
 
 class Command(BaseCommand):
@@ -25,9 +25,11 @@ class Command(BaseCommand):
         path = opts["manifest"]
         ext = os.path.splitext(path)[1].lower()
         if ext == ".csv":
-            entries = list(csv.DictReader(open(path)))
+            with open(path, newline="", encoding="utf-8") as f:
+                entries = list(csv.DictReader(f))
         elif ext in {".jsonl", ".ndjson"}:
-            entries = [json.loads(l) for l in open(path)]
+            with open(path, encoding="utf-8") as f:
+                entries = [json.loads(line) for line in f]
         else:
             return self.stderr.write("❌ Unsupported format; use .csv or .jsonl")
 
@@ -46,7 +48,7 @@ class Command(BaseCommand):
         for e in entries:
             owner_id = e["owner_id"]
             asset_id = str(uuid.uuid4())
-            now_iso = datetime.datetime.utcnow().isoformat()
+            now_iso = utc_now_iso()
             pc_raw = (e.get("poly_count") or "").strip()
             poly_count = int(pc_raw) if pc_raw.isdigit() else 0
 
@@ -89,7 +91,7 @@ class Command(BaseCommand):
                 ftype = _determine_file_type(fname, None)
                 file_id = str(uuid.uuid4())
                 s3_key = f"models/{owner_id}/{asset_id}/{ftype}/{fname}"
-                uploaded = datetime.datetime.utcnow().isoformat()
+                uploaded = utc_now_iso()
                 size = os.path.getsize(local)
                 ctype, _ = mimetypes.guess_type(local)
 
@@ -148,7 +150,7 @@ class Command(BaseCommand):
                     ExpressionAttributeValues={
                         ":f": file_dicts,
                         ":p": preview_dict,
-                        ":u": datetime.datetime.utcnow().isoformat(),
+                        ":u": utc_now_iso(),
                     },
                 )
                 self.stdout.write(f"✔ Uploaded asset '{e['title']}' ({asset_id})")

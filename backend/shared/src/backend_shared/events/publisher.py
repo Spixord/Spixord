@@ -16,9 +16,7 @@ def enqueue_event(outbox_model, event_type, data, producer):
     """Call inside the same transaction.atomic() as the state change."""
     row_id = uuid.uuid4()
     envelope = make_envelope(event_type, data, producer, event_id=row_id)
-    return outbox_model.objects.create(
-        id=row_id, event_type=event_type, payload=envelope
-    )
+    return outbox_model.objects.create(id=row_id, event_type=event_type, payload=envelope)
 
 
 def relay_batch(outbox_model, broker_url, batch=100):
@@ -31,9 +29,7 @@ def relay_batch(outbox_model, broker_url, batch=100):
         )
         if not rows:
             return 0
-        with Connection(
-            broker_url, transport_options={"confirm_publish": True}
-        ) as conn:
+        with Connection(broker_url, transport_options={"confirm_publish": True}) as conn:
             producer = conn.Producer(serializer="json")
             for row in rows:
                 try:

@@ -22,8 +22,8 @@ jobs:
       matrix:
         service: [auth, applications, admin, store, editor]
     steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -48,8 +48,8 @@ jobs:
     needs: images
     environment: production
     steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -98,13 +98,13 @@ jobs:
           fi
           # Development mode so introspection is allowed; this container is throwaway
           docker run -d --name gw -p 5098:5098 -e ASPNETCORE_ENVIRONMENT=Development "$image"
-          for i in $(seq 1 30); do
-            if npx --yes get-graphql-schema http://localhost:5098/graphql/ > gateway/schema.graphql; then break; fi
+          for _ in $(seq 1 30); do
+            if curl -sf "http://localhost:5098/graphql/?sdl" > gateway/schema.graphql; then break; fi
             sleep 2
           done
           test -s gateway/schema.graphql || { docker logs gw; exit 1; }
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: gateway-schema
           path: gateway/schema.graphql
@@ -115,14 +115,14 @@ jobs:
     runs-on: ubuntu-latest
     needs: gateway
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           lfs: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: gateway-schema
           path: gateway
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -130,13 +130,12 @@ jobs:
       - working-directory: frontend
         env:
           PUBLIC_API_URL: /api/core
-          PUBLIC_ADMIN_API_URL: /api/admin
           PUBLIC_NODE_ENV: production
         run: |
           npm ci
           npm run relay
           npm run build
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: frontend
           path: frontend/dist-waitlist
@@ -149,12 +148,12 @@ jobs:
     environment: production
     concurrency: prod-release
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: frontend
           path: dist
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.GH_ACTIONS_ASSUME_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
@@ -200,7 +199,7 @@ jobs:
             --query 'Reservations[].Instances[].InstanceId' --output text)
           [[ "$INSTANCE" =~ ^i-[0-9a-f]+$ ]] || { echo "expected one server, got: $INSTANCE"; exit 1; }
           # A new server takes a few minutes to register with SSM
-          for i in $(seq 1 60); do
+          for _ in $(seq 1 60); do
             ping=$(aws ssm describe-instance-information --filters "Key=InstanceIds,Values=$INSTANCE" \
               --query 'InstanceInformationList[0].PingStatus' --output text)
             [ "$ping" = Online ] && break

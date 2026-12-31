@@ -4,9 +4,7 @@ from django.conf import settings
 
 
 def s3_client(external=False):
-    endpoint = (
-        settings.AWS_S3_EXTERNAL_ENDPOINT_URL if external else settings.AWS_S3_ENDPOINT_URL
-    )
+    endpoint = settings.AWS_S3_EXTERNAL_ENDPOINT_URL if external else settings.AWS_S3_ENDPOINT_URL
     return boto3.client(
         "s3",
         endpoint_url=endpoint or None,

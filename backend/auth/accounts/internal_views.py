@@ -1,10 +1,11 @@
-from importlib import import_module
-
 import hashlib
 import json
 import logging
+from importlib import import_module
+
+from backend_shared.internal_auth import internal_endpoint
 from django.conf import settings
-from django.contrib.auth import SESSION_KEY, HASH_SESSION_KEY
+from django.contrib.auth import HASH_SESSION_KEY, SESSION_KEY
 from django.db.models import Q
 from django.http import JsonResponse
 from django.utils import timezone
@@ -12,8 +13,7 @@ from django.utils.crypto import constant_time_compare
 from django.views.decorators.http import require_http_methods
 from oauth2_provider.models import get_access_token_model
 
-from backend_shared.internal_auth import internal_endpoint
-from .models import Role, User, Entitlement
+from .models import Entitlement, Role, User
 
 logger = logging.getLogger(__name__)
 ASSIGNABLE_ROLES = {"ARTIST"}  # ADMIN is never assignable over the wire
@@ -35,7 +35,8 @@ def _user_from_session(session_key):
 
 def _user_from_access_token(token):
     at = (
-        get_access_token_model().objects.select_related("user")
+        get_access_token_model()
+        .objects.select_related("user")
         .filter(token_checksum=hashlib.sha256(token.encode()).hexdigest())
         .first()
     )

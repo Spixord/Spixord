@@ -41,9 +41,7 @@ def main():
         print("No assets in 'uploaded' status.")
         return
 
-    print(
-        f"Found {len(items)} asset(s). Updating to 'published' & is_published=True..."
-    )
+    print(f"Found {len(items)} asset(s). Updating to 'published' & is_published=True...")
 
     for item in items:
         asset_id = item["asset_id"]

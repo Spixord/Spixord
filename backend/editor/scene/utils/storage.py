@@ -11,8 +11,8 @@ def blob_key_for_id(blob_id: str, filename: str, content_type: str) -> str:
         ext = content_type.split("/")[-1] if "/" in content_type else "bin"
         if ext in ["jpeg", "jpg"]:
             ext = "jpg"
-        elif ext in ["png", "webp", "gif"]:
-            ext = ext
+        elif ext not in ("png", "webp", "gif"):
+            ext = "bin"
         else:
             ext = "bin"
 

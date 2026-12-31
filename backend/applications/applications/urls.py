@@ -8,5 +8,8 @@ from . import internal_views
 urlpatterns = [
     path("graphql/", csrf_exempt(GraphQLView.as_view(graphiql=settings.DEBUG))),
     path("internal/applications/<uuid:application_id>/decision", internal_views.decision),
-    path("internal/applications/<uuid:application_id>/government-id-link", internal_views.government_id_link),
+    path(
+        "internal/applications/<uuid:application_id>/government-id-link",
+        internal_views.government_id_link,
+    ),
 ]

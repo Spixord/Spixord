@@ -1,21 +1,20 @@
 from django.urls import path
-
 from scene.views import (
     BlobCheckView,
-    BlobPresignBatchView,
     BlobCompleteBatchView,
-    CreateSceneView,
-    CreateCommitView,
-    SceneListView,
-    SceneDetailView,
-    SnapshotDetailView,
-    CommitDetailView,
     BlobDownloadUrlView,
+    BlobListView,
+    BlobPresignBatchView,
+    CommitDetailView,
     CommitWorkingSnapshotView,
+    CreateCommitView,
+    CreateSceneView,
+    SceneBulkDeleteView,
+    SceneDetailView,
+    SceneListView,
+    SnapshotDetailView,
     WorkingSnapshotDetailView,
     WorkingSnapshotView,
-    SceneBulkDeleteView,
-    BlobListView,
 )
 
 urlpatterns = [

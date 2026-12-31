@@ -1,7 +1,7 @@
 import hashlib
 import json
 import re
-from typing import Any, Dict, List, Set
+from typing import Any
 
 
 def canonicalize_json(data: Any) -> bytes:
@@ -30,7 +30,7 @@ def sanitize_filename(filename: str, max_len: int = 255) -> str:
     return filename[:max_len]
 
 
-def extract_blob_placeholders(data: Any, visited: Set[int] = None) -> List[str]:
+def extract_blob_placeholders(data: Any, visited: set[int] | None = None) -> list[str]:
     """Recursively extract all __blobPlaceholder values (SHA hashes) from nested data."""
     if visited is None:
         visited = set()
@@ -64,7 +64,7 @@ def extract_blob_placeholders(data: Any, visited: Set[int] = None) -> List[str]:
 
 
 def resolve_blob_placeholders(
-    data: Any, sha_to_blob_id: Dict[str, str], visited: Set[int] = None
+    data: Any, sha_to_blob_id: dict[str, str], visited: set[int] | None = None
 ) -> Any:
     """Recursively replace __blobPlaceholder entries with {blob: blob_id}."""
     if visited is None:
@@ -109,10 +109,7 @@ def validate_snapshot_structure(snapshot_json):
     if snapshot_json["schema_version"] != 1:
         return False, "unsupported_schema_version"
 
-    if (
-        not isinstance(snapshot_json["scene_uuid"], str)
-        or not snapshot_json["scene_uuid"]
-    ):
+    if not isinstance(snapshot_json["scene_uuid"], str) or not snapshot_json["scene_uuid"]:
         return False, "invalid_scene_uuid"
 
     if not isinstance(snapshot_json["objects"], list):
