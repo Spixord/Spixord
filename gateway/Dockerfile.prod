@@ -16,7 +16,7 @@ RUN /tools/fusion compose -p gateway/gateway \
 RUN dotnet publish gateway/*.csproj -c Release -o /out -p:AssemblyName=Gateway \
  && cp gateway/gateway.fgp /out/
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:11.0
 WORKDIR /app
 COPY --from=build /out .
 ENV ASPNETCORE_URLS=http://0.0.0.0:5098
