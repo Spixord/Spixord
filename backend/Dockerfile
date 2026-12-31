@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 
 # Base dependency build
-FROM python:3.12-slim AS base
+FROM python:3.15-slim AS base
 
 # Pin uv so local and CI builds use the same version.
 COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /uvx /bin/
@@ -53,7 +53,7 @@ ENV DJANGO_ENV=local
 
 # Production image
 
-FROM python:3.12-slim AS production
+FROM python:3.15-slim AS production
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
