@@ -5,8 +5,7 @@ on:
   workflow_call:
   push:
     branches: [master]
-    paths: ["backend/**", "frontend/**", "gateway/**", "nginx/**", "scripts/deploy.sh", "docker-compose.prod.yaml"]
-
+    paths: ["backend/**", "frontend/**", "gateway/**", "nginx/**", "scripts/deploy.sh", "scripts/build-env.sh", "scripts/export-schemas.sh", "docker-compose.prod.yaml"]
 permissions:
   id-token: write
   contents: read
@@ -61,29 +60,8 @@ jobs:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
           set -euo pipefail
-          # Placeholders so Django settings import. Nothing connects to them.
-          for name in POSTGRES_DB POSTGRES_USER POSTGRES_PASSWORD POSTGRES_HOST \
-              ADMIN_DJANGO_SECRET_KEY APPL_DJANGO_SECRET_KEY UPL_DJANGO_SECRET_KEY \
-              AUTH_FROM_ADMIN_SECRET AUTH_FROM_APPLICATIONS_SECRET AUTH_FROM_STORE_SECRET \
-              APPLICATIONS_FROM_ADMIN_SECRET; do
-            echo "$name=placeholder"
-          done > /tmp/schema.env
-          cat >> /tmp/schema.env <<EOF
-          REDIS_URL=redis://placeholder:6379/0
-          CELERY_BROKER_URL=amqp://placeholder//
-          EVENT_BROKER_URL=amqp://placeholder//
-          AUTH_INTERNAL_URL=http://placeholder
-          APPLICATIONS_INTERNAL_URL=http://placeholder
-          EOF
-          for s in auth applications admin store; do
-            settings="$s.settings"
-            if [ "$s" = auth ]; then settings=auth.settings.local; fi
-            docker run --rm --env-file /tmp/schema.env -e DJANGO_SETTINGS_MODULE="$settings" \
-              -w "/app/backend/$s" "$REGISTRY/spixord/$s:$GITHUB_SHA" \
-              python manage.py shell -v 0 -c "from $s.schema import schema; print(schema)" \
-              > "backend/$s/schema.graphql"
-            test -s "backend/$s/schema.graphql"
-          done
+          bash scripts/build-env.sh /tmp/schema.env
+          bash scripts/export-schemas.sh /tmp/schema.env "$REGISTRY/spixord" "$GITHUB_SHA"
 
       - name: Build gateway and export its schema
         env:
