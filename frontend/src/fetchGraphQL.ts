@@ -35,7 +35,7 @@ async function fetchGraphQL(
         throw new Error(detail);
     }
 
-    return payload as GraphQLResponse;
+    return result as GraphQLResponse;
 }
 
 export default fetchGraphQL;

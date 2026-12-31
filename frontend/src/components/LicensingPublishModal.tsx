@@ -215,10 +215,8 @@ export const LicensingPublishModal: React.FC<LicensingPublishModalProps> = ({
         setError(null);
 
         // Get license permissions
-        const basePermissions = LICENSE_INFO[licenseType]?.permissions || {};
-        const finalPermissions = showAdvanced
-            ? { ...basePermissions, ...customPermissions }
-            : basePermissions;
+        const finalPermissions: Partial<LicenseDetailsInput> =
+            LICENSE_INFO[licenseType]?.permissions || {};
 
         const licenseDetails: LicenseDetailsInput = {
             licenseType: licenseType,
