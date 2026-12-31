@@ -1,4 +1,4 @@
-FROM hashicorp/terraform:1.9
+FROM hashicorp/terraform:1.17
 
 RUN apk add --no-cache bash curl netcat-openbsd aws-cli \
  && apk upgrade --no-cache libexpat \
