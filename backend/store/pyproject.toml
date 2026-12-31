@@ -23,7 +23,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "black>=24.10,<26",
+    "black>=26.12.0,<27",
 ]
 
 [tool.uv]
