@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 3D OBJ Model Analyzer for Marketplace Quality Assessment
 Analyzes geometry, textures, and provides industry standard compliance checks

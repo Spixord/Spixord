@@ -98,7 +98,7 @@ jobs:
           fi
           # Development mode so introspection is allowed; this container is throwaway
           docker run -d --name gw -p 5098:5098 -e ASPNETCORE_ENVIRONMENT=Development "$image"
-          for i in $(seq 1 30); do
+          for _ in $(seq 1 30); do
             if curl -sf "http://localhost:5098/graphql/?sdl" > gateway/schema.graphql; then break; fi
             sleep 2
           done
@@ -199,7 +199,7 @@ jobs:
             --query 'Reservations[].Instances[].InstanceId' --output text)
           [[ "$INSTANCE" =~ ^i-[0-9a-f]+$ ]] || { echo "expected one server, got: $INSTANCE"; exit 1; }
           # A new server takes a few minutes to register with SSM
-          for i in $(seq 1 60); do
+          for _ in $(seq 1 60); do
             ping=$(aws ssm describe-instance-information --filters "Key=InstanceIds,Values=$INSTANCE" \
               --query 'InstanceInformationList[0].PingStatus' --output text)
             [ "$ping" = Online ] && break
