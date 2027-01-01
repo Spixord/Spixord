@@ -56,8 +56,44 @@ resource "aws_cloudfront_function" "spa" {
   code    = <<-EOT
     function handler(event) {
       var request = event.request;
-      if (request.uri.indexOf('.') === -1) request.uri = '/index.html';
+      var uri = request.uri;
+      if (uri === '/editor') {
+        return { statusCode: 301, statusDescription: 'Moved Permanently', headers: { location: { value: '/editor/' } } };
+      }
+      if (uri.indexOf('.') === -1) {
+        request.uri = uri.indexOf('/editor/') === 0 ? '/editor/index.html' : '/index.html';
+      }
       return request;
+    }
+  EOT
+}
+
+resource "aws_cloudfront_function" "editor_headers" {
+  name    = "${local.name}-editor-headers"
+  runtime = "cloudfront-js-2.0"
+  publish = true
+  code    = <<-EOT
+    function handler(event) {
+      var h = event.response.headers;
+      h['cross-origin-opener-policy'] = { value: 'same-origin' };
+      h['cross-origin-embedder-policy'] = { value: 'require-corp' };
+      h['strict-transport-security'] = { value: 'max-age=31536000' };
+      h['x-content-type-options'] = { value: 'nosniff' };
+      h['x-frame-options'] = { value: 'DENY' };
+      h['referrer-policy'] = { value: 'strict-origin-when-cross-origin' };
+      h['content-security-policy'] = { value: [
+        "default-src 'self'",
+        "script-src 'self' 'wasm-unsafe-eval' blob:",
+        "worker-src 'self' blob:",
+        "style-src 'self' 'unsafe-inline'",
+        "img-src 'self' data: blob:",
+        "font-src 'self' data:",
+        "connect-src 'self' data: blob: https://spixord.com https://${local.name}-editor-scenes-${local.account}.s3.amazonaws.com https://${local.name}-editor-scenes-${local.account}.s3.us-east-1.amazonaws.com",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "frame-ancestors 'none'"
+      ].join('; ') };
+      return event.response;
     }
   EOT
 }
@@ -87,6 +123,31 @@ resource "aws_cloudfront_distribution" "web" {
     custom_header {
       name  = "X-Origin-Verify"
       value = var.origin_verify_secret
+    }
+  }
+
+  origin {
+    origin_id                = "artemis"
+    domain_name              = "${local.name}-artemis-site-${local.account}.s3.us-east-1.amazonaws.com"
+    origin_access_control_id = aws_cloudfront_origin_access_control.web.id
+  }
+
+  ordered_cache_behavior {
+    path_pattern           = "/editor*"
+    target_origin_id       = "artemis"
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD"]
+    cached_methods         = ["GET", "HEAD"]
+    compress               = true
+    cache_policy_id        = data.aws_cloudfront_cache_policy.static.id
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.spa.arn
+    }
+    function_association {
+      event_type   = "viewer-response"
+      function_arn = aws_cloudfront_function.editor_headers.arn
     }
   }
 
