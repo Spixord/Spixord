@@ -357,25 +357,6 @@ def main():
         BASE_DIR / "frontend/.env.example", BASE_DIR / "frontend/.env.local", {}
     )
 
-    # --- artemis -----------------------------------------------------------------
-    artemis_dir = BASE_DIR.parent / "Artemis"
-    artemis_example = artemis_dir / ".env.example"
-    artemis_output = artemis_dir / ".env"
-    artemis_defaults = {
-        "NG_API_BASE_URL": "http://localhost/api",
-        "NG_AUTH_API_URL": "http://localhost/api/auth",
-        "NG_ADMIN_API_URL": "http://localhost/api/admin",
-    }
-    if artemis_example.exists():
-        process_env_file(artemis_example, artemis_output, artemis_defaults)
-    elif not artemis_output.exists():
-        ensure_dirs(artemis_output.parent)
-        artemis_output.write_text(
-            "\n".join(f"{k}={v}" for k, v in artemis_defaults.items()) + "\n",
-            encoding="utf-8",
-        )
-        print("Created Artemis .env")
-
     # leftovers from the JWT era (reported, never deleted)
     for stale in (BACKEND / "auth/keys", BACKEND / "auth/.well-known"):
         if stale.exists():

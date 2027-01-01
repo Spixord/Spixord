@@ -15,8 +15,6 @@ module "applications_gov_ids" {
       expose_headers  = ["ETag"]
     }
   ]
-  app_name    = "spixord"
-  environment = "local"
 }
 
 module "store_dev" {
@@ -36,8 +34,6 @@ module "store_dev" {
       expose_headers  = ["ETag"]
     }
   ]
-  app_name    = "spixord"
-  environment = "local"
 }
 
 module "editor_scenes" {
@@ -56,8 +52,6 @@ module "editor_scenes" {
       expose_headers  = ["ETag"]
     }
   ]
-  app_name    = "spixord"
-  environment = "local"
 }
 
 module "dynamodb_assets" {
